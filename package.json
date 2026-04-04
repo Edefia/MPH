@@ -1,0 +1,30 @@
+{
+  "name": "metro-plus-hostel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Metro Plus Hostel Digital Ecosystem — Enterprise-Grade Management Platform",
+  "workspaces": [
+    "server",
+    "client/packages/*",
+    "client/apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client/apps/main && npm run dev",
+    "dev:pos": "cd client/apps/restaurant && npm run dev",
+    "dev:captive": "cd client/apps/captive && npm run dev",
+    "build": "npm run build:server && npm run build:client",
+    "build:server": "cd server && npm run build",
+    "build:client": "cd client/apps/main && npm run build",
+    "build:pos": "cd client/apps/restaurant && npm run build",
+    "build:captive": "cd client/apps/captive && npm run build",
+    "lint": "concurrently \"cd server && npm run lint\" \"cd client/apps/main && npm run lint\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,115 @@
+import { Resend } from 'resend';
+import { env } from '../config/environment.js';
+import { logger } from './logger.js';
+
+let resend: Resend | null = null;
+
+const getResendClient = (): Resend | null => {
+  if (!env.RESEND_API_KEY) {
+    logger.warn('Resend API key not configured — emails will be logged only');
+    return null;
+  }
+  if (!resend) {
+    resend = new Resend(env.RESEND_API_KEY);
+  }
+  return resend;
+};
+
+interface EmailOptions {
+  to: string | string[];
+  subject: string;
+  html: string;
+  text?: string;
+}
+
+/**
+ * Send an email via Resend
+ */
+export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
+  const client = getResendClient();
+
+  if (!client) {
+    // In development without API key, just log the email
+    logger.info(`📧 Email (mock):`, {
+      to: options.to,
+      subject: options.subject,
+    });
+    return true;
+  }
+
+  try {
+    const { data, error } = await client.emails.send({
+      from: env.EMAIL_FROM,
+      to: Array.isArray(options.to) ? options.to : [options.to],
+      subject: options.subject,
+      html: options.html,
+      ...(options.text && { text: options.text }),
+    });
+
+    if (error) {
+      logger.error('Email send failed:', error);
+      return false;
+    }
+
+    logger.info(`📧 Email sent: ${data?.id} → ${options.to}`);
+    return true;
+  } catch (error) {
+    logger.error('Email service error:', error);
+    return false;
+  }
+};
+
+// ─── Email Templates ──────────────────────────────────────────
+
+export const emailTemplates = {
+  welcome: (name: string) => ({
+    subject: 'Welcome to Metro Plus Hostel! 🏠',
+    html: `
+      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
+        <h1 style="color: #818CF8; margin-bottom: 16px;">Welcome, ${name}! 👋</h1>
+        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">
+          Your account has been created at Metro Plus Hostel. You can now access all our services including room management, payments, and more.
+        </p>
+        <a href="${env.CLIENT_URL}/login" style="display: inline-block; background: #6366F1; color: white; padding: 12px 32px; border-radius: 8px; text-decoration: none; margin-top: 24px; font-weight: 600;">
+          Log In Now
+        </a>
+        <p style="color: #475569; font-size: 12px; margin-top: 32px;">
+          Metro Plus Hostel — Your Home Away From Home
+        </p>
+      </div>
+    `,
+  }),
+
+  passwordReset: (name: string, resetUrl: string) => ({
+    subject: 'Reset Your Password — Metro Plus Hostel',
+    html: `
+      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
+        <h1 style="color: #818CF8; margin-bottom: 16px;">Password Reset 🔐</h1>
+        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">
+          Hi ${name}, we received a request to reset your password. Click the button below to create a new password.
+        </p>
+        <a href="${resetUrl}" style="display: inline-block; background: #6366F1; color: white; padding: 12px 32px; border-radius: 8px; text-decoration: none; margin-top: 24px; font-weight: 600;">
+          Reset Password
+        </a>
+        <p style="color: #475569; font-size: 14px; margin-top: 24px;">
+          This link expires in 1 hour. If you didn't request this, please ignore this email.
+        </p>
+      </div>
+    `,
+  }),
+
+  paymentConfirmation: (name: string, amount: string, reference: string) => ({
+    subject: `Payment Confirmed — ${reference}`,
+    html: `
+      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
+        <h1 style="color: #10B981; margin-bottom: 16px;">Payment Successful ✅</h1>
+        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">
+          Hi ${name}, your payment of <strong style="color: #F8FAFC;">${amount}</strong> has been confirmed.
+        </p>
+        <div style="background: #1E293B; padding: 16px; border-radius: 8px; margin: 24px 0;">
+          <p style="color: #94A3B8; margin: 0;">Reference: <strong style="color: #F8FAFC;">${reference}</strong></p>
+        </div>
+      </div>
+    `,
+  }),
+};
