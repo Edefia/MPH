@@ -5,8 +5,6 @@ import {
   BedDouble,
   Wallet,
   ShoppingCart,
-  TrendingUp,
-  TrendingDown,
   ArrowUpRight,
   ArrowDownRight,
   Activity,
@@ -66,7 +64,7 @@ const cardVariants = {
     transition: {
       delay: i * 0.1,
       duration: 0.4,
-      ease: 'easeOut',
+      ease: 'easeOut' as any,
     },
   }),
 };

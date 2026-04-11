@@ -19,7 +19,6 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Menu,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useThemeStore } from '../../stores/themeStore';

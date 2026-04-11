@@ -6,10 +6,10 @@ import { z } from 'zod';
 import { motion } from 'framer-motion';
 import { Mail, Lock, User, Phone, Building2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import Button from '../../components/ui/Button';
-import Input from '../../components/ui/Input';
-import { useAuthStore } from '../../stores/authStore';
-import api from '../../lib/api';
+import Button from '../../../components/ui/Button';
+import Input from '../../../components/ui/Input';
+import { useAuthStore } from '../../../stores/authStore';
+import api from '../../../lib/api';
 import './Auth.css';
 
 const registerSchema = z.object({
@@ -43,7 +43,6 @@ const RegisterPage: React.FC = () => {
     handleSubmit,
     formState: { errors },
     trigger,
-    watch,
   } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
   });
