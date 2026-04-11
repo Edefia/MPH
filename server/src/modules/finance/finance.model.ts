@@ -27,7 +27,7 @@ const transactionSchema = new Schema<ITransaction>({
   timestamps: true,
   // IMMUTABLE — no updates allowed on transactions
   strict: true,
-  toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } },
+  toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } },
 });
 
 transactionSchema.index({ reference: 1 }, { unique: true });
@@ -67,7 +67,7 @@ const paymentSchema = new Schema<IPayment>({
   description: { type: String, default: '' },
   verifiedAt: { type: Date, default: null },
   metadata: { type: Schema.Types.Mixed, default: {} },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 paymentSchema.index({ status: 1, createdAt: -1 });
 paymentSchema.index({ internalRef: 1 }, { unique: true });
@@ -104,7 +104,7 @@ const invoiceSchema = new Schema<IInvoice>({
   status: { type: String, enum: ['draft', 'sent', 'paid', 'overdue', 'cancelled'], default: 'draft' },
   paidAt: { type: Date, default: null },
   notes: { type: String, default: '' },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 invoiceSchema.index({ invoiceNumber: 1 }, { unique: true });
 invoiceSchema.index({ status: 1, dueDate: 1 });
@@ -130,7 +130,7 @@ const expenseSchema = new Schema<IExpense>({
   approvedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   recordedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   date: { type: Date, default: Date.now },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 expenseSchema.index({ category: 1, date: -1 });
 expenseSchema.index({ date: -1 });

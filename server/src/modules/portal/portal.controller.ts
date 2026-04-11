@@ -8,7 +8,7 @@ class PortalController {
     try { const pagination = parsePagination(req); const result = await portalService.getUserNotifications(req.user!.userId, pagination, req.query.unread === 'true'); apiResponse({ res, message: 'Notifications retrieved', data: { notifications: result.notifications, unreadCount: result.unreadCount }, meta: result.meta }); } catch (e) { next(e); }
   }
   async markRead(req: Request, res: Response, next: NextFunction) {
-    try { await portalService.markRead(req.params.id, req.user!.userId); apiResponse({ res, message: 'Notification marked as read' }); } catch (e) { next(e); }
+    try { await portalService.markRead(req.params.id as string, req.user!.userId); apiResponse({ res, message: 'Notification marked as read' }); } catch (e) { next(e); }
   }
   async markAllRead(req: Request, res: Response, next: NextFunction) {
     try { await portalService.markAllRead(req.user!.userId); apiResponse({ res, message: 'All notifications marked as read' }); } catch (e) { next(e); }
@@ -26,7 +26,7 @@ class PortalController {
     try { const pagination = parsePagination(req); const result = await portalService.getEvents(pagination, req.query.upcoming === 'true'); apiResponse({ res, message: 'Events retrieved', data: { events: result.events }, meta: result.meta }); } catch (e) { next(e); }
   }
   async rsvpEvent(req: Request, res: Response, next: NextFunction) {
-    try { const event = await portalService.rsvpEvent(req.params.id, req.user!.userId); apiResponse({ res, message: 'RSVP confirmed', data: { event } }); } catch (e) { next(e); }
+    try { const event = await portalService.rsvpEvent(req.params.id as string, req.user!.userId); apiResponse({ res, message: 'RSVP confirmed', data: { event } }); } catch (e) { next(e); }
   }
 }
 

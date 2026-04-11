@@ -17,16 +17,16 @@ class CaptiveController {
     try { const voucher = await captiveService.activateVoucher(req.body.code, req.body.macAddress, req.user?.userId); apiResponse({ res, message: 'Voucher activated. Enjoy your internet!', data: { voucher } }); } catch (e) { next(e); }
   }
   async getVouchers(req: Request, res: Response, next: NextFunction) {
-    try { const pagination = parsePagination(req); const result = await captiveService.getVouchers(pagination, req.query); apiResponse({ res, message: 'Vouchers', data: { vouchers: result.vouchers }, meta: result.meta }); } catch (e) { next(e); }
+    try { const pagination = parsePagination(req); const result = await captiveService.getVouchers(pagination, req.query as any); apiResponse({ res, message: 'Vouchers', data: { vouchers: result.vouchers }, meta: result.meta }); } catch (e) { next(e); }
   }
   async revokeVoucher(req: Request, res: Response, next: NextFunction) {
-    try { const voucher = await captiveService.revokeVoucher(req.params.id, req.user!.userId); apiResponse({ res, message: 'Voucher revoked', data: { voucher } }); } catch (e) { next(e); }
+    try { const voucher = await captiveService.revokeVoucher(req.params.id as string, req.user!.userId); apiResponse({ res, message: 'Voucher revoked', data: { voucher } }); } catch (e) { next(e); }
   }
   async getDevices(req: Request, res: Response, next: NextFunction) {
     try { const pagination = parsePagination(req); const result = await captiveService.getDevices(pagination); apiResponse({ res, message: 'Devices', data: { devices: result.devices }, meta: result.meta }); } catch (e) { next(e); }
   }
   async blockDevice(req: Request, res: Response, next: NextFunction) {
-    try { const device = await captiveService.blockDevice(req.params.mac, req.user!.userId); apiResponse({ res, message: 'Device blocked', data: { device } }); } catch (e) { next(e); }
+    try { const device = await captiveService.blockDevice(req.params.mac as string, req.user!.userId); apiResponse({ res, message: 'Device blocked', data: { device } }); } catch (e) { next(e); }
   }
   async getStats(_req: Request, res: Response, next: NextFunction) {
     try { const stats = await captiveService.getStats(); apiResponse({ res, message: 'WiFi stats', data: { stats } }); } catch (e) { next(e); }

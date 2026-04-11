@@ -27,7 +27,7 @@ const voucherSchema = new Schema<IWifiVoucher>({
   expiresAt: { type: Date, default: null },
   macAddress: { type: String, default: '' },
   generatedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 voucherSchema.index({ code: 1 }, { unique: true });
 voucherSchema.index({ status: 1 });
@@ -78,6 +78,6 @@ const wifiPlanSchema = new Schema<IWifiPlan>({
   price: { type: Number, required: true },
   description: { type: String, default: '' },
   isActive: { type: Boolean, default: true },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 export const WifiPlan = mongoose.model<IWifiPlan>('WifiPlan', wifiPlanSchema);

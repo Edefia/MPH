@@ -30,7 +30,7 @@ const roomSchema = new Schema<IRoom>({
   images: [{ type: String }],
   isDeleted: { type: Boolean, default: false },
   deletedAt: { type: Date, default: null },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 roomSchema.index({ number: 1 }, { unique: true });
 roomSchema.index({ status: 1 });
@@ -54,7 +54,7 @@ const bedSchema = new Schema<IBed>({
   status: { type: String, enum: Object.values(BedStatus), default: BedStatus.AVAILABLE },
   tenant: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   isDeleted: { type: Boolean, default: false },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 bedSchema.index({ room: 1, label: 1 }, { unique: true });
 bedSchema.index({ status: 1 });
@@ -92,7 +92,7 @@ const tenantRecordSchema = new Schema<ITenantRecord>({
   notes: { type: String, default: '' },
   isDeleted: { type: Boolean, default: false },
   deletedAt: { type: Date, default: null },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 tenantRecordSchema.index({ user: 1, status: 1 });
 tenantRecordSchema.index({ room: 1, bed: 1, status: 1 });

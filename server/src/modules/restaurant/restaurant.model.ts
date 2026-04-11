@@ -15,7 +15,7 @@ const menuCategorySchema = new Schema<IMenuCategory>({
   image: { type: String, default: '' },
   isActive: { type: Boolean, default: true },
   sortOrder: { type: Number, default: 0 },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 export const MenuCategory = mongoose.model<IMenuCategory>('MenuCategory', menuCategorySchema);
 
@@ -42,7 +42,7 @@ const menuItemSchema = new Schema<IMenuItem>({
   preparationTime: { type: Number, default: 15 },
   tags: [{ type: String }],
   isDeleted: { type: Boolean, default: false },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 menuItemSchema.index({ category: 1, isAvailable: 1 });
 menuItemSchema.index({ isDeleted: 1 });
@@ -99,7 +99,7 @@ const orderSchema = new Schema<IOrder>({
   notes: { type: String, default: '' },
   preparedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   completedAt: { type: Date, default: null },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete (ret as any)._id; delete (ret as any).__v; return ret; } } });
 
 orderSchema.index({ orderNumber: 1 }, { unique: true });
 orderSchema.index({ status: 1, createdAt: -1 });

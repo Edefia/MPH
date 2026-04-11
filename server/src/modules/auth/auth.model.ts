@@ -115,11 +115,11 @@ const userSchema = new Schema<IUser>(
     toJSON: {
       transform: (_doc, ret) => {
         ret.id = ret._id;
-        delete ret._id;
-        delete ret.__v;
-        delete ret.password;
-        delete ret.passwordResetToken;
-        delete ret.passwordResetExpires;
+        delete (ret as any)._id;
+        delete (ret as any).__v;
+        delete (ret as any).password;
+        delete (ret as any).passwordResetToken;
+        delete (ret as any).passwordResetExpires;
         return ret;
       },
     },
