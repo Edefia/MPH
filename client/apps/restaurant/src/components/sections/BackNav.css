@@ -1,0 +1,25 @@
+.backnav {
+  background: var(--color-cream);
+  text-align: center;
+}
+
+.backnav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 2.5vw, 28px);
+  font-weight: 400;
+  color: var(--color-charcoal);
+  transition: color 0.3s ease;
+  padding: 20px 0;
+  border-bottom: 1px solid transparent;
+}
+
+.backnav__link:hover {
+  color: var(--color-gold);
+}
+
+.backnav__text {
+  font-style: italic;
+}

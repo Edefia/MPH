@@ -1,0 +1,132 @@
+.signature {
+  background: var(--color-cream);
+}
+
+.signature__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: start;
+}
+
+.signature__image-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.signature__image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.signature__info {
+  padding-top: 20px;
+}
+
+.signature__meta {
+  margin-bottom: 32px;
+}
+
+.signature__meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.signature__meta-row:first-child {
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.signature__meta-label {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-charcoal);
+}
+
+.signature__meta-value {
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--color-gray-text);
+}
+
+.signature__contact {
+  margin-bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.signature__contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--color-charcoal);
+  transition: color 0.3s ease;
+}
+
+.signature__contact-link:hover {
+  color: var(--color-gold);
+}
+
+.signature__actions {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.signature__cta {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 14px 28px;
+  transition: all 0.3s ease;
+  text-align: center;
+}
+
+.signature__cta--primary {
+  background: var(--color-charcoal);
+  color: var(--color-white);
+  border: 1px solid var(--color-charcoal);
+}
+
+.signature__cta--primary:hover {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+}
+
+.signature__cta--secondary {
+  background: transparent;
+  color: var(--color-charcoal);
+  border: 1px solid var(--color-charcoal);
+  display: inline-flex;
+  align-items: center;
+}
+
+.signature__cta--secondary:hover {
+  background: var(--color-charcoal);
+  color: var(--color-white);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .signature__grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .signature__actions {
+    flex-direction: column;
+  }
+
+  .signature__cta {
+    width: 100%;
+  }
+}

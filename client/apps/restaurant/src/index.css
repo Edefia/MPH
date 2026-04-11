@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/* ─── Design Tokens ─────────────────────────────────────── */
+@theme {
+  --color-cream: #FAF8F5;
+  --color-cream-dark: #F0EDE8;
+  --color-charcoal: #2C2C2C;
+  --color-charcoal-light: #4A4A4A;
+  --color-gray-text: #6B6B6B;
+  --color-gray-light: #9A9A9A;
+  --color-gold: #C5A47E;
+  --color-gold-light: #D4BC9A;
+  --color-gold-dark: #A8895E;
+  --color-navy: #1A2332;
+  --color-navy-light: #243040;
+  --color-white: #FFFFFF;
+  --color-overlay: rgba(26, 35, 50, 0.55);
+  --color-overlay-light: rgba(26, 35, 50, 0.3);
+
+  --font-serif: 'Playfair Display', 'Georgia', serif;
+  --font-sans: 'Inter', 'Helvetica Neue', sans-serif;
+
+  --spacing-section: 120px;
+  --spacing-section-sm: 80px;
+}
+
+/* ─── Global Reset & Defaults ───────────────────────────── */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-charcoal);
+  background-color: var(--color-cream);
+  line-height: 1.7;
+  font-weight: 300;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+  transition: color 0.3s ease;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+button {
+  cursor: pointer;
+  font-family: var(--font-sans);
+  border: none;
+  background: none;
+}
+
+/* ─── Utility Classes ───────────────────────────────────── */
+.section-padding {
+  padding: var(--spacing-section) 0;
+}
+
+.container-luxury {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+.container-wide {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+/* ─── Scrollbar Styling ─────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-cream);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-gold);
+  border-radius: 3px;
+}
+
+/* ─── Selection ─────────────────────────────────────────── */
+::selection {
+  background: var(--color-gold);
+  color: var(--color-white);
+}
+
+/* ─── Responsive ────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .section-padding {
+    padding: var(--spacing-section-sm) 0;
+  }
+
+  .container-luxury,
+  .container-wide {
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .container-luxury,
+  .container-wide {
+    padding: 0 20px;
+  }
+}
