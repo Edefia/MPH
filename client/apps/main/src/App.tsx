@@ -16,6 +16,17 @@ import RegisterPage from './features/auth/pages/RegisterPage';
 // Feature Pages
 import DashboardPage from './features/dashboard/DashboardPage';
 
+// Landing Page
+import LandingPage from './pages/landing/LandingPage';
+
+import PublicLayout from './components/layout/PublicLayout';
+import AboutPage from './pages/public/AboutPage';
+import FacilitiesPage from './pages/public/FacilitiesPage';
+import RoomsPage from './pages/public/RoomsPage';
+import GalleryPage from './pages/public/GalleryPage';
+import ContactPage from './pages/public/ContactPage';
+import AgreementPage from './pages/public/AgreementPage';
+
 // Stores
 import { useThemeStore } from './stores/themeStore';
 import { useAuthStore } from './stores/authStore';
@@ -55,7 +66,7 @@ const AuthenticatedLayout: React.FC = () => {
 /**
  * Placeholder page for modules not yet built
  */
-const ComingSoon: React.FC<{ title: string }> = ({ title }) => (
+const ComingSoon: React.FC<{ title: string; description?: string }> = ({ title, description }) => (
   <div style={{
     display: 'flex',
     flexDirection: 'column',
@@ -64,11 +75,45 @@ const ComingSoon: React.FC<{ title: string }> = ({ title }) => (
     minHeight: '60vh',
     textAlign: 'center',
     gap: '1rem',
+    padding: '2rem',
   }}>
-    <h2 style={{ fontSize: '2rem', fontWeight: 700 }}>{title}</h2>
-    <p style={{ color: 'var(--text-tertiary)', fontSize: '0.875rem' }}>
-      This module is coming soon. The backend API is ready.
+    <div style={{
+      width: '64px',
+      height: '64px',
+      borderRadius: '12px',
+      background: 'var(--gold-muted)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      fontSize: '24px',
+      marginBottom: '0.5rem',
+    }}>
+      ✦
+    </div>
+    <h2 style={{
+      fontFamily: 'var(--font-serif)',
+      fontSize: '1.5rem',
+      fontWeight: 400,
+      color: 'var(--text-primary)',
+      letterSpacing: '0.3px',
+    }}>
+      {title}
+    </h2>
+    <p style={{
+      color: 'var(--text-tertiary)',
+      fontSize: '0.875rem',
+      fontWeight: 300,
+      maxWidth: '360px',
+      lineHeight: 1.7,
+    }}>
+      {description || 'This module is being crafted. The backend API is ready and awaiting frontend integration.'}
     </p>
+    <div style={{
+      width: '40px',
+      height: '1px',
+      background: 'var(--gold-muted)',
+      marginTop: '0.5rem',
+    }} />
   </div>
 );
 
@@ -85,7 +130,18 @@ const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <Router>
         <Routes>
-          {/* Public Routes */}
+          {/* Public Website Routes */}
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/facilities" element={<FacilitiesPage />} />
+            <Route path="/rooms" element={<RoomsPage />} />
+            <Route path="/gallery" element={<GalleryPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/agreement" element={<AgreementPage />} />
+          </Route>
+
+          {/* Auth Routes */}
           <Route
             path="/login"
             element={
@@ -110,30 +166,31 @@ const App: React.FC = () => {
             <Route path="/dashboard" element={<DashboardPage />} />
 
             {/* Hostel Module */}
-            <Route path="/rooms" element={<ComingSoon title="🏠 Rooms Management" />} />
-            <Route path="/tenants" element={<ComingSoon title="👥 Tenants Management" />} />
+            <Route path="/rooms" element={<ComingSoon title="Rooms & Beds" description="Manage room inventory, bed assignments, and occupancy status across all floors." />} />
+            <Route path="/tenants" element={<ComingSoon title="Tenants Directory" description="View and manage tenant records, allocations, check-ins, and check-outs." />} />
+            <Route path="/maintenance" element={<ComingSoon title="Maintenance Requests" description="Track and resolve maintenance issues across all rooms and facilities." />} />
+            <Route path="/complaints" element={<ComingSoon title="Complaints Management" description="Handle resident complaints with categorized tracking and resolution workflows." />} />
 
             {/* Finance Module */}
-            <Route path="/payments" element={<ComingSoon title="💰 Payments" />} />
-            <Route path="/invoices" element={<ComingSoon title="📄 Invoices" />} />
+            <Route path="/payments" element={<ComingSoon title="Payments" description="Process and track all payment transactions, receipts, and financial records." />} />
+            <Route path="/invoices" element={<ComingSoon title="Invoices" description="Generate and manage invoices for rent, utilities, and services." />} />
 
             {/* Restaurant Module */}
-            <Route path="/menu" element={<ComingSoon title="🍽️ Menu Management" />} />
-            <Route path="/orders" element={<ComingSoon title="🛒 Orders" />} />
+            <Route path="/menu" element={<ComingSoon title="Menu Management" description="Curate menu items, categories, and pricing for the restaurant." />} />
+            <Route path="/orders" element={<ComingSoon title="Orders" description="Real-time order tracking and management for restaurant operations." />} />
 
             {/* Portal Module */}
-            <Route path="/notifications" element={<ComingSoon title="🔔 Notifications" />} />
-            <Route path="/events" element={<ComingSoon title="📅 Events" />} />
+            <Route path="/notifications" element={<ComingSoon title="Notifications" description="Broadcast announcements and alerts to residents and staff." />} />
+            <Route path="/events" element={<ComingSoon title="Events" description="Schedule and manage community events and activities." />} />
 
             {/* Admin Module */}
-            <Route path="/admin" element={<ComingSoon title="🛡️ Admin Panel" />} />
-            <Route path="/analytics" element={<ComingSoon title="📊 Analytics" />} />
-            <Route path="/wifi" element={<ComingSoon title="📡 WiFi Control" />} />
-            <Route path="/settings" element={<ComingSoon title="⚙️ Settings" />} />
+            <Route path="/admin" element={<ComingSoon title="Admin Panel" description="System administration, user management, and access control." />} />
+            <Route path="/analytics" element={<ComingSoon title="Analytics" description="Business intelligence dashboards with occupancy, revenue, and operational insights." />} />
+            <Route path="/wifi" element={<ComingSoon title="WiFi Control" description="Manage captive portal, bandwidth allocation, and device access." />} />
+            <Route path="/settings" element={<ComingSoon title="Settings" description="Configure system preferences, integrations, and organizational details." />} />
           </Route>
 
           {/* Catch All */}
-          <Route path="/" element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
 
@@ -152,10 +209,10 @@ const App: React.FC = () => {
               boxShadow: 'var(--shadow-lg)',
             },
             success: {
-              iconTheme: { primary: '#10B981', secondary: 'white' },
+              iconTheme: { primary: '#2D8B6F', secondary: 'white' },
             },
             error: {
-              iconTheme: { primary: '#EF4444', secondary: 'white' },
+              iconTheme: { primary: '#C45353', secondary: 'white' },
             },
           }}
         />

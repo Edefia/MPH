@@ -4,12 +4,12 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion } from 'framer-motion';
-import { Mail, Lock, Building2 } from 'lucide-react';
+import { Mail, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
-import Button from '../../components/ui/Button';
-import Input from '../../components/ui/Input';
-import { useAuthStore } from '../../stores/authStore';
-import api from '../../lib/api';
+import Button from '../../../components/ui/Button';
+import Input from '../../../components/ui/Input';
+import { useAuthStore } from '../../../stores/authStore';
+import api from '../../../lib/api';
 import './Auth.css';
 
 const loginSchema = z.object({
@@ -40,8 +40,9 @@ const LoginPage: React.FC = () => {
       login(user, accessToken);
       toast.success(`Welcome back, ${user.firstName}!`);
       navigate('/dashboard');
-    } catch (err: any) {
-      const message = err.response?.data?.message || 'Login failed. Please try again.';
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      const message = error.response?.data?.message || 'Login failed. Please try again.';
       toast.error(message);
     } finally {
       setLoading(false);
@@ -50,90 +51,84 @@ const LoginPage: React.FC = () => {
 
   return (
     <div className="auth-page">
-      {/* Animated Background */}
-      <div className="auth-bg">
-        <div className="auth-bg-orb auth-bg-orb-1" />
-        <div className="auth-bg-orb auth-bg-orb-2" />
-        <div className="auth-bg-orb auth-bg-orb-3" />
-        <div className="auth-bg-grid" />
+      {/* Left — Brand Panel */}
+      <div className="auth-brand">
+        <div className="auth-brand-content">
+          <div className="auth-brand-icon">✦</div>
+          <h1 className="auth-brand-title">Metro Plus</h1>
+          <p className="auth-brand-subtitle">HOSTEL MANAGEMENT</p>
+          <div className="auth-brand-line" />
+          <p className="auth-brand-desc">
+            A premium digital ecosystem designed for modern hostel operations —
+            managing rooms, tenants, finances, and services with elegance.
+          </p>
+        </div>
       </div>
 
-      <motion.div
-        className="auth-container"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        {/* Logo */}
-        <div className="auth-logo">
-          <div className="auth-logo-icon">
-            <Building2 size={32} />
-          </div>
-          <h1 className="auth-logo-text">Metro Plus</h1>
-          <p className="auth-logo-sub">Hostel Management System</p>
-        </div>
-
-        {/* Form Card */}
+      {/* Right — Form Panel */}
+      <div className="auth-form-panel">
         <motion.div
-          className="auth-card glass"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2, duration: 0.4 }}
+          className="auth-container"
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
         >
-          <h2 className="auth-title">Welcome Back</h2>
-          <p className="auth-subtitle">Sign in to your account</p>
+          <div className="auth-card">
+            <h2 className="auth-title">Welcome Back</h2>
+            <p className="auth-subtitle">Sign in to your management portal</p>
 
-          <form className="auth-form" onSubmit={handleSubmit(onSubmit)}>
-            <Input
-              label="Email"
-              type="email"
-              placeholder="name@metroplushostel.com"
-              icon={<Mail size={18} />}
-              error={errors.email?.message}
-              {...register('email')}
-            />
+            <form className="auth-form" onSubmit={handleSubmit(onSubmit)}>
+              <Input
+                label="Email"
+                type="email"
+                placeholder="name@metroplushostel.com"
+                icon={<Mail size={18} />}
+                error={errors.email?.message}
+                {...register('email')}
+              />
 
-            <Input
-              label="Password"
-              type="password"
-              placeholder="Enter your password"
-              icon={<Lock size={18} />}
-              error={errors.password?.message}
-              {...register('password')}
-            />
+              <Input
+                label="Password"
+                type="password"
+                placeholder="Enter your password"
+                icon={<Lock size={18} />}
+                error={errors.password?.message}
+                {...register('password')}
+              />
 
-            <div className="auth-options">
-              <label className="auth-remember">
-                <input type="checkbox" />
-                <span>Remember me</span>
-              </label>
-              <Link to="/forgot-password" className="auth-forgot">
-                Forgot password?
+              <div className="auth-options">
+                <label className="auth-remember">
+                  <input type="checkbox" />
+                  <span>Remember me</span>
+                </label>
+                <Link to="/forgot-password" className="auth-forgot">
+                  Forgot password?
+                </Link>
+              </div>
+
+              <Button
+                type="submit"
+                fullWidth
+                size="lg"
+                loading={loading}
+              >
+                Sign In
+              </Button>
+            </form>
+
+            <p className="auth-footer">
+              Don't have an account?{' '}
+              <Link to="/register" className="auth-link">
+                Create one
               </Link>
-            </div>
+            </p>
+          </div>
 
-            <Button
-              type="submit"
-              fullWidth
-              size="lg"
-              loading={loading}
-            >
-              Sign In
-            </Button>
-          </form>
-
-          <p className="auth-footer">
-            Don't have an account?{' '}
-            <Link to="/register" className="auth-link">
-              Create one
-            </Link>
+          <p className="auth-copyright">
+            © {new Date().getFullYear()} Metro Plus Hostel. All rights reserved.
           </p>
         </motion.div>
-
-        <p className="auth-copyright">
-          © {new Date().getFullYear()} Metro Plus Hostel. All rights reserved.
-        </p>
-      </motion.div>
+      </div>
     </div>
   );
 };

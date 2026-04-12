@@ -1,16 +1,19 @@
-/* ─── Input Component Styles ─────────────────────────────── */
+/* ─── Input Component — Luxury Minimal ────────────────────── */
 .input-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 6px;
   width: 100%;
 }
 
 .input-label {
-  font-size: var(--text-sm);
+  font-family: var(--font-sans);
+  font-size: 11px;
   font-weight: 500;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
   color: var(--text-secondary);
-  margin-bottom: 2px;
+  margin-bottom: 0;
 }
 
 .input-wrapper {
@@ -21,42 +24,50 @@
 
 .input-field {
   width: 100%;
-  padding: var(--space-3) var(--space-4);
+  padding: 14px var(--space-4);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
+  font-weight: 300;
   color: var(--text-primary);
   background: var(--bg-tertiary);
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   outline: none;
-  transition: all var(--transition-fast);
+  transition: all var(--transition-normal);
+  letter-spacing: 0.3px;
 }
 
 .input-field::placeholder {
   color: var(--text-tertiary);
+  font-weight: 300;
 }
 
 .input-field:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(197, 164, 126, 0.08);
   background: var(--bg-secondary);
 }
 
 .input-field.has-icon {
-  padding-left: calc(var(--space-4) + 24px);
+  padding-left: calc(var(--space-4) + 26px);
 }
 
 .input-field.has-toggle {
-  padding-right: calc(var(--space-4) + 24px);
+  padding-right: calc(var(--space-4) + 26px);
 }
 
 .input-icon {
   position: absolute;
-  left: var(--space-3);
+  left: var(--space-4);
   color: var(--text-tertiary);
   display: flex;
   z-index: 1;
   pointer-events: none;
+  transition: color var(--transition-fast);
+}
+
+.input-group:focus-within .input-icon {
+  color: var(--gold);
 }
 
 .input-toggle {
@@ -73,7 +84,7 @@
 }
 
 .input-toggle:hover {
-  color: var(--text-primary);
+  color: var(--gold);
 }
 
 /* Error State */
@@ -82,17 +93,23 @@
 }
 
 .input-error .input-field:focus {
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+  box-shadow: 0 0 0 3px rgba(196, 83, 83, 0.1);
+}
+
+.input-error .input-icon {
+  color: var(--danger);
 }
 
 .input-error-text {
   font-size: var(--text-xs);
   color: var(--danger);
   margin-top: 2px;
+  font-weight: 400;
 }
 
 .input-helper {
   font-size: var(--text-xs);
   color: var(--text-tertiary);
   margin-top: 2px;
+  font-weight: 300;
 }

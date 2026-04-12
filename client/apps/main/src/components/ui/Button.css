@@ -1,23 +1,26 @@
-/* ─── Button Component Styles ────────────────────────────── */
+/* ─── Button Component — Luxury Gold Accents ─────────────── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   font-family: var(--font-sans);
-  font-weight: 600;
+  font-weight: 500;
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all var(--transition-normal);
   position: relative;
   overflow: hidden;
   white-space: nowrap;
   user-select: none;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-size: 11px;
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -27,32 +30,39 @@
 
 /* Sizes */
 .btn-sm {
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-sm);
+  padding: 8px 16px;
+  font-size: 10px;
   height: 32px;
+  letter-spacing: 1.5px;
 }
 
 .btn-md {
-  padding: var(--space-2) var(--space-5);
-  font-size: var(--text-sm);
+  padding: 10px 24px;
+  font-size: 11px;
   height: 40px;
 }
 
 .btn-lg {
-  padding: var(--space-3) var(--space-6);
-  font-size: var(--text-base);
+  padding: 14px 32px;
+  font-size: 11px;
   height: 48px;
+  letter-spacing: 2px;
 }
 
 /* Variants */
 .btn-primary {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: white;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+  color: var(--white);
+  box-shadow: 0 4px 16px rgba(197, 164, 126, 0.25);
 }
 
 .btn-primary:hover:not(:disabled) {
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 6px 24px rgba(197, 164, 126, 0.35);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .btn-secondary {
@@ -62,38 +72,41 @@
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--border);
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--gold-muted);
 }
 
 .btn-danger {
-  background: linear-gradient(135deg, var(--danger) 0%, #DC2626 100%);
-  color: white;
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+  background: linear-gradient(135deg, var(--danger) 0%, #A63D3D 100%);
+  color: var(--white);
+  box-shadow: 0 4px 16px rgba(196, 83, 83, 0.2);
 }
 
 .btn-danger:hover:not(:disabled) {
-  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.4);
+  box-shadow: 0 6px 24px rgba(196, 83, 83, 0.3);
 }
 
 .btn-ghost {
   background: transparent;
   color: var(--text-secondary);
+  letter-spacing: 1.5px;
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
+  background: var(--gold-muted);
+  color: var(--gold);
 }
 
 .btn-outline {
   background: transparent;
-  color: var(--primary);
-  border: 1.5px solid var(--primary);
+  color: var(--gold);
+  border: 1px solid var(--gold);
 }
 
 .btn-outline:hover:not(:disabled) {
-  background: var(--primary);
-  color: white;
+  background: var(--gold);
+  color: var(--white);
 }
 
 /* Icon & Spinner */

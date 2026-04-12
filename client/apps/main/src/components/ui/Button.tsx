@@ -28,7 +28,7 @@ const Button: React.FC<ButtonProps> = ({
       whileTap={{ scale: disabled || loading ? 1 : 0.98 }}
       className={`btn btn-${variant} btn-${size} ${fullWidth ? 'btn-full' : ''} ${className}`}
       disabled={disabled || loading}
-      {...(props as any)}
+      {...(props as Record<string, unknown>)}
     >
       {loading ? (
         <Loader2 className="btn-spinner" size={size === 'sm' ? 14 : 18} />

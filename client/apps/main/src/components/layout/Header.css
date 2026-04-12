@@ -1,15 +1,17 @@
 /* ═══════════════════════════════════════════════════════════════
-   Header Styles
+   Header — Refined Glassmorphism Top Bar
    ═══════════════════════════════════════════════════════════════ */
 
 .header {
   height: var(--header-height);
-  background: var(--bg-secondary);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-6);
+  padding: 0 var(--space-8);
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
@@ -35,8 +37,8 @@
 }
 
 .header-menu-btn:hover {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
+  background: var(--gold-muted);
+  color: var(--gold);
 }
 
 .header-search {
@@ -47,7 +49,7 @@
 
 .header-search-icon {
   position: absolute;
-  left: var(--space-3);
+  left: var(--space-4);
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-tertiary);
@@ -56,86 +58,107 @@
 
 .header-search-input {
   width: 100%;
-  padding: var(--space-2) var(--space-4) var(--space-2) calc(var(--space-3) + 24px);
+  padding: 10px var(--space-5) 10px calc(var(--space-4) + 24px);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
+  font-weight: 300;
   color: var(--text-primary);
   background: var(--bg-tertiary);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-full);
   outline: none;
-  transition: all var(--transition-fast);
+  transition: all var(--transition-normal);
+  letter-spacing: 0.2px;
 }
 
 .header-search-input::placeholder {
   color: var(--text-tertiary);
+  font-weight: 300;
 }
 
 .header-search-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(197, 164, 126, 0.1);
+  background: var(--bg-secondary);
 }
 
 /* ─── Right Side ─────────────────────────────────────────── */
 .header-right {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .header-icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
   background: none;
-  border: none;
+  border: 1px solid transparent;
   color: var(--text-secondary);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-fast);
+  transition: all var(--transition-normal);
   position: relative;
 }
 
 .header-icon-btn:hover {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
+  background: var(--gold-muted);
+  border-color: var(--border);
+  color: var(--gold);
 }
 
 .header-notif-dot {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 8px;
-  height: 8px;
-  background: var(--danger);
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  background: var(--gold);
   border-radius: var(--radius-full);
   border: 2px solid var(--bg-secondary);
+  animation: goldPulse 2s ease-in-out infinite;
+}
+
+.header-divider {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+  margin: 0 var(--space-2);
 }
 
 .header-user {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding-left: var(--space-3);
-  margin-left: var(--space-2);
-  border-left: 1px solid var(--border);
+  padding: 6px 12px 6px 6px;
+  border-radius: var(--radius-full);
   cursor: pointer;
+  transition: all var(--transition-normal);
+  border: 1px solid transparent;
+}
+
+.header-user:hover {
+  background: var(--gold-muted);
+  border-color: var(--border);
 }
 
 .header-user-avatar {
   width: 34px;
   height: 34px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: var(--white);
+  font-family: var(--font-serif);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(197, 164, 126, 0.2);
 }
 
 .header-user-info {
@@ -145,14 +168,17 @@
 
 .header-user-name {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
+  line-height: 1.2;
 }
 
 .header-user-role {
-  font-size: 11px;
-  color: var(--text-tertiary);
-  text-transform: capitalize;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
 }
 
 /* ─── Mobile ─────────────────────────────────────────────── */

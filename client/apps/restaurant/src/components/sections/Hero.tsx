@@ -20,7 +20,7 @@ export default function Hero({ name, tagline, heroImage, onBookClick }: HeroProp
       </div>
 
       <div className="hero__content">
-        <p className="hero__subtitle">METRO PLUS HOTEL</p>
+        <p className="hero__subtitle">METRO PLUS HOSTEL</p>
         <h1 className="hero__title">{name}</h1>
         <p className="hero__tagline">{tagline}</p>
         <button

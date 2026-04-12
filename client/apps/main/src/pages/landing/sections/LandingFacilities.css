@@ -1,0 +1,108 @@
+.landing-facilities {
+  background: var(--navy, #1A2332);
+  padding: 120px 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.landing-facilities::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  right: -20%;
+  width: 60%;
+  height: 60%;
+  background: radial-gradient(circle, rgba(197,164,126,0.04) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.landing-facilities__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 40px;
+  position: relative;
+  z-index: 1;
+}
+
+.landing-facilities__label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--gold, #C5A47E);
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.landing-facilities__heading {
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3.5vw, 42px);
+  font-weight: 400;
+  color: var(--cream, #FAF8F5);
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.landing-facilities__desc {
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.8;
+  color: rgba(240,237,232,0.5);
+  text-align: center;
+  max-width: 540px;
+  margin: 0 auto 64px;
+}
+
+.landing-facilities__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.facility-card {
+  padding: 40px 32px;
+  border: 1px solid rgba(197,164,126,0.08);
+  border-radius: 2px;
+  transition: all 0.4s ease;
+  text-align: center;
+  background: rgba(197,164,126,0.02);
+}
+
+.facility-card:hover {
+  border-color: rgba(197,164,126,0.2);
+  background: rgba(197,164,126,0.05);
+  transform: translateY(-4px);
+}
+
+.facility-card__icon {
+  font-size: 28px;
+  margin-bottom: 20px;
+  display: block;
+  opacity: 0.9;
+}
+
+.facility-card__title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--cream, #FAF8F5);
+  margin-bottom: 12px;
+}
+
+.facility-card__text {
+  font-size: 13px;
+  font-weight: 300;
+  line-height: 1.8;
+  color: rgba(240,237,232,0.45);
+}
+
+@media (max-width: 1024px) {
+  .landing-facilities__grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+  .landing-facilities { padding: 80px 0; }
+  .landing-facilities__inner { padding: 0 24px; }
+  .landing-facilities__grid { grid-template-columns: 1fr; }
+}

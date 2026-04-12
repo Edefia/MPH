@@ -5,11 +5,12 @@ import {
   BedDouble,
   Wallet,
   ShoppingCart,
-  TrendingUp,
-  TrendingDown,
   ArrowUpRight,
   ArrowDownRight,
   Activity,
+  Wrench,
+  ClipboardList,
+  CalendarCheck,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import './Dashboard.css';
@@ -21,6 +22,7 @@ interface KPICardData {
   trend: 'up' | 'down';
   icon: React.ReactNode;
   color: string;
+  bgColor: string;
 }
 
 const kpiData: KPICardData[] = [
@@ -29,44 +31,92 @@ const kpiData: KPICardData[] = [
     value: '—',
     change: '—',
     trend: 'up',
-    icon: <Users size={22} />,
-    color: 'var(--primary)',
+    icon: <Users size={20} />,
+    color: 'var(--gold)',
+    bgColor: 'var(--gold-muted)',
   },
   {
     title: 'Rooms Occupied',
     value: '—',
     change: '—',
     trend: 'up',
-    icon: <BedDouble size={22} />,
+    icon: <BedDouble size={20} />,
     color: 'var(--success)',
+    bgColor: 'var(--success-bg)',
   },
   {
     title: 'Revenue (Month)',
     value: '—',
     change: '—',
     trend: 'up',
-    icon: <Wallet size={22} />,
-    color: 'var(--secondary)',
+    icon: <Wallet size={20} />,
+    color: 'var(--info)',
+    bgColor: 'var(--info-bg)',
   },
   {
     title: 'Active Orders',
     value: '—',
     change: '—',
     trend: 'down',
-    icon: <ShoppingCart size={22} />,
-    color: 'var(--info)',
+    icon: <ShoppingCart size={20} />,
+    color: 'var(--warning)',
+    bgColor: 'var(--warning-bg)',
   },
 ];
 
+interface QuickStatData {
+  label: string;
+  value: string;
+  icon: React.ReactNode;
+  color: string;
+  bgColor: string;
+}
+
+const quickStats: QuickStatData[] = [
+  {
+    label: 'Maintenance',
+    value: '—',
+    icon: <Wrench size={20} />,
+    color: 'var(--warning)',
+    bgColor: 'var(--warning-bg)',
+  },
+  {
+    label: 'Complaints',
+    value: '—',
+    icon: <ClipboardList size={20} />,
+    color: 'var(--danger)',
+    bgColor: 'var(--danger-bg)',
+  },
+  {
+    label: 'Check-ins Today',
+    value: '—',
+    icon: <CalendarCheck size={20} />,
+    color: 'var(--success)',
+    bgColor: 'var(--success-bg)',
+  },
+];
+
+interface ActivityItem {
+  text: string;
+  time: string;
+}
+
+const recentActivity: ActivityItem[] = [
+  { text: 'System initialized — awaiting data connection', time: 'Just now' },
+  { text: 'Dashboard module loaded successfully', time: '1 min ago' },
+  { text: 'Authentication service connected', time: '2 min ago' },
+  { text: 'All modules operational', time: '3 min ago' },
+];
+
 const cardVariants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 16 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
     transition: {
-      delay: i * 0.1,
-      duration: 0.4,
-      ease: 'easeOut',
+      delay: i * 0.08,
+      duration: 0.5,
+      ease: [0.4, 0, 0.2, 1],
     },
   }),
 };
@@ -81,11 +131,11 @@ const DashboardPage: React.FC = () => {
         className="dashboard-welcome"
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
+        transition={{ duration: 0.5 }}
       >
-        <div>
+        <div className="dashboard-welcome-text">
           <h1 className="dashboard-greeting">
-            Welcome back, {user?.firstName}! 👋
+            Welcome back, <span>{user?.firstName}</span>
           </h1>
           <p className="dashboard-date">
             {new Date().toLocaleDateString('en-US', {
@@ -107,7 +157,7 @@ const DashboardPage: React.FC = () => {
         {kpiData.map((kpi, i) => (
           <motion.div
             key={kpi.title}
-            className="kpi-card glass"
+            className="kpi-card"
             custom={i}
             initial="hidden"
             animate="visible"
@@ -117,7 +167,7 @@ const DashboardPage: React.FC = () => {
               <span className="kpi-title">{kpi.title}</span>
               <div
                 className="kpi-icon"
-                style={{ background: `${kpi.color}15`, color: kpi.color }}
+                style={{ background: kpi.bgColor, color: kpi.color }}
               >
                 {kpi.icon}
               </div>
@@ -136,13 +186,37 @@ const DashboardPage: React.FC = () => {
         ))}
       </div>
 
+      {/* Quick Stats */}
+      <div className="dashboard-quick-stats">
+        {quickStats.map((stat, i) => (
+          <motion.div
+            key={stat.label}
+            className="quick-stat"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 + i * 0.08, duration: 0.4 }}
+          >
+            <div
+              className="quick-stat-icon"
+              style={{ background: stat.bgColor, color: stat.color }}
+            >
+              {stat.icon}
+            </div>
+            <div className="quick-stat-info">
+              <span className="quick-stat-label">{stat.label}</span>
+              <span className="quick-stat-value">{stat.value}</span>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+
       {/* Activity & Charts Section */}
       <div className="dashboard-grid">
         <motion.div
-          className="dashboard-card glass"
+          className="dashboard-card"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
+          transition={{ delay: 0.6 }}
         >
           <h3 className="dashboard-card-title">Occupancy Overview</h3>
           <div className="dashboard-placeholder">
@@ -154,17 +228,22 @@ const DashboardPage: React.FC = () => {
         </motion.div>
 
         <motion.div
-          className="dashboard-card glass"
+          className="dashboard-card"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
+          transition={{ delay: 0.7 }}
         >
           <h3 className="dashboard-card-title">Recent Activity</h3>
-          <div className="dashboard-placeholder">
-            <p>Activity feed will appear here</p>
-            <p className="dashboard-placeholder-sub">
-              All user actions and system events are tracked
-            </p>
+          <div className="activity-list">
+            {recentActivity.map((item, i) => (
+              <div key={i} className="activity-item">
+                <div className="activity-dot" />
+                <div className="activity-content">
+                  <p className="activity-text">{item.text}</p>
+                  <span className="activity-time">{item.time}</span>
+                </div>
+              </div>
+            ))}
           </div>
         </motion.div>
       </div>

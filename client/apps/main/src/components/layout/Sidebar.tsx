@@ -3,7 +3,6 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard,
-  Building2,
   BedDouble,
   Users,
   Wallet,
@@ -19,7 +18,8 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Menu,
+  Wrench,
+  ClipboardList,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useThemeStore } from '../../stores/themeStore';
@@ -39,44 +39,46 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   {
     title: 'Overview',
     items: [
-      { label: 'Dashboard', icon: <LayoutDashboard size={20} />, path: '/dashboard' },
+      { label: 'Dashboard', icon: <LayoutDashboard size={18} />, path: '/dashboard' },
     ],
   },
   {
     title: 'Hostel',
     items: [
-      { label: 'Rooms', icon: <BedDouble size={20} />, path: '/rooms', roles: ['admin', 'staff_reception'] },
-      { label: 'Tenants', icon: <Users size={20} />, path: '/tenants', roles: ['admin', 'staff_reception', 'staff_security'] },
+      { label: 'Rooms & Beds', icon: <BedDouble size={18} />, path: '/rooms', roles: ['admin', 'staff_reception'] },
+      { label: 'Tenants', icon: <Users size={18} />, path: '/tenants', roles: ['admin', 'staff_reception', 'staff_security'] },
+      { label: 'Maintenance', icon: <Wrench size={18} />, path: '/maintenance', roles: ['admin', 'staff_reception'] },
+      { label: 'Complaints', icon: <ClipboardList size={18} />, path: '/complaints', roles: ['admin', 'staff_reception'] },
     ],
   },
   {
     title: 'Finance',
     items: [
-      { label: 'Payments', icon: <Wallet size={20} />, path: '/payments' },
-      { label: 'Invoices', icon: <Receipt size={20} />, path: '/invoices', roles: ['admin', 'staff_reception'] },
+      { label: 'Payments', icon: <Wallet size={18} />, path: '/payments' },
+      { label: 'Invoices', icon: <Receipt size={18} />, path: '/invoices', roles: ['admin', 'staff_reception'] },
     ],
   },
   {
     title: 'Restaurant',
     items: [
-      { label: 'Menu', icon: <UtensilsCrossed size={20} />, path: '/menu', roles: ['admin', 'staff_kitchen'] },
-      { label: 'Orders', icon: <ShoppingCart size={20} />, path: '/orders' },
+      { label: 'Menu', icon: <UtensilsCrossed size={18} />, path: '/menu', roles: ['admin', 'staff_kitchen'] },
+      { label: 'Orders', icon: <ShoppingCart size={18} />, path: '/orders' },
     ],
   },
   {
     title: 'Portal',
     items: [
-      { label: 'Notifications', icon: <Bell size={20} />, path: '/notifications' },
-      { label: 'Events', icon: <Calendar size={20} />, path: '/events' },
+      { label: 'Notifications', icon: <Bell size={18} />, path: '/notifications' },
+      { label: 'Events', icon: <Calendar size={18} />, path: '/events' },
     ],
   },
   {
-    title: 'Admin',
+    title: 'Administration',
     items: [
-      { label: 'Admin Panel', icon: <Shield size={20} />, path: '/admin', roles: ['admin'] },
-      { label: 'Analytics', icon: <BarChart3 size={20} />, path: '/analytics', roles: ['admin'] },
-      { label: 'WiFi Control', icon: <Wifi size={20} />, path: '/wifi', roles: ['admin', 'staff_security'] },
-      { label: 'Settings', icon: <Settings size={20} />, path: '/settings', roles: ['admin'] },
+      { label: 'Admin Panel', icon: <Shield size={18} />, path: '/admin', roles: ['admin'] },
+      { label: 'Analytics', icon: <BarChart3 size={18} />, path: '/analytics', roles: ['admin'] },
+      { label: 'WiFi Control', icon: <Wifi size={18} />, path: '/wifi', roles: ['admin', 'staff_security'] },
+      { label: 'Settings', icon: <Settings size={18} />, path: '/settings', roles: ['admin'] },
     ],
   },
 ];
@@ -118,7 +120,7 @@ const Sidebar: React.FC = () => {
         <div className="sidebar-header">
           <div className="sidebar-logo">
             <div className="sidebar-logo-icon">
-              <Building2 size={22} />
+              <span style={{ fontSize: '14px' }}>✦</span>
             </div>
             {!sidebarCollapsed && (
               <motion.span
@@ -135,7 +137,7 @@ const Sidebar: React.FC = () => {
             onClick={toggleSidebar}
             aria-label="Toggle sidebar"
           >
-            {sidebarCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+            {sidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
         </div>
 
@@ -196,7 +198,7 @@ const Sidebar: React.FC = () => {
             onClick={handleLogout}
             title="Log out"
           >
-            <LogOut size={18} />
+            <LogOut size={16} />
             {!sidebarCollapsed && <span>Log Out</span>}
           </button>
         </div>
