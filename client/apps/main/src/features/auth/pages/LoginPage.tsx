@@ -59,7 +59,7 @@ const LoginPage: React.FC = () => {
           <p className="auth-brand-subtitle">HOSTEL MANAGEMENT</p>
           <div className="auth-brand-line" />
           <p className="auth-brand-desc">
-            A premium digital ecosystem designed for modern hostel operations —
+            A premium digital ecosystem designed for modern hostel operations. Thus
             managing rooms, tenants, finances, and services with elegance.
           </p>
         </div>

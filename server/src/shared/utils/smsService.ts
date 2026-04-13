@@ -74,4 +74,14 @@ export const smsTemplates = {
 
   announcement: (message: string) =>
     `Metro Plus Hostel: ${message}`,
+
+  // ─── WiFi Captive Portal Templates ──────────────────────
+  voucherPurchased: (code: string, planName: string, duration: string) =>
+    `Your Metro WiFi voucher: ${code}\nPlan: ${planName}\nValid for: ${duration}\nConnect at any Metro WiFi hotspot. — Metro Plus Hostel`,
+
+  voucherActivated: (planName: string, duration: string) =>
+    `Your Metro WiFi ${planName} plan has been activated! Valid for ${duration}. Enjoy your connection. — Metro Plus Hostel`,
+
+  sessionExpiring: () =>
+    `Your Metro WiFi session is expiring soon. Purchase a new plan to stay connected. — Metro Plus Hostel`,
 };

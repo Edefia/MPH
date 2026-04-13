@@ -15,6 +15,7 @@ import RegisterPage from './features/auth/pages/RegisterPage';
 
 // Feature Pages
 import DashboardPage from './features/dashboard/DashboardPage';
+import WifiDashboard from './features/wifi/WifiDashboard';
 
 // Landing Page
 import LandingPage from './pages/landing/LandingPage';
@@ -186,7 +187,7 @@ const App: React.FC = () => {
             {/* Admin Module */}
             <Route path="/admin" element={<ComingSoon title="Admin Panel" description="System administration, user management, and access control." />} />
             <Route path="/analytics" element={<ComingSoon title="Analytics" description="Business intelligence dashboards with occupancy, revenue, and operational insights." />} />
-            <Route path="/wifi" element={<ComingSoon title="WiFi Control" description="Manage captive portal, bandwidth allocation, and device access." />} />
+            <Route path="/wifi" element={<WifiDashboard />} />
             <Route path="/settings" element={<ComingSoon title="Settings" description="Configure system preferences, integrations, and organizational details." />} />
           </Route>
 

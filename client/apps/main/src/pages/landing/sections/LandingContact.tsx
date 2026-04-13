@@ -28,7 +28,7 @@ export default function LandingContact() {
                 <div className="contact-row__icon">📍</div>
                 <div>
                   <span className="contact-row__label">LOCATION</span>
-                  <p className="contact-row__value">Metro Plus Hostel, Kumasi</p>
+                  <p className="contact-row__value">Metro Plus Hostel, UCC Cape Coast</p>
                 </div>
               </div>
 

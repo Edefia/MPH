@@ -20,7 +20,7 @@ export default function LandingHero({ heroImage }: LandingHeroProps) {
         <p className="landing-hero__label">METRO PLUS HOSTEL</p>
         <h1 className="landing-hero__title">Your Perfect Home Away From Home</h1>
         <p className="landing-hero__tagline">
-          Built with you in mind — premium accommodation designed for comfort,
+          Built with you in mind, premium accommodation designed for comfort,
           security, and academic excellence. Inspiring minds, building futures.
         </p>
         <a href="#rooms" className="landing-hero__cta">
