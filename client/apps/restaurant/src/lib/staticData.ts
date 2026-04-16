@@ -1,8 +1,8 @@
-import heroImg from '@/assets/images/hero.png';
-import diningImg from '@/assets/images/dining.png';
-import barImg from '@/assets/images/bar.png';
-import interiorImg from '@/assets/images/interior.png';
-import dailyDishImg from '@/assets/images/daily_dish.png';
+const heroImg = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299411/mph_assets/hero.png';
+const diningImg = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299402/mph_assets/dining.jpg';
+const barImg = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299393/mph_assets/bar.jpg';
+const interiorImg = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299410/mph_assets/interior.jpg';
+const dailyDishImg = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299397/mph_assets/daily_dish.jpg';
 
 import type { Venue } from '@/types/venue';
 
@@ -14,15 +14,15 @@ export const defaultVenue: Venue = {
   id: 'asana-bar-kitchen',
   name: 'ASANA Bar & Kitchen',
   slug: 'asana-bar-kitchen',
-  tagline: 'Crafted with the finest local ingredients, enjoy savoury flavours and signature cocktails from our Asian-fusion restaurant and bar.',
-  description: `Relish a taste of Asian-inspired cuisine, crafted with the finest local ingredients for a truly indulgent dining experience at ASANA Bar & Kitchen.
+  tagline: 'Crafted with the finest local ingredients, enjoy savoury flavours and signature cocktails from our authentic Ghanaian restaurant and bar.',
+  description: `Relish a taste of Ghanaian-inspired cuisine, crafted with the finest local ingredients for a truly indulgent dining experience at ASANA Bar & Kitchen.
 
 Whether you are looking to enjoy signature cocktails by our mixologists or savour bold flavours from our à la carte menu, the ASANA Bar & Kitchen sets the tone for an indulgent gourmet journey at Metro Plus Hotel.
 
-Designed to elevate your dining experience, the elegant bar offers a 360-degree seating option around its pristine marble counter that will enable you enjoy it up close while the creativity and flair of our seasoned mixologists are at their best. With splendid views of the lush gardens and cascading water fountain, the outdoor restaurant offers a refined take on Asian-fusion adventure at its finest.
+Designed to elevate your dining experience, the elegant bar offers a 360-degree seating option around its pristine marble counter that will enable you enjoy it up close while the creativity and flair of our seasoned mixologists are at their best. With splendid views of the lush gardens and cascading water fountain, the outdoor restaurant offers a refined take on Ghanaian adventure at its finest.
 
 Embrace a unique dining experience.`,
-  cuisine: 'Asian fusion',
+  cuisine: 'Ghanaian cuisine',
   style: 'À la carte',
   dressCode: 'Smart Casual',
   hours: 'Mon – Sun 12:00 – 00:00',
@@ -40,7 +40,7 @@ Embrace a unique dining experience.`,
   highlights: [
     {
       title: 'Indulgent Flavours',
-      description: 'Indulge in the most exquisite and hand-picked selection of Asian-fusion delicacies crafted with the finest ingredients.',
+      description: 'Indulge in the most exquisite and hand-picked selection of Ghanaian delicacies crafted with the finest ingredients.',
       image: diningImg,
     },
     {

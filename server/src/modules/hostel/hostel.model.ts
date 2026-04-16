@@ -32,7 +32,7 @@ const roomSchema = new Schema<IRoom>({
   deletedAt: { type: Date, default: null },
 }, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
 
-roomSchema.index({ number: 1 }, { unique: true });
+
 roomSchema.index({ status: 1 });
 roomSchema.index({ floor: 1 });
 roomSchema.index({ isDeleted: 1 });

@@ -81,6 +81,37 @@ class CaptiveController {
   }
 
   /**
+   * GET /captive/portal/payment/:ref
+   * Poll for payment success
+   */
+  async portalVerifyPayment(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await captiveService.verifyPlanPayment(req.params.ref);
+      apiResponse({ res, message: result.message, data: result });
+    } catch (e) { next(e); }
+  }
+
+  /**
+   * POST /captive/portal/payments/webhook
+   * Moolre webhook callback
+   */
+  async portalPaymentWebhook(req: Request, res: Response, next: NextFunction) {
+    try {
+      const rawBody = JSON.stringify(req.body);
+      const signature = req.headers['x-moolre-signature'] as string || '';
+      
+      const success = await captiveService.handlePaymentWebhook(rawBody, signature, req.body);
+      if (success) {
+        res.status(200).send('OK');
+      } else {
+        res.status(400).send('Invalid webhook');
+      }
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  /**
    * POST /captive/portal/activate
    * Activate a voucher code
    */

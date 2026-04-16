@@ -2,19 +2,28 @@ import { Request, Response, NextFunction } from 'express';
 import { restaurantService } from './restaurant.service.js';
 import { apiResponse } from '../../shared/utils/apiResponse.js';
 import { parsePagination } from '../../shared/utils/pagination.js';
+import { uploadImage } from '../../shared/utils/uploadService.js';
 
 class RestaurantController {
-  // Categories
+  // ─── Categories ─────────────────────────────────────────
   async createCategory(req: Request, res: Response, next: NextFunction) {
     try { const cat = await restaurantService.createCategory(req.body); apiResponse({ res, statusCode: 201, message: 'Category created', data: { category: cat } }); } catch (e) { next(e); }
   }
-  async getCategories(_req: Request, res: Response, next: NextFunction) {
-    try { const cats = await restaurantService.getCategories(); apiResponse({ res, message: 'Categories retrieved', data: { categories: cats } }); } catch (e) { next(e); }
+  async getCategories(req: Request, res: Response, next: NextFunction) {
+    try {
+      const activeOnly = req.query.all !== 'true';
+      const cats = await restaurantService.getCategories(activeOnly);
+      apiResponse({ res, message: 'Categories retrieved', data: { categories: cats } });
+    } catch (e) { next(e); }
   }
   async updateCategory(req: Request, res: Response, next: NextFunction) {
     try { const cat = await restaurantService.updateCategory(req.params.id, req.body); apiResponse({ res, message: 'Category updated', data: { category: cat } }); } catch (e) { next(e); }
   }
-  // Menu Items
+  async deleteCategory(req: Request, res: Response, next: NextFunction) {
+    try { const cat = await restaurantService.deleteCategory(req.params.id); apiResponse({ res, message: 'Category deactivated', data: { category: cat } }); } catch (e) { next(e); }
+  }
+
+  // ─── Menu Items ─────────────────────────────────────────
   async createMenuItem(req: Request, res: Response, next: NextFunction) {
     try { const item = await restaurantService.createMenuItem(req.body); apiResponse({ res, statusCode: 201, message: 'Menu item created', data: { item } }); } catch (e) { next(e); }
   }
@@ -27,10 +36,51 @@ class RestaurantController {
   async toggleAvailability(req: Request, res: Response, next: NextFunction) {
     try { const item = await restaurantService.toggleAvailability(req.params.id); apiResponse({ res, message: `Item ${item.isAvailable ? 'available' : 'unavailable'}`, data: { item } }); } catch (e) { next(e); }
   }
+  async toggleFeatured(req: Request, res: Response, next: NextFunction) {
+    try { const item = await restaurantService.toggleFeatured(req.params.id); apiResponse({ res, message: `Item ${item.isFeatured ? 'featured' : 'unfeatured'}`, data: { item } }); } catch (e) { next(e); }
+  }
+  async togglePopular(req: Request, res: Response, next: NextFunction) {
+    try { const item = await restaurantService.togglePopular(req.params.id); apiResponse({ res, message: `Item ${item.isPopular ? 'popular' : 'unpopular'}`, data: { item } }); } catch (e) { next(e); }
+  }
   async deleteMenuItem(req: Request, res: Response, next: NextFunction) {
     try { await restaurantService.deleteMenuItem(req.params.id); apiResponse({ res, message: 'Menu item deleted' }); } catch (e) { next(e); }
   }
-  // Orders
+
+  // ─── Image Upload ───────────────────────────────────────
+  async uploadImage(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.file) {
+        apiResponse({ res, statusCode: 400, success: false, message: 'No image file provided' });
+        return;
+      }
+      const folder = (req.query.folder as string) || 'metro-plus/restaurant';
+      const result = await uploadImage(req.file.buffer, { folder });
+      if (!result.success) {
+        apiResponse({ res, statusCode: 500, success: false, message: result.error || 'Upload failed' });
+        return;
+      }
+      apiResponse({ res, statusCode: 201, message: 'Image uploaded', data: { url: result.url, publicId: result.publicId } });
+    } catch (e) { next(e); }
+  }
+
+  // ─── Public Menu ────────────────────────────────────────
+  async getPublicMenu(_req: Request, res: Response, next: NextFunction) {
+    try { const menu = await restaurantService.getPublicMenu(); apiResponse({ res, message: 'Menu retrieved', data: { menu } }); } catch (e) { next(e); }
+  }
+  async getFeaturedItems(req: Request, res: Response, next: NextFunction) {
+    try {
+      const limit = parseInt(req.query.limit as string) || 6;
+      const items = await restaurantService.getFeaturedItems(limit);
+      apiResponse({ res, message: 'Featured items retrieved', data: { items } });
+    } catch (e) { next(e); }
+  }
+
+  // ─── Guest Orders ──────────────────────────────────────
+  async createGuestOrder(req: Request, res: Response, next: NextFunction) {
+    try { const order = await restaurantService.createGuestOrder(req.body); apiResponse({ res, statusCode: 201, message: 'Order placed', data: { order } }); } catch (e) { next(e); }
+  }
+
+  // ─── Auth Orders ────────────────────────────────────────
   async createOrder(req: Request, res: Response, next: NextFunction) {
     try { const order = await restaurantService.createOrder(req.body, req.user!.userId); apiResponse({ res, statusCode: 201, message: 'Order placed', data: { order } }); } catch (e) { next(e); }
   }
@@ -46,13 +96,48 @@ class RestaurantController {
     try { const order = await restaurantService.getOrderById(req.params.id); apiResponse({ res, message: 'Order retrieved', data: { order } }); } catch (e) { next(e); }
   }
   async updateOrderStatus(req: Request, res: Response, next: NextFunction) {
-    try { const order = await restaurantService.updateOrderStatus(req.params.id, req.body.status, req.user!.userId); apiResponse({ res, message: 'Order status updated', data: { order } }); } catch (e) { next(e); }
+    try { const order = await restaurantService.updateOrderStatus(req.params.id, req.body.status as string, req.user!.userId); apiResponse({ res, message: 'Order status updated', data: { order } }); } catch (e) { next(e); }
   }
   async getKitchenQueue(_req: Request, res: Response, next: NextFunction) {
     try { const queue = await restaurantService.getKitchenQueue(); apiResponse({ res, message: 'Kitchen queue', data: { queue } }); } catch (e) { next(e); }
   }
   async getStats(_req: Request, res: Response, next: NextFunction) {
     try { const stats = await restaurantService.getStats(); apiResponse({ res, message: 'Restaurant stats', data: { stats } }); } catch (e) { next(e); }
+  }
+  async getDashboard(_req: Request, res: Response, next: NextFunction) {
+    try { const dashboard = await restaurantService.getDashboardData(); apiResponse({ res, message: 'Dashboard data', data: { dashboard } }); } catch (e) { next(e); }
+  }
+
+  // ─── Payment ────────────────────────────────────────────
+  async initiatePayment(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await restaurantService.initiateOrderPayment(req.params.id as string, req.body);
+      apiResponse({ res, message: result.payment.message, data: { order: result.order, payment: result.payment } });
+    } catch (e) { next(e); }
+  }
+  async verifyPayment(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await restaurantService.verifyOrderPayment(req.params.id as string);
+      apiResponse({ res, message: 'Payment status', data: { order: result.order, payment: result.payment } });
+    } catch (e) { next(e); }
+  }
+  async handlePaymentWebhook(req: Request, res: Response, next: NextFunction) {
+    try {
+      const signature = (req.headers['x-moolre-signature'] as string) || '';
+      const rawBody = JSON.stringify(req.body);
+      const success = await restaurantService.handlePaymentWebhook(rawBody, signature, req.body);
+      // Always return 200 to prevent retries
+      apiResponse({ res, message: success ? 'Webhook processed' : 'Webhook failed', data: { received: true } });
+    } catch (e) { next(e); }
+  }
+
+  // ─── Track Order ────────────────────────────────────────
+  async trackOrder(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { orderNumber, phone } = req.query;
+      const result = await restaurantService.trackOrder(orderNumber as string, phone as string);
+      apiResponse({ res, message: 'Order tracked', data: { order: result } });
+    } catch (e) { next(e); }
   }
 }
 

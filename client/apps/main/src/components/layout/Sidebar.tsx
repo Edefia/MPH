@@ -61,8 +61,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   {
     title: 'Restaurant',
     items: [
-      { label: 'Menu', icon: <UtensilsCrossed size={18} />, path: '/menu', roles: ['admin', 'staff_kitchen'] },
-      { label: 'Orders', icon: <ShoppingCart size={18} />, path: '/orders' },
+      { label: 'Admin', icon: <UtensilsCrossed size={18} />, path: '/restaurant', roles: ['admin', 'staff_kitchen'] },
     ],
   },
   {

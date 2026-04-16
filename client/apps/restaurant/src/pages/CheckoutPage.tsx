@@ -1,0 +1,326 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCart } from '@/hooks/useCart';
+import { useCreateGuestOrder, useInitiatePayment } from '@/hooks/useOrders';
+import Navbar from '@/components/layout/Navbar';
+import Footer from '@/components/layout/Footer';
+import CartDrawer from '@/components/ui/CartDrawer';
+import './CheckoutPage.css';
+
+type OrderType = 'dine_in' | 'takeaway' | 'room_delivery';
+type Network = 'mtn' | 'telecel' | 'at';
+
+export default function CheckoutPage() {
+  const { items, subtotal, clearCart, openCart } = useCart();
+  const navigate = useNavigate();
+  const createOrder = useCreateGuestOrder();
+  const initiatePayment = useInitiatePayment();
+
+  const [step, setStep] = useState<'details' | 'payment' | 'processing'>('details');
+  const [error, setError] = useState('');
+
+  // Form state
+  const [guestName, setGuestName] = useState('');
+  const [guestPhone, setGuestPhone] = useState('');
+  const [guestEmail, setGuestEmail] = useState('');
+  const [orderType, setOrderType] = useState<OrderType>('dine_in');
+  const [deliveryRoom, setDeliveryRoom] = useState('');
+  const [notes, setNotes] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'moolre' | 'cash'>('moolre');
+
+  // Payment state
+  const [paymentPhone, setPaymentPhone] = useState('');
+  const [network, setNetwork] = useState<Network>('mtn');
+  const [orderId, setOrderId] = useState<string | null>(null);
+  const [orderNumber, setOrderNumber] = useState<string>('');
+
+  if (items.length === 0 && step === 'details') {
+    return (
+      <>
+        <Navbar onBookClick={openCart} />
+        <CartDrawer />
+        <div className="checkout-empty">
+          <div className="checkout-empty__content">
+            <h2>Your cart is empty</h2>
+            <p>Add some delicious items from our menu first.</p>
+            <button className="checkout-empty__btn" onClick={() => navigate('/menu')}>Browse Menu</button>
+          </div>
+        </div>
+        <Footer />
+      </>
+    );
+  }
+
+  const handlePlaceOrder = async () => {
+    setError('');
+
+    if (!guestName.trim()) { setError('Please enter your name'); return; }
+    if (!guestPhone.trim() || guestPhone.length < 10) { setError('Please enter a valid phone number'); return; }
+    if (orderType === 'room_delivery' && !deliveryRoom.trim()) { setError('Please enter your room number'); return; }
+
+    try {
+      const order = await createOrder.mutateAsync({
+        guestName: guestName.trim(),
+        guestPhone: guestPhone.trim(),
+        guestEmail: guestEmail.trim(),
+        items: items.map(i => ({ menuItemId: i.id, quantity: i.quantity, notes: i.notes })),
+        orderType,
+        deliveryRoom: deliveryRoom.trim(),
+        notes: notes.trim(),
+        paymentMethod,
+      });
+
+      setOrderId(order.id);
+      setOrderNumber(order.orderNumber);
+
+      if (paymentMethod === 'moolre') {
+        setPaymentPhone(guestPhone);
+        setStep('payment');
+      } else {
+        // Cash payment — go straight to confirmation
+        clearCart();
+        navigate(`/order/${order.id}?number=${order.orderNumber}`);
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to place order. Please try again.');
+    }
+  };
+
+  const handlePayment = async () => {
+    setError('');
+
+    if (!paymentPhone.trim() || paymentPhone.length < 10) {
+      setError('Please enter a valid phone number for payment');
+      return;
+    }
+
+    setStep('processing');
+
+    try {
+      const result = await initiatePayment.mutateAsync({
+        orderId: orderId!,
+        payment: { phoneNumber: paymentPhone.trim(), network },
+      });
+
+      if (result.payment.success) {
+        clearCart();
+        navigate(`/order/${orderId}?number=${orderNumber}&ref=${result.payment.reference}`);
+      } else {
+        setError(result.payment.message || 'Payment failed. Please try again.');
+        setStep('payment');
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Payment failed. Please try again.');
+      setStep('payment');
+    }
+  };
+
+  return (
+    <>
+      <Navbar onBookClick={openCart} />
+      <CartDrawer />
+
+      <main className="checkout-page">
+        <div className="checkout-page__inner container-luxury">
+          <div className="checkout-page__header">
+            <button className="checkout-page__back" onClick={() => step === 'payment' ? setStep('details') : navigate('/menu')}>
+              ← {step === 'payment' ? 'Back to details' : 'Back to menu'}
+            </button>
+            <h1 className="checkout-page__title">
+              {step === 'details' ? 'Checkout' : step === 'payment' ? 'Payment' : 'Processing...'}
+            </h1>
+            <div className="checkout-page__steps">
+              <span className={`checkout-step ${step === 'details' ? 'checkout-step--active' : 'checkout-step--done'}`}>1. Details</span>
+              <span className="checkout-step__divider">→</span>
+              <span className={`checkout-step ${step === 'payment' ? 'checkout-step--active' : step === 'processing' ? 'checkout-step--done' : ''}`}>2. Payment</span>
+              <span className="checkout-step__divider">→</span>
+              <span className={`checkout-step ${step === 'processing' ? 'checkout-step--active' : ''}`}>3. Confirmation</span>
+            </div>
+          </div>
+
+          {error && (
+            <div className="checkout-error">
+              <p>{error}</p>
+              <button onClick={() => setError('')}>×</button>
+            </div>
+          )}
+
+          <div className="checkout-page__grid">
+            {/* Left: Form */}
+            <div className="checkout-form">
+              {step === 'details' && (
+                <>
+                  <section className="checkout-section">
+                    <h3 className="checkout-section__title">Your Information</h3>
+                    <div className="checkout-field">
+                      <label htmlFor="guest-name">Full Name *</label>
+                      <input id="guest-name" type="text" value={guestName} onChange={e => setGuestName(e.target.value)} placeholder="e.g. Kwame Asante" />
+                    </div>
+                    <div className="checkout-field">
+                      <label htmlFor="guest-phone">Phone Number *</label>
+                      <input id="guest-phone" type="tel" value={guestPhone} onChange={e => setGuestPhone(e.target.value)} placeholder="e.g. 0241234567" />
+                    </div>
+                    <div className="checkout-field">
+                      <label htmlFor="guest-email">Email (optional)</label>
+                      <input id="guest-email" type="email" value={guestEmail} onChange={e => setGuestEmail(e.target.value)} placeholder="e.g. kwame@email.com" />
+                    </div>
+                  </section>
+
+                  <section className="checkout-section">
+                    <h3 className="checkout-section__title">Order Type</h3>
+                    <div className="checkout-order-types">
+                      {[
+                        { value: 'dine_in' as OrderType, label: 'Dine In', icon: '🍽️', desc: 'Eat at the restaurant' },
+                        { value: 'takeaway' as OrderType, label: 'Takeaway', icon: '🥡', desc: 'Pick up your order' },
+                        { value: 'room_delivery' as OrderType, label: 'Room Delivery', icon: '🚪', desc: 'Deliver to your room' },
+                      ].map(opt => (
+                        <button
+                          key={opt.value}
+                          className={`checkout-order-type ${orderType === opt.value ? 'checkout-order-type--active' : ''}`}
+                          onClick={() => setOrderType(opt.value)}
+                          type="button"
+                        >
+                          <span className="checkout-order-type__icon">{opt.icon}</span>
+                          <span className="checkout-order-type__label">{opt.label}</span>
+                          <span className="checkout-order-type__desc">{opt.desc}</span>
+                        </button>
+                      ))}
+                    </div>
+                    {orderType === 'room_delivery' && (
+                      <div className="checkout-field" style={{ marginTop: 16 }}>
+                        <label htmlFor="room-number">Room Number *</label>
+                        <input id="room-number" type="text" value={deliveryRoom} onChange={e => setDeliveryRoom(e.target.value)} placeholder="e.g. A203" />
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="checkout-section">
+                    <h3 className="checkout-section__title">Special Instructions</h3>
+                    <textarea
+                      className="checkout-textarea"
+                      value={notes}
+                      onChange={e => setNotes(e.target.value)}
+                      placeholder="Any allergies, preferences, or special requests..."
+                      rows={3}
+                    />
+                  </section>
+
+                  <section className="checkout-section">
+                    <h3 className="checkout-section__title">Payment Method</h3>
+                    <div className="checkout-payment-methods">
+                      <button
+                        className={`checkout-payment-method ${paymentMethod === 'moolre' ? 'checkout-payment-method--active' : ''}`}
+                        onClick={() => setPaymentMethod('moolre')}
+                        type="button"
+                      >
+                        <span className="checkout-payment-method__icon">📱</span>
+                        <span className="checkout-payment-method__label">Mobile Money</span>
+                        <span className="checkout-payment-method__desc">MTN, Telecel, AT</span>
+                      </button>
+                      <button
+                        className={`checkout-payment-method ${paymentMethod === 'cash' ? 'checkout-payment-method--active' : ''}`}
+                        onClick={() => setPaymentMethod('cash')}
+                        type="button"
+                      >
+                        <span className="checkout-payment-method__icon">💵</span>
+                        <span className="checkout-payment-method__label">Cash</span>
+                        <span className="checkout-payment-method__desc">Pay on delivery</span>
+                      </button>
+                    </div>
+                  </section>
+
+                  <button
+                    className="checkout-submit"
+                    onClick={handlePlaceOrder}
+                    disabled={createOrder.isPending}
+                  >
+                    {createOrder.isPending ? 'Placing Order...' : paymentMethod === 'moolre' ? 'Continue to Payment' : 'Place Order'}
+                  </button>
+                </>
+              )}
+
+              {step === 'payment' && (
+                <>
+                  <section className="checkout-section">
+                    <h3 className="checkout-section__title">Mobile Money Payment</h3>
+                    <p className="checkout-section__desc">
+                      Enter the phone number to receive the payment prompt.
+                    </p>
+                    <div className="checkout-field">
+                      <label htmlFor="payment-phone">Phone Number *</label>
+                      <input id="payment-phone" type="tel" value={paymentPhone} onChange={e => setPaymentPhone(e.target.value)} placeholder="e.g. 0241234567" />
+                    </div>
+                    <div className="checkout-field">
+                      <label>Select Network *</label>
+                      <div className="checkout-networks">
+                        {[
+                          { value: 'mtn' as Network, label: 'MTN MoMo', color: '#FFCB05' },
+                          { value: 'telecel' as Network, label: 'Telecel Cash', color: '#E30613' },
+                          { value: 'at' as Network, label: 'AT Money', color: '#00A651' },
+                        ].map(n => (
+                          <button
+                            key={n.value}
+                            className={`checkout-network ${network === n.value ? 'checkout-network--active' : ''}`}
+                            onClick={() => setNetwork(n.value)}
+                            style={{ '--network-color': n.color } as any}
+                            type="button"
+                          >
+                            {n.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </section>
+
+                  <button
+                    className="checkout-submit"
+                    onClick={handlePayment}
+                    disabled={initiatePayment.isPending}
+                  >
+                    {initiatePayment.isPending ? 'Processing...' : `Pay GHS ${subtotal.toFixed(2)}`}
+                  </button>
+                </>
+              )}
+
+              {step === 'processing' && (
+                <div className="checkout-processing">
+                  <div className="checkout-processing__spinner" />
+                  <h3>Processing Payment</h3>
+                  <p>A payment prompt has been sent to your phone. Please approve the transaction.</p>
+                  <p className="checkout-processing__note">Do not close this page.</p>
+                </div>
+              )}
+            </div>
+
+            {/* Right: Order Summary */}
+            <div className="checkout-summary">
+              <h3 className="checkout-summary__title">Order Summary</h3>
+              <div className="checkout-summary__items">
+                {items.map(item => (
+                  <div key={item.id} className="checkout-summary__item">
+                    <div className="checkout-summary__item-info">
+                      <span className="checkout-summary__item-qty">{item.quantity}×</span>
+                      <span className="checkout-summary__item-name">{item.name}</span>
+                    </div>
+                    <span className="checkout-summary__item-price">GHS {(item.effectivePrice * item.quantity).toFixed(2)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="checkout-summary__divider" />
+              <div className="checkout-summary__row">
+                <span>Subtotal</span>
+                <span>GHS {subtotal.toFixed(2)}</span>
+              </div>
+              <div className="checkout-summary__row checkout-summary__row--total">
+                <span>Total</span>
+                <span>GHS {subtotal.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+    </>
+  );
+}

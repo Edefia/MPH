@@ -12,6 +12,8 @@ import { eventBus, SystemEvents } from '../../shared/events/eventBus.js';
 import { logger } from '../../shared/utils/logger.js';
 import { cache } from '../../shared/utils/smartCache.js';
 import { sendSMS, smsTemplates } from '../../shared/utils/smsService.js';
+import { initiatePayment, verifyPaymentStatus, processPaymentWebhook, validateWebhookSignature } from '../../shared/utils/paymentService.js';
+import { Payment } from '../../shared/utils/payment.model.js';
 import { NotFoundError, BadRequestError } from '../../shared/middleware/errorHandler.js';
 import { paginationMeta, type PaginationQuery } from '../../shared/utils/pagination.js';
 import type {
@@ -283,10 +285,10 @@ class CaptiveService {
   }
 
   /**
-   * Purchase a plan — Create voucher, send via SMS
+   * Purchase a plan — Initiate Moolre Payment
    */
   async purchasePlan(input: PurchasePlanInput) {
-    const { phone, planId } = input;
+    const { phone, planId, network } = input;
 
     // 1. Verify plan exists and is active
     const plan = await WifiPlan.findOne({ _id: planId, isActive: true });
@@ -298,46 +300,111 @@ class CaptiveService {
       user = await CaptiveUser.create({ phone });
     }
 
-    // 3. Generate voucher code
+    // 3. Initiate Payment
+    const result = await initiatePayment({
+      amount: plan.price,
+      phoneNumber: phone,
+      network: network,
+      module: 'wifi',
+      moduleRef: plan._id.toString(),
+      description: `Metro WiFi - ${plan.name} Plan`,
+    });
+
+    if (!result.success) {
+      throw BadRequestError(result.message);
+    }
+
+    logger.info(`[CAPTIVE] Plan purchase initiated: ${plan.name} for ${phone}, ref: ${result.reference}`);
+
+    return {
+      reference: result.reference,
+      status: result.status,
+      message: result.message,
+    };
+  }
+
+  /**
+   * Verify Payment Status and Generate Voucher if completed
+   */
+  async verifyPlanPayment(reference: string) {
+    const payment = await Payment.findOne({ reference });
+    if (!payment) throw NotFoundError('Payment');
+    
+    const result = await verifyPaymentStatus(reference);
+
+    if (result.status === 'completed') {
+      const voucher = await this.generateAndSendVoucher(payment);
+      return { ...result, voucherCode: voucher?.code };
+    }
+
+    return result;
+  }
+
+  /**
+   * Handle async webhook from Moolre
+   */
+  async handlePaymentWebhook(rawBody: string, signature: string, data: any) {
+    if (!validateWebhookSignature(rawBody, signature)) {
+      logger.warn('Invalid webhook signature');
+      return false;
+    }
+
+    const success = await processPaymentWebhook(data);
+
+    if (success && data.reference) {
+      const payment = await Payment.findOne({ reference: data.reference });
+      if (payment && payment.status === 'completed') {
+        await this.generateAndSendVoucher(payment);
+      }
+    }
+
+    return success;
+  }
+
+  /**
+   * Idempotently generated and send voucher upon payment success
+   */
+  private async generateAndSendVoucher(payment: any) {
+    // Prevent duplicate voucher generation
+    if (payment.metadata?.voucherId) {
+      return WifiVoucher.findById(payment.metadata.voucherId);
+    }
+
+    const plan = await WifiPlan.findById(payment.moduleRef);
+    if (!plan) return null;
+
+    // Generate voucher code
     const rawCode = generateToken(4).toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 8);
     const code = `MPH-${rawCode}`;
 
-    // 4. Create voucher
     const voucher = await WifiVoucher.create({
       code,
-      phone,
+      phone: payment.phoneNumber,
       planId: plan._id,
       duration: plan.duration,
       tier: plan.tier,
       price: plan.price,
-      status: 'unused',
+      status: 'unused', // It's unused until they login
       generatedBy: 'system',
     });
 
-    // 5. Send SMS with voucher code
+    // Save voucherId to payment metadata
+    payment.metadata = { ...payment.metadata, voucherId: voucher._id.toString() };
+    await payment.save();
+
+    // Send SMS with voucher code
     const durationText = plan.duration >= 24
       ? `${Math.floor(plan.duration / 24)} day(s)`
       : `${plan.duration} hour(s)`;
 
-    // Non-blocking SMS send
     sendSMS({
-      to: phone,
+      to: payment.phoneNumber,
       message: smsTemplates.voucherPurchased(code, plan.name, durationText),
     }).catch((err) => logger.error('SMS send failed:', err));
 
-    logger.info(`[CAPTIVE] Plan purchased: ${plan.name} for ${phone}, voucher: ${code}`);
+    logger.info(`[CAPTIVE] Payment confirmed. Voucher generated: ${code} for ${payment.phoneNumber}`);
 
-    return {
-      voucher: {
-        code: voucher.code,
-        plan: plan.name,
-        tier: plan.tier,
-        duration: plan.duration,
-        durationText,
-        price: plan.price,
-      },
-      message: `Your voucher code ${code} has been sent to ${phone}`,
-    };
+    return voucher;
   }
 
   /**

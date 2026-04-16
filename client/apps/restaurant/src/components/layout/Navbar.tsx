@@ -1,14 +1,21 @@
 import { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, ShoppingBag } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useCart } from '@/hooks/useCart';
 import './Navbar.css';
 
 interface NavbarProps {
-  onBookClick: () => void;
+  onBookClick?: () => void;
 }
 
 export default function Navbar({ onBookClick }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { totalItems, openCart } = useCart();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const isMenuPage = location.pathname.includes('/menu');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -27,9 +34,17 @@ export default function Navbar({ onBookClick }: NavbarProps) {
     return () => { document.body.style.overflow = ''; };
   }, [mobileOpen]);
 
+  const handleCtaClick = () => {
+    if (onBookClick) {
+      onBookClick();
+    } else {
+      navigate('/menu');
+    }
+  };
+
   return (
     <nav
-      className={`navbar ${scrolled ? 'navbar--scrolled' : ''}`}
+      className={`navbar ${scrolled || isMenuPage ? 'navbar--scrolled' : ''}`}
       role="navigation"
       aria-label="Main navigation"
     >
@@ -40,20 +55,25 @@ export default function Navbar({ onBookClick }: NavbarProps) {
         </a>
 
         <div className="navbar__links">
-          <a href="#experience" className="navbar__link">Experience</a>
-          <a href="#menu" className="navbar__link">Menu</a>
-          <a href="#gallery" className="navbar__link">Gallery</a>
-          <a href="#contact" className="navbar__link">Contact</a>
+          <a href="/#experience" className="navbar__link">Experience</a>
+          <a href="/menu" className="navbar__link">Menu</a>
+          <a href="/track" className="navbar__link">Track Order</a>
         </div>
 
         <div className="navbar__actions">
+          <button className="navbar__cart-btn" onClick={openCart} aria-label="Open cart">
+            <ShoppingBag size={20} />
+            {totalItems > 0 && <span className="navbar__cart-badge">{totalItems}</span>}
+          </button>
+          
           <button
             className="navbar__cta"
-            onClick={onBookClick}
-            aria-label="Book a table"
+            onClick={handleCtaClick}
+            aria-label="Order Food"
           >
-            BOOK NOW
+            ORDER NOW
           </button>
+          
           <button
             className="navbar__mobile-toggle"
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -68,15 +88,14 @@ export default function Navbar({ onBookClick }: NavbarProps) {
       {/* Mobile Menu */}
       <div className={`navbar__mobile ${mobileOpen ? 'navbar__mobile--open' : ''}`}>
         <div className="navbar__mobile-inner">
-          <a href="#experience" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Experience</a>
-          <a href="#menu" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Menu</a>
-          <a href="#gallery" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Gallery</a>
-          <a href="#contact" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Contact</a>
+          <a href="/#experience" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Experience</a>
+          <a href="/menu" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Menu</a>
+          <a href="/track" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Track Order</a>
           <button
             className="navbar__mobile-cta"
-            onClick={() => { setMobileOpen(false); onBookClick(); }}
+            onClick={() => { setMobileOpen(false); handleCtaClick(); }}
           >
-            BOOK NOW
+            ORDER NOW
           </button>
         </div>
       </div>

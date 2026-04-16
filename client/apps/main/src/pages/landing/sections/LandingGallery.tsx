@@ -7,12 +7,12 @@ interface GalleryImage {
 }
 
 const images: GalleryImage[] = [
-  { src: '/images/gallery-1.jpg', caption: 'Modern Rooms', tall: true },
-  { src: '/images/gallery-2.jpg', caption: 'Study Spaces' },
-  { src: '/images/gallery-3.jpg', caption: 'Entertainment Lounge' },
-  { src: '/images/gallery-4.jpg', caption: 'Campus Grounds' },
-  { src: '/images/gallery-5.jpg', caption: 'Dining Experience', tall: true },
-  { src: '/images/gallery-6.jpg', caption: 'Community Living' },
+  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299351/mph_assets/gallery-1.jpg', caption: 'Modern Rooms', tall: true },
+  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299352/mph_assets/gallery-2.jpg', caption: 'Study Spaces' },
+  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299354/mph_assets/gallery-3.jpg', caption: 'Entertainment Lounge' },
+  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299355/mph_assets/gallery-4.jpg', caption: 'Campus Grounds' },
+  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299357/mph_assets/gallery-5.jpg', caption: 'Dining Experience', tall: true },
+  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299358/mph_assets/gallery-6.jpg', caption: 'Community Living' },
 ];
 
 export default function LandingGallery() {

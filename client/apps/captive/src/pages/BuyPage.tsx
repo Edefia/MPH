@@ -6,11 +6,14 @@ export default function BuyPage() {
   const navigate = useNavigate();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [selectedPlan, setSelectedPlan] = useState<string>('');
+  const [network, setNetwork] = useState('mtn');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [voucherCode, setVoucherCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingPlans, setLoadingPlans] = useState(true);
+  const [processingRef, setProcessingRef] = useState<string | null>(null);
 
   useEffect(() => {
     captiveApi.getPlans()
@@ -23,6 +26,38 @@ export default function BuyPage() {
         setLoadingPlans(false);
       });
   }, []);
+
+  // Poll for payment status
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval>;
+    if (processingRef) {
+      interval = setInterval(async () => {
+        try {
+          const res = await captiveApi.verifyPayment(processingRef);
+          if (res.data?.status === 'completed') {
+            setProcessingRef(null);
+            setLoading(false);
+            setVoucherCode(res.data.voucherCode || '');
+            setSuccess(
+              `Payment confirmed!\n` +
+              `Your voucher code: ${res.data.voucherCode}\n\n` +
+              `The code has also been sent to your phone via SMS.`
+            );
+          } else if (res.data?.status === 'failed') {
+            setProcessingRef(null);
+            setLoading(false);
+            setError(res.data.message || 'Payment failed. Please try again.');
+          }
+        } catch (err: any) {
+          // Don't kill polling on transient error, just log
+          console.error('Polling error:', err);
+        }
+      }, 5000); // 5 seconds polling
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [processingRef]);
 
   const formatDuration = (hours: number) => {
     if (hours >= 24) {
@@ -54,17 +89,19 @@ export default function BuyPage() {
     try {
       const res = await captiveApi.purchase({
         phone: phone.trim(),
+        network,
         planId: selectedPlan,
       });
-      setSuccess(
-        `Your voucher code: ${res.data?.voucher.code}\n` +
-        `Plan: ${res.data?.voucher.plan}\n` +
-        `Valid for: ${res.data?.voucher.durationText}\n\n` +
-        `The code has been sent to your phone via SMS.`
-      );
+
+      if (res.data?.status === 'completed') {
+        // Fast-path success 
+        setLoading(false);
+      } else {
+        // Wait for webhook / polling
+        setProcessingRef(res.data?.reference || null);
+      }
     } catch (err: any) {
       setError(err.message || 'Purchase failed. Please try again.');
-    } finally {
       setLoading(false);
     }
   };
@@ -156,26 +193,42 @@ export default function BuyPage() {
               )}
             </div>
 
-            {/* Phone Input */}
-            <div className="form-group">
-              <label className="form-label" htmlFor="buy-phone">Phone Number</label>
-              <input
-                id="buy-phone"
-                className="form-input"
-                type="tel"
-                placeholder="0XX XXX XXXX"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                disabled={loading}
-                autoComplete="tel"
-              />
+            {/* Phone & Network */}
+            <div className="form-group" style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '12px' }}>
+              <div>
+                <label className="form-label" htmlFor="buy-network">Network</label>
+                <select
+                  id="buy-network"
+                  className="form-input"
+                  value={network}
+                  onChange={(e) => setNetwork(e.target.value)}
+                  disabled={loading}
+                >
+                  <option value="mtn">MTN</option>
+                  <option value="telecel">Telecel</option>
+                  <option value="at">AT</option>
+                </select>
+              </div>
+              <div>
+                <label className="form-label" htmlFor="buy-phone">Phone Number</label>
+                <input
+                  id="buy-phone"
+                  className="form-input"
+                  type="tel"
+                  placeholder="0XX XXX XXXX"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  disabled={loading}
+                  autoComplete="tel"
+                />
+              </div>
             </div>
 
             <button type="submit" className="btn btn--primary" disabled={loading || !selectedPlan}>
               {loading ? (
                 <>
                   <span className="btn__spinner" />
-                  Processing...
+                  {processingRef ? 'Processing payment...' : 'Please Wait...'}
                 </>
               ) : (
                 `Purchase ${selectedPlan ? formatPrice(plans.find(p => p.id === selectedPlan)?.price || 0) : 'Plan'}`
@@ -185,12 +238,22 @@ export default function BuyPage() {
         )}
 
         {success && (
-          <div style={{ marginTop: '16px' }}>
+          <div style={{ marginTop: '16px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             <button
               className="btn btn--primary"
+              onClick={() => {
+                const params = new URLSearchParams(window.location.search);
+                if (voucherCode) params.set('code', voucherCode);
+                navigate(`/?${params.toString()}`);
+              }}
+            >
+              Connect Now
+            </button>
+            <button
+              className="btn btn--secondary"
               onClick={() => navigate('/' + window.location.search)}
             >
-              Go to Login
+              Sign In Manually
             </button>
           </div>
         )}

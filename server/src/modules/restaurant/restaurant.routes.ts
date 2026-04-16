@@ -5,33 +5,41 @@ import { authorize } from '../../shared/middleware/authorize.js';
 import { validate } from '../../shared/middleware/validate.js';
 import { audit } from '../../shared/middleware/audit.js';
 import { UserRole } from '../../shared/config/constants.js';
+import { upload } from '../../shared/utils/uploadService.js';
 import { createCategorySchema, createMenuItemSchema, updateMenuItemSchema, createOrderSchema, updateOrderStatusSchema } from './restaurant.validation.js';
 
 const router = Router();
 router.use(authenticate);
 
-// Stats
+// ─── Dashboard ────────────────────────────────────────────
+router.get('/dashboard', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), (req, res, next) => restaurantController.getDashboard(req, res, next));
 router.get('/stats', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), (req, res, next) => restaurantController.getStats(req, res, next));
 
-// Categories
+// ─── Image Upload ─────────────────────────────────────────
+router.post('/upload', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), upload.single('image'), (req, res, next) => restaurantController.uploadImage(req, res, next));
+
+// ─── Categories ───────────────────────────────────────────
 router.get('/categories', (req, res, next) => restaurantController.getCategories(req, res, next));
 router.post('/categories', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), validate(createCategorySchema), (req, res, next) => restaurantController.createCategory(req, res, next));
 router.put('/categories/:id', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), validate(createCategorySchema), (req, res, next) => restaurantController.updateCategory(req, res, next));
+router.delete('/categories/:id', authorize(UserRole.ADMIN), audit('delete', 'category'), (req, res, next) => restaurantController.deleteCategory(req, res, next));
 
-// Menu Items
+// ─── Menu Items ───────────────────────────────────────────
 router.get('/menu', (req, res, next) => restaurantController.getMenuItems(req, res, next));
 router.post('/menu', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), validate(createMenuItemSchema), (req, res, next) => restaurantController.createMenuItem(req, res, next));
 router.put('/menu/:id', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), validate(updateMenuItemSchema), (req, res, next) => restaurantController.updateMenuItem(req, res, next));
 router.patch('/menu/:id/availability', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), (req, res, next) => restaurantController.toggleAvailability(req, res, next));
+router.patch('/menu/:id/featured', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), (req, res, next) => restaurantController.toggleFeatured(req, res, next));
+router.patch('/menu/:id/popular', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), (req, res, next) => restaurantController.togglePopular(req, res, next));
 router.delete('/menu/:id', authorize(UserRole.ADMIN), audit('delete', 'menu'), (req, res, next) => restaurantController.deleteMenuItem(req, res, next));
 
-// Orders
+// ─── Orders ───────────────────────────────────────────────
 router.post('/orders', validate(createOrderSchema), (req, res, next) => restaurantController.createOrder(req, res, next));
 router.get('/orders', (req, res, next) => restaurantController.getOrders(req, res, next));
 router.get('/orders/:id', (req, res, next) => restaurantController.getOrderById(req, res, next));
 router.put('/orders/:id/status', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN, UserRole.STAFF_RECEPTION), validate(updateOrderStatusSchema), audit('update', 'orders'), (req, res, next) => restaurantController.updateOrderStatus(req, res, next));
 
-// Kitchen
+// ─── Kitchen ──────────────────────────────────────────────
 router.get('/kitchen/queue', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), (req, res, next) => restaurantController.getKitchenQueue(req, res, next));
 
 export default router;

@@ -33,6 +33,8 @@ router.post('/portal/validate', (req, res, next) => captiveController.portalVali
 router.post('/portal/logout', (req, res, next) => captiveController.portalLogout(req, res, next));
 
 router.post('/portal/purchase', captivePurchaseLimiter, (req, res, next) => captiveController.portalPurchase(req, res, next));
+router.get('/portal/payment/:ref', (req, res, next) => captiveController.portalVerifyPayment(req, res, next));
+router.post('/portal/payments/webhook', (req, res, next) => captiveController.portalPaymentWebhook(req, res, next));
 router.post('/portal/activate', (req, res, next) => captiveController.portalActivateVoucher(req, res, next));
 
 // ═══════════════════════════════════════════════════════════════

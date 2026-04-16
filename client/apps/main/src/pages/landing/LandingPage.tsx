@@ -8,7 +8,7 @@ import LandingContact from './sections/LandingContact';
 export default function LandingPage() {
   return (
     <>
-      <LandingHero heroImage="/images/hero.jpg" />
+      <LandingHero heroImage="https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299364/mph_assets/hero.jpg" />
       <LandingAbout />
       <LandingFacilities />
       <LandingRooms />

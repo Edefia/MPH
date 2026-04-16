@@ -72,7 +72,37 @@
 .navbar__actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
+}
+
+.navbar__cart-btn {
+  position: relative;
+  background: transparent;
+  border: none;
+  color: var(--color-white);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: color 0.3s ease;
+  padding: 4px;
+}
+.navbar--scrolled .navbar__cart-btn {
+  color: var(--color-charcoal);
+}
+.navbar__cart-btn:hover {
+  color: var(--color-gold);
+}
+
+.navbar__cart-badge {
+  position: absolute;
+  top: -4px; right: -8px;
+  background: var(--color-gold);
+  color: var(--color-navy);
+  font-size: 10px; font-weight: 700;
+  min-width: 16px; height: 16px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-sans);
+  padding: 0 4px;
 }
 
 .navbar__cta {

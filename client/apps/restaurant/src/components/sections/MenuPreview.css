@@ -1,0 +1,189 @@
+/* ─── Menu Preview Section ──────────────────────────────── */
+
+.menu-preview {
+  background: var(--color-white);
+}
+
+.menu-preview__header {
+  margin-bottom: 48px;
+}
+.menu-preview__subtitle {
+  font-family: var(--font-sans);
+  font-size: 11px; font-weight: 500;
+  letter-spacing: 4px;
+  color: var(--color-gold);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.menu-preview__title {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 4vw, 44px);
+  color: var(--color-charcoal);
+  font-weight: 400;
+}
+.menu-preview__divider {
+  width: 60px; height: 2px;
+  background: var(--color-gold);
+  margin-top: 20px;
+}
+.text-center { text-align: center; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+
+.menu-preview__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 32px;
+  margin-bottom: 48px;
+}
+
+.preview-card {
+  cursor: pointer;
+  background: var(--color-cream);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.4s ease;
+  position: relative;
+  border: 1px solid rgba(0,0,0,0.03);
+}
+.preview-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(26,35,50,0.08);
+}
+.preview-card__image-wrap {
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  position: relative;
+}
+.preview-card__overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(44, 44, 44, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.preview-card:hover .preview-card__overlay {
+  opacity: 1;
+}
+.preview-card__view-text {
+  color: white;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border-bottom: 1px solid white;
+  padding-bottom: 4px;
+}
+
+.preview-card__image {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+.preview-card:hover .preview-card__image {
+  transform: scale(1.08);
+}
+.preview-card__image-placeholder {
+  width: 100%; height: 100%;
+  background: var(--color-cream-dark);
+}
+.preview-card__badge {
+  position: absolute; top: 12px; right: 12px;
+  background: var(--color-gold); color: white;
+  padding: 4px 12px; border-radius: 100px;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.5px;
+  font-family: var(--font-sans);
+  z-index: 2;
+}
+
+.preview-card__body {
+  padding: 24px;
+}
+.preview-card__top {
+  display: flex; justify-content: space-between;
+  align-items: flex-start; gap: 12px;
+  margin-bottom: 12px;
+}
+.preview-card__name {
+  font-family: var(--font-serif);
+  font-size: 20px; font-weight: 500;
+  color: var(--color-charcoal);
+  line-height: 1.3;
+}
+.preview-card__price {
+  font-family: var(--font-sans);
+  font-size: 17px; font-weight: 600;
+  color: var(--color-gold-dark);
+  white-space: nowrap;
+}
+.preview-card__desc {
+  font-size: 14px; color: var(--color-gray-text);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.preview-card__footer {
+  margin-top: auto;
+}
+
+.preview-card__add-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--color-navy);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.preview-card__add-btn:hover {
+  background: var(--color-gold);
+  color: var(--color-navy);
+  transform: translateY(-2px);
+}
+
+.preview-card__add-btn:active {
+  transform: translateY(0);
+}
+
+.menu-preview__action .btn-luxury {
+  background: transparent;
+  color: var(--color-navy);
+  border: 1px solid var(--color-navy);
+  padding: 14px 32px;
+}
+
+.menu-preview__action .btn-luxury:hover {
+  background: var(--color-navy);
+  color: var(--color-gold);
+}
+
+.inline-flex {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .menu-preview__grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}

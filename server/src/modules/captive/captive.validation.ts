@@ -41,7 +41,7 @@ export const portalLogoutSchema = z.object({
 export const purchasePlanSchema = z.object({
   phone: phoneSchema,
   planId: z.string().trim().min(1, 'Plan ID is required'),
-  paymentRef: z.string().trim().optional(),
+  network: z.enum(['mtn', 'telecel', 'at']),
 });
 
 // ─── Activate Voucher ────────────────────────────────────────

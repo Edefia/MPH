@@ -5,6 +5,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import Hero from '@/components/sections/Hero';
 import Introduction from '@/components/sections/Introduction';
+import MenuPreview from '@/components/sections/MenuPreview';
 import Signature from '@/components/sections/Signature';
 import Highlights from '@/components/sections/Highlights';
 import Atmosphere from '@/components/sections/Atmosphere';
@@ -36,10 +37,12 @@ export default function HomePage() {
         />
 
         <Introduction
-          heading="Asian inspired cuisine with a local touch"
-          description={venue.description}
+          heading="A Symphony of Ghanaian Flavors"
+          description={`Welcome to Metro Kitchen, an exclusive culinary destination by Metro Plus Hostel, where the rich traditions of authentic Ghanaian cuisine meet modern luxury.\n\nOur Kitchen Cooks crafts each dish with meticulous attention, harmonizing local ingredients and time-honored recipes with contemporary techniques. We deliver not just a meal, but an unforgettable dining experience.`}
           instagramUrl="https://www.instagram.com/"
         />
+
+        <MenuPreview />
 
         <Signature
           image={venue.images.featured[0]}

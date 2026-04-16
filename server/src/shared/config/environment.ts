@@ -33,6 +33,15 @@ const envSchema = z.object({
   MOOLRE_WEBHOOK_SECRET: z.string().default(''),
   SMS_SENDER_ID: z.string().default('MetroPlus'),
 
+  // Cloudinary
+  CLOUDINARY_CLOUD_NAME: z.string().default(''),
+  CLOUDINARY_API_KEY: z.string().default(''),
+  CLOUDINARY_API_SECRET: z.string().default(''),
+
+  // Default notification phones (overridable via admin settings)
+  KITCHEN_PHONE: z.string().default(''),
+  ADMIN_PHONE: z.string().default(''),
+
   // Omada
   OMADA_CONTROLLER_URL: z.string().default('https://192.168.1.1'),
   OMADA_CONTROLLER_PORT: z.coerce.number().default(8043),

@@ -18,7 +18,7 @@ const seedVenue = async () => {
     logger.info('Connected to MongoDB');
 
     const venueData = {
-      name: 'METRO PLUS Kitchen',
+      name: 'METRO Kitchen',
       slug: 'metro-plus-kitchen',
       tagline: 'Crafted with the finest local ingredients, enjoy savoury flavours and signature cocktails from our Asian-fusion restaurant and bar.',
       description: `Relish a taste of Asian-inspired cuisine, crafted with the finest local ingredients for a truly indulgent dining experience at METRO PLUS Kitchen.
@@ -37,9 +37,16 @@ Embrace a unique dining experience.`,
         email: 'reservation@metroplushotel.com',
       },
       images: {
-        hero: '/assets/images/hero.png',
-        gallery: ['/assets/images/interior.png', '/assets/images/bar.png', '/assets/images/dining.png'],
-        featured: ['/assets/images/bar.png', '/assets/images/dining.png'],
+        hero: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303791/metro-plus/restaurant/assets/kgblmb0tbfmjulqlxale.jpg',
+        gallery: [
+          'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303796/metro-plus/restaurant/assets/lwzpogjoijcmxjvy9zil.jpg',
+          'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303758/metro-plus/restaurant/assets/chfwejnoknfaxryte2ub.jpg',
+          'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg'
+        ],
+        featured: [
+          'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303758/metro-plus/restaurant/assets/chfwejnoknfaxryte2ub.jpg',
+          'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg'
+        ],
       },
       menuUrl: '#',
       reservationLink: '#',
@@ -47,12 +54,12 @@ Embrace a unique dining experience.`,
         {
           title: 'Indulgent Flavours',
           description: 'Indulge in the most exquisite and hand-picked selection of Asian-fusion delicacies crafted with the finest ingredients.',
-          image: '/assets/images/dining.png',
+          image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg',
         },
         {
           title: 'Daily Dish',
           description: 'Discover our chef\'s daily special — a curated selection that changes with the seasons.',
-          image: '/assets/images/daily_dish.png',
+          image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303765/metro-plus/restaurant/assets/xomdxfjnldovrt4rn6iq.jpg',
         },
       ],
       isActive: true,

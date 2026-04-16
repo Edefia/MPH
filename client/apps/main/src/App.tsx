@@ -16,6 +16,7 @@ import RegisterPage from './features/auth/pages/RegisterPage';
 // Feature Pages
 import DashboardPage from './features/dashboard/DashboardPage';
 import WifiDashboard from './features/wifi/WifiDashboard';
+import AdminRestaurant from './features/restaurant/AdminRestaurant';
 
 // Landing Page
 import LandingPage from './pages/landing/LandingPage';
@@ -179,6 +180,7 @@ const App: React.FC = () => {
             {/* Restaurant Module */}
             <Route path="/menu" element={<ComingSoon title="Menu Management" description="Curate menu items, categories, and pricing for the restaurant." />} />
             <Route path="/orders" element={<ComingSoon title="Orders" description="Real-time order tracking and management for restaurant operations." />} />
+            <Route path="/restaurant/*" element={<AdminRestaurant />} />
 
             {/* Portal Module */}
             <Route path="/notifications" element={<ComingSoon title="Notifications" description="Broadcast announcements and alerts to residents and staff." />} />

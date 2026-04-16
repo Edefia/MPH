@@ -5,6 +5,7 @@ export interface IMenuCategory extends Document {
   name: string;
   description: string;
   image: string;
+  icon: string;
   isActive: boolean;
   sortOrder: number;
 }
@@ -13,6 +14,7 @@ const menuCategorySchema = new Schema<IMenuCategory>({
   name: { type: String, required: true, unique: true, trim: true },
   description: { type: String, default: '' },
   image: { type: String, default: '' },
+  icon: { type: String, default: '' },
   isActive: { type: Boolean, default: true },
   sortOrder: { type: Number, default: 0 },
 }, { timestamps: true, toJSON: { transform: (_d, ret: any) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
@@ -26,9 +28,17 @@ export interface IMenuItem extends Document {
   description: string;
   price: number;
   image: string;
+  imagePublicId: string;
   isAvailable: boolean;
+  isFeatured: boolean;
+  isPopular: boolean;
   preparationTime: number; // minutes
+  spiceLevel: number; // 0-5
+  discountPercent: number;
+  allergens: string[];
   tags: string[];
+  addons?: { name: string; price: number }[];
+  variants?: { name: string; price: number }[];
   isDeleted: boolean;
 }
 
@@ -38,14 +48,23 @@ const menuItemSchema = new Schema<IMenuItem>({
   description: { type: String, default: '' },
   price: { type: Number, required: true, min: 0 },
   image: { type: String, default: '' },
+  imagePublicId: { type: String, default: '' },
   isAvailable: { type: Boolean, default: true },
+  isFeatured: { type: Boolean, default: false },
+  isPopular: { type: Boolean, default: false },
   preparationTime: { type: Number, default: 15 },
+  spiceLevel: { type: Number, default: 0, min: 0, max: 5 },
+  discountPercent: { type: Number, default: 0, min: 0, max: 100 },
+  allergens: [{ type: String }],
   tags: [{ type: String }],
+  addons: [{ name: { type: String }, price: { type: Number, min: 0 } }],
+  variants: [{ name: { type: String }, price: { type: Number, min: 0 } }],
   isDeleted: { type: Boolean, default: false },
 }, { timestamps: true, toJSON: { transform: (_d, ret: any) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
 
 menuItemSchema.index({ category: 1, isAvailable: 1 });
 menuItemSchema.index({ isDeleted: 1 });
+menuItemSchema.index({ isFeatured: 1, isPopular: 1 });
 menuItemSchema.index({ name: 'text', description: 'text' });
 
 export const MenuItem = mongoose.model<IMenuItem>('MenuItem', menuItemSchema);
@@ -62,24 +81,35 @@ export interface IOrderItem {
 
 export interface IOrder extends Document {
   orderNumber: string;
-  customer: mongoose.Types.ObjectId;
+  // Authenticated user reference (optional for guest orders)
+  customer: mongoose.Types.ObjectId | null;
+  // Guest checkout fields
+  guestName: string;
+  guestPhone: string;
+  guestEmail: string;
+  // Order details
   items: IOrderItem[];
   subtotal: number;
   tax: number;
   total: number;
   status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
-  paymentStatus: 'unpaid' | 'paid' | 'refunded';
-  paymentMethod: 'cash' | 'mobile_money' | 'wallet' | 'moolre';
+  paymentStatus: 'unpaid' | 'pending' | 'paid' | 'refunded';
+  paymentMethod: 'cash' | 'mobile_money' | 'moolre';
+  paymentReference: string;
   orderType: 'dine_in' | 'takeaway' | 'room_delivery';
   deliveryRoom: string;
   notes: string;
   preparedBy: mongoose.Types.ObjectId | null;
   completedAt: Date | null;
+  estimatedReadyTime: Date | null;
 }
 
 const orderSchema = new Schema<IOrder>({
   orderNumber: { type: String, required: true, unique: true },
-  customer: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  customer: { type: Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+  guestName: { type: String, default: '' },
+  guestPhone: { type: String, default: '' },
+  guestEmail: { type: String, default: '' },
   items: [{
     menuItem: { type: Schema.Types.ObjectId, ref: 'MenuItem' },
     name: { type: String, required: true },
@@ -92,17 +122,20 @@ const orderSchema = new Schema<IOrder>({
   tax: { type: Number, default: 0 },
   total: { type: Number, required: true },
   status: { type: String, enum: ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled'], default: 'pending' },
-  paymentStatus: { type: String, enum: ['unpaid', 'paid', 'refunded'], default: 'unpaid' },
-  paymentMethod: { type: String, enum: ['cash', 'mobile_money', 'wallet', 'moolre'], default: 'cash' },
+  paymentStatus: { type: String, enum: ['unpaid', 'pending', 'paid', 'refunded'], default: 'unpaid' },
+  paymentMethod: { type: String, enum: ['cash', 'mobile_money', 'moolre'], default: 'moolre' },
+  paymentReference: { type: String, default: '' },
   orderType: { type: String, enum: ['dine_in', 'takeaway', 'room_delivery'], default: 'dine_in' },
   deliveryRoom: { type: String, default: '' },
   notes: { type: String, default: '' },
   preparedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   completedAt: { type: Date, default: null },
+  estimatedReadyTime: { type: Date, default: null },
 }, { timestamps: true, toJSON: { transform: (_d, ret: any) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
 
-orderSchema.index({ orderNumber: 1 }, { unique: true });
+
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ customer: 1, createdAt: -1 });
+orderSchema.index({ guestPhone: 1, createdAt: -1 });
 
 export const Order = mongoose.model<IOrder>('Order', orderSchema);

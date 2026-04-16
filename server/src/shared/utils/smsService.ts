@@ -84,4 +84,26 @@ export const smsTemplates = {
 
   sessionExpiring: () =>
     `Your Metro WiFi session is expiring soon. Purchase a new plan to stay connected. — Metro Plus Hostel`,
+
+  // ─── Restaurant Order Templates ─────────────────────────
+
+  /** Sent to kitchen staff when a new order comes in */
+  kitchenNewOrder: (orderNumber: string, items: string, total: string, orderType: string, customerName: string) =>
+    `🔔 NEW ORDER #${orderNumber}\nItems: ${items}\nTotal: GHS ${total}\nType: ${orderType}\nCustomer: ${customerName}\n— ASANA Kitchen`,
+
+  /** Sent to admin when a new order comes in */
+  adminNewOrder: (orderNumber: string, total: string, orderType: string, paymentMethod: string) =>
+    `📋 New Order #${orderNumber}\nTotal: GHS ${total}\nType: ${orderType}\nPayment: ${paymentMethod}\n— Metro Plus Restaurant`,
+
+  /** Sent to customer when order is confirmed */
+  orderConfirmation: (customerName: string, orderNumber: string, total: string, estimatedTime: string) =>
+    `Hi ${customerName}, your order #${orderNumber} has been confirmed! Total: GHS ${total}. Estimated time: ${estimatedTime}. — ASANA Bar & Kitchen`,
+
+  /** Sent to customer when order is ready */
+  orderReady: (customerName: string, orderNumber: string) =>
+    `Hi ${customerName}, your order #${orderNumber} is ready! Please come pick it up. — ASANA Bar & Kitchen`,
+
+  /** Sent to customer on payment success */
+  orderPaymentSuccess: (customerName: string, orderNumber: string, amount: string, ref: string) =>
+    `Hi ${customerName}, payment of GHS ${amount} for order #${orderNumber} confirmed (Ref: ${ref}). — ASANA Bar & Kitchen`,
 };

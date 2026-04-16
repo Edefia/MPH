@@ -30,8 +30,7 @@ const transactionSchema = new Schema<ITransaction>({
   toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } },
 });
 
-transactionSchema.index({ reference: 1 }, { unique: true });
-transactionSchema.index({ idempotencyKey: 1 }, { unique: true });
+
 transactionSchema.index({ userId: 1, createdAt: -1 });
 transactionSchema.index({ type: 1, createdAt: -1 });
 transactionSchema.index({ createdAt: -1 });
@@ -70,7 +69,7 @@ const paymentSchema = new Schema<IPayment>({
 }, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
 
 paymentSchema.index({ status: 1, createdAt: -1 });
-paymentSchema.index({ internalRef: 1 }, { unique: true });
+
 
 export const Payment = mongoose.model<IPayment>('Payment', paymentSchema);
 
@@ -106,7 +105,7 @@ const invoiceSchema = new Schema<IInvoice>({
   notes: { type: String, default: '' },
 }, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
 
-invoiceSchema.index({ invoiceNumber: 1 }, { unique: true });
+
 invoiceSchema.index({ status: 1, dueDate: 1 });
 
 export const Invoice = mongoose.model<IInvoice>('Invoice', invoiceSchema);
@@ -152,6 +151,6 @@ const walletSchema = new Schema<IWallet>({
   lastTransactionAt: { type: Date, default: null },
 }, { timestamps: true });
 
-walletSchema.index({ tenant: 1 }, { unique: true });
+
 
 export const Wallet = mongoose.model<IWallet>('Wallet', walletSchema);

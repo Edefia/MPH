@@ -39,8 +39,11 @@ export const captiveApi = {
   logout: (body: { phone: string; clientMac: string }) =>
     request('/portal/logout', { method: 'POST', body: JSON.stringify(body) }),
 
-  purchase: (body: { phone: string; planId: string }) =>
+  purchase: (body: { phone: string; planId: string; network: string }) =>
     request<PurchaseResult>('/portal/purchase', { method: 'POST', body: JSON.stringify(body) }),
+
+  verifyPayment: (ref: string) =>
+    request<VerifyPaymentResult>(`/portal/payment/${ref}`, { method: 'GET' }),
 
   activateVoucher: (body: { code: string; phone: string }) =>
     request<ActivateResult>('/portal/activate', { method: 'POST', body: JSON.stringify(body) }),
@@ -75,15 +78,17 @@ export interface LoginResult {
 }
 
 export interface PurchaseResult {
-  voucher: {
-    code: string;
-    plan: string;
-    tier: string;
-    duration: number;
-    durationText: string;
-    price: number;
-  };
+  reference: string;
+  status: string;
   message: string;
+}
+
+export interface VerifyPaymentResult {
+  success: boolean;
+  reference: string;
+  status: string;
+  message: string;
+  voucherCode?: string;
 }
 
 export interface ActivateResult {
