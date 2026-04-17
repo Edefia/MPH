@@ -11,6 +11,7 @@ import { AppError, NotFoundError, ConflictError, BadRequestError } from '../../s
 import { paginationMeta, type PaginationQuery } from '../../shared/utils/pagination.js';
 import type { InitiatePaymentInput, CreateInvoiceInput, RecordExpenseInput } from './finance.validation.js';
 import { User } from '../auth/auth.model.js';
+import { getMoolrePaymentHeaders, MOOLRE_ENDPOINTS } from '../../shared/utils/moolre.js';
 
 class FinanceService {
   // ─── Payments ───────────────────────────────────────────
@@ -37,21 +38,15 @@ class FinanceService {
 
     // If Moolre, initiate gateway payment
     let gatewayData: any = null;
-    if (input.method === 'moolre' && env.MOOLRE_API_KEY) {
+    if (input.method === 'moolre' && env.MOOLRE_API_PUBKEY.trim()) {
       try {
-        const response = await axios.post(`${env.MOOLRE_API_URL}/payments/initiate`, {
+        const response = await axios.post(`${env.MOOLRE_API_URL}${MOOLRE_ENDPOINTS.PAYMENT_INITIATE_REDIRECT}`, {
           amount: input.amount,
           reference: internalRef,
           callback_url: `${env.CLIENT_URL}/payments/callback`,
           return_url: `${env.CLIENT_URL}/payments/verify/${internalRef}`,
         }, {
-          headers: {
-            'Content-Type': 'application/json',
-            'X-API-USER': env.MOOLRE_API_USER,
-            'X-API-KEY': env.MOOLRE_API_KEY,
-            'X-API-PUBKEY': env.MOOLRE_API_PUBKEY,
-            'X-API-VASKEY': env.MOOLRE_API_VASKEY,
-          },
+          headers: getMoolrePaymentHeaders(),
         });
         gatewayData = response.data;
         payment.gatewayRef = response.data?.reference || '';

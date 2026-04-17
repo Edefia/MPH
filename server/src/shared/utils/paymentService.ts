@@ -4,6 +4,7 @@ import { env } from '../config/environment.js';
 import { logger } from './logger.js';
 import { Payment } from './payment.model.js';
 import { generateRefCode, hashSHA256 } from './encryption.js';
+import { getMoolrePaymentHeaders, MOOLRE_ENDPOINTS, normalizeGhanaMomoPhone } from './moolre.js';
 
 /**
  * Moolre Payment Service
@@ -13,16 +14,10 @@ import { generateRefCode, hashSHA256 } from './encryption.js';
  *   POST /payment/collect — Initiate mobile money collection
  *   GET  /payment/status/:ref — Check payment status
  *
- * Auth Headers: X-API-USER, X-API-KEY, X-API-PUBKEY, X-API-VASKEY
+ * Auth headers (payment): X-API-USER, X-API-PUBKEY only — do not send VAS/SMS keys.
  */
 
-const getMoolreHeaders = () => ({
-  'Content-Type': 'application/json',
-  'X-API-USER': env.MOOLRE_API_USER,
-  'X-API-KEY': env.MOOLRE_API_KEY,
-  'X-API-PUBKEY': env.MOOLRE_API_PUBKEY,
-  'X-API-VASKEY': env.MOOLRE_API_VASKEY,
-});
+// Moolre headers moved to shared/utils/moolre.ts
 
 // ─── Types ──────────────────────────────────────────────────
 
@@ -56,9 +51,29 @@ function generateIdempotencyKey(options: PaymentInitOptions): string {
 
 // ─── Initiate Payment ───────────────────────────────────────
 
+function isMoolrePaymentConfigured(): boolean {
+  const u = env.MOOLRE_API_USER.trim();
+  const pub = env.MOOLRE_API_PUBKEY.trim();
+  const acc = env.MOOLRE_ACCOUNT_NUMBER.trim();
+  if (!u || !pub || !acc) return false;
+  if (pub === 'your-moolre-pubkey' || u === 'your-moolre-user') return false;
+  return true;
+}
+
+/** Moolre initiate: status 1, or OTP step (TP14), or payment-request codes */
+function isMoolreInitiateSuccess(data: any): boolean {
+  if (!data) return false;
+  if (data.status === 1) return true;
+  const code = String(data.code ?? '');
+  if (code === 'P01' || code === 'TP14') return true;
+  if (code.includes('OTP_REQ') || code.includes('PAYMENT_REQ') || code.includes('OTP_SUCCESS')) return true;
+  return false;
+}
+
 export async function initiatePayment(options: PaymentInitOptions): Promise<PaymentResult> {
+  const payerPhone = normalizeGhanaMomoPhone(options.phoneNumber);
   const reference = generateRefCode('PAY');
-  const idempotencyKey = generateIdempotencyKey(options);
+  const idempotencyKey = generateIdempotencyKey({ ...options, phoneNumber: payerPhone });
 
   // Check for duplicate payment attempts
   const existing = await Payment.findOne({
@@ -94,6 +109,7 @@ export async function initiatePayment(options: PaymentInitOptions): Promise<Paym
     payment = existing;
     payment.status = 'pending';
     payment.reference = reference; // New reference for new attempt
+    payment.phoneNumber = payerPhone;
     payment.failReason = '';
     await payment.save();
   } else {
@@ -105,7 +121,7 @@ export async function initiatePayment(options: PaymentInitOptions): Promise<Paym
       status: 'pending',
       module: options.module,
       moduleRef: options.moduleRef,
-      phoneNumber: options.phoneNumber,
+      phoneNumber: payerPhone,
       network: options.network,
       paidBy: options.paidBy || null,
       guestName: options.guestName || '',
@@ -115,9 +131,8 @@ export async function initiatePayment(options: PaymentInitOptions): Promise<Paym
     });
   }
 
-  // If no real API keys, simulate success for development
-  if (!env.MOOLRE_API_KEY || env.MOOLRE_API_KEY === 'your-moolre-api-key') {
-    logger.info(`💳 Payment (mock): GHS ${options.amount} from ${options.phoneNumber}`, {
+  if (!isMoolrePaymentConfigured()) {
+    logger.info(`💳 Payment (mock): GHS ${options.amount} from ${payerPhone}`, {
       reference,
       module: options.module,
     });
@@ -140,30 +155,24 @@ export async function initiatePayment(options: PaymentInitOptions): Promise<Paym
   // Production: Call Moolre API
   try {
     const response = await axios.post(
-      `${env.MOOLRE_API_URL}/open/transact/payment`,
+      `${env.MOOLRE_API_URL}${MOOLRE_ENDPOINTS.PAYMENT_COLLECT}`,
       {
         type: 1,
         channel: options.network === 'mtn' ? 13 : options.network === 'telecel' ? 6 : 7,
         currency: 'GHS',
-        payer: options.phoneNumber,
-        amount: options.amount.toString(),
+        payer: payerPhone,
+        amount: options.amount.toFixed(2),
         externalref: reference,
         reference: options.description,
-        accountnumber: '420500413146',
+        accountnumber: env.MOOLRE_ACCOUNT_NUMBER,
       },
       {
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-USER': env.MOOLRE_API_USER,
-          'X-API-KEY': env.MOOLRE_API_KEY,      // Added Primary Key
-          'X-API-PUBKEY': env.MOOLRE_API_PUBKEY,
-        },
+        headers: getMoolrePaymentHeaders(),
         timeout: 30000,
       }
     );
 
-    // Moolre success response is HTTP 200 with code / txstatus
-    if (response.data?.status === 1 || response.data?.code === 'P01') {
+    if (isMoolreInitiateSuccess(response.data)) {
       payment.status = 'processing';
       payment.providerRef = response.data?.data?.transactionid?.toString() || '';
       await payment.save();
@@ -173,18 +182,21 @@ export async function initiatePayment(options: PaymentInitOptions): Promise<Paym
         amount: options.amount,
       });
 
+      const otpStep = response.data?.code === 'TP14';
       return {
         success: true,
         reference,
         providerRef: payment.providerRef,
         status: 'processing',
-        message: 'Payment prompt sent to your phone. Please approve.',
+        message: otpStep
+          ? 'An OTP was sent to your phone. Approve on your phone when prompted after entering the code.'
+          : 'Payment prompt sent to your phone. Please approve.',
       };
     }
 
-    // API returned error
     payment.status = 'failed';
-    payment.failReason = response.data?.message || 'Payment initiation failed';
+    payment.failReason =
+      response.data?.message || response.data?.error || 'Payment initiation failed';
     payment.failedAt = new Date();
     await payment.save();
 
@@ -198,17 +210,27 @@ export async function initiatePayment(options: PaymentInitOptions): Promise<Paym
     };
   } catch (error: any) {
     payment.status = 'failed';
-    payment.failReason = error.response?.data?.message || error.message || 'Network error during payment';
+    const errBody = error.response?.data;
+    payment.failReason =
+      errBody?.message ||
+      errBody?.error ||
+      (typeof errBody === 'string' ? errBody : null) ||
+      error.message ||
+      'Network error during payment';
     payment.failedAt = new Date();
     await payment.save();
 
     logger.error('Payment service error:', error.response?.data || error.message);
 
+    const userMsg = payment.failReason?.toLowerCase().includes('authentication')
+      ? 'Payment gateway authentication failed. Check MOOLRE_API_USER and MOOLRE_API_PUBKEY in server config.'
+      : payment.failReason || 'Payment service is temporarily unavailable. Please try again.';
+
     return {
       success: false,
       reference,
       status: 'failed',
-      message: 'Payment service is temporarily unavailable. Please try again.',
+      message: userMsg,
     };
   }
 }
@@ -232,8 +254,7 @@ export async function verifyPaymentStatus(reference: string): Promise<PaymentRes
     };
   }
 
-  // If mock mode, return current status
-  if (!env.MOOLRE_API_KEY || env.MOOLRE_API_KEY === 'your-moolre-api-key') {
+  if (!isMoolrePaymentConfigured()) {
     return {
       success: payment.status === 'completed',
       reference,
@@ -245,20 +266,15 @@ export async function verifyPaymentStatus(reference: string): Promise<PaymentRes
   // Check with Moolre API
   try {
     const response = await axios.post(
-      `${env.MOOLRE_API_URL}/open/transact/status`,
+      `${env.MOOLRE_API_URL}${MOOLRE_ENDPOINTS.PAYMENT_STATUS}`,
       {
         type: 1,
         idtype: 1,
         id: reference,
-        accountnumber: '420500413146',
+        accountnumber: env.MOOLRE_ACCOUNT_NUMBER,
       },
       { 
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-USER': env.MOOLRE_API_USER,
-          'X-API-KEY': env.MOOLRE_API_KEY,      // Added Primary Key
-          'X-API-PUBKEY': env.MOOLRE_API_PUBKEY,
-        },
+        headers: getMoolrePaymentHeaders(),
         timeout: 15000 
       }
     );

@@ -1,20 +1,12 @@
 import axios from 'axios';
 import { env } from '../config/environment.js';
 import { logger } from './logger.js';
+import { getMoolreSmsHeaders, MOOLRE_ENDPOINTS, normalizeGhanaMomoPhone } from './moolre.js';
 
 /**
- * Moolre SMS Service
- * API Base: https://api.moolre.com
- * Auth: X-API-USER, X-API-KEY, X-API-PUBKEY, X-API-VASKEY headers
+ * Moolre SMS — POST /open/sms/send (type 1, senderid, messages[])
+ * Auth: X-API-USER, X-API-PUBKEY, X-API-VASKEY (see Moolre Getting Started)
  */
-
-const getMoolreHeaders = () => ({
-  'Content-Type': 'application/json',
-  'X-API-USER': env.MOOLRE_API_USER,
-  'X-API-KEY': env.MOOLRE_API_KEY,
-  'X-API-PUBKEY': env.MOOLRE_API_PUBKEY,
-  'X-API-VASKEY': env.MOOLRE_API_VASKEY,
-});
 
 interface SMSOptions {
   to: string | string[];
@@ -22,11 +14,18 @@ interface SMSOptions {
   senderId?: string;
 }
 
+function isMoolreSmsConfigured(): boolean {
+  const u = env.MOOLRE_API_USER.trim();
+  const pub = env.MOOLRE_API_PUBKEY.trim();
+  const vas = env.MOOLRE_API_VASKEY.trim();
+  return !!(u && pub && vas);
+}
+
 /**
  * Send SMS via Moolre
  */
 export const sendSMS = async (options: SMSOptions): Promise<boolean> => {
-  if (!env.MOOLRE_API_KEY) {
+  if (!isMoolreSmsConfigured()) {
     logger.info(`📱 SMS (mock):`, {
       to: options.to,
       message: options.message.substring(0, 50) + '...',
@@ -35,27 +34,33 @@ export const sendSMS = async (options: SMSOptions): Promise<boolean> => {
   }
 
   try {
-    const recipients = Array.isArray(options.to) ? options.to : [options.to];
+    const rawRecipients = Array.isArray(options.to) ? options.to : [options.to];
+    const senderid = (options.senderId || env.SMS_SENDER_ID).trim();
+    const messages = rawRecipients.map((r) => ({
+      recipient: normalizeGhanaMomoPhone(String(r)),
+      message: options.message,
+    }));
 
     const response = await axios.post(
-      `${env.MOOLRE_API_URL}/sms/send`,
+      `${env.MOOLRE_API_URL}${MOOLRE_ENDPOINTS.SMS_SEND}`,
       {
-        sender_id: options.senderId || env.SMS_SENDER_ID,
-        recipients,
-        message: options.message,
+        type: 1,
+        senderid,
+        messages,
       },
-      { headers: getMoolreHeaders() }
+      { headers: getMoolreSmsHeaders(), timeout: 20000 }
     );
 
-    if (response.data?.success) {
-      logger.info(`📱 SMS sent to ${recipients.length} recipient(s)`);
+    const ok = response.data?.status === 1 || response.data?.code === 'SMS01';
+    if (ok) {
+      logger.info(`📱 SMS sent to ${messages.length} recipient(s)`);
       return true;
     }
 
     logger.error('SMS send failed:', response.data);
     return false;
-  } catch (error) {
-    logger.error('SMS service error:', error);
+  } catch (error: any) {
+    logger.error('SMS service error:', error.response?.data || error.message);
     return false;
   }
 };
