@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { env } from '../config/environment.js';
 import { logger } from './logger.js';
-import { getMoolreSmsHeaders, MOOLRE_ENDPOINTS, normalizeGhanaMomoPhone } from './moolre.js';
+import { getMoolreSmsHeaders, MOOLRE_ENDPOINTS, formatMoolrePayerPhone } from './moolre.js';
 
 /**
  * Moolre SMS — POST /open/sms/send (type 1, senderid, messages[])
@@ -14,7 +14,7 @@ interface SMSOptions {
   senderId?: string;
 }
 
-function isMoolreSmsConfigured(): boolean {
+export function isMoolreSmsConfigured(): boolean {
   const u = env.MOOLRE_API_USER.trim();
   const pub = env.MOOLRE_API_PUBKEY.trim();
   const vas = env.MOOLRE_API_VASKEY.trim();
@@ -26,9 +26,12 @@ function isMoolreSmsConfigured(): boolean {
  */
 export const sendSMS = async (options: SMSOptions): Promise<boolean> => {
   if (!isMoolreSmsConfigured()) {
-    logger.info(`📱 SMS (mock):`, {
+    logger.warn(
+      '📱 SMS skipped (mock): set MOOLRE_API_USER, MOOLRE_API_PUBKEY, and MOOLRE_API_VASKEY for real SMS. Payments use PUBKEY only; SMS needs the VAS key from Moolre Getting Started.'
+    );
+    logger.info(`📱 SMS (mock) would send to`, {
       to: options.to,
-      message: options.message.substring(0, 50) + '...',
+      preview: options.message.substring(0, 80),
     });
     return true;
   }
@@ -36,8 +39,13 @@ export const sendSMS = async (options: SMSOptions): Promise<boolean> => {
   try {
     const rawRecipients = Array.isArray(options.to) ? options.to : [options.to];
     const senderid = (options.senderId || env.SMS_SENDER_ID).trim();
+    if (!senderid) {
+      logger.error('SMS_SENDER_ID is empty — Moolre requires a registered sender ID');
+      return false;
+    }
+    /** Moolre SMS uses the same local 0XXXXXXXXX format as MoMo payment for Ghana numbers */
     const messages = rawRecipients.map((r) => ({
-      recipient: normalizeGhanaMomoPhone(String(r)),
+      recipient: formatMoolrePayerPhone(String(r)),
       message: options.message,
     }));
 
@@ -51,9 +59,14 @@ export const sendSMS = async (options: SMSOptions): Promise<boolean> => {
       { headers: getMoolreSmsHeaders(), timeout: 20000 }
     );
 
-    const ok = response.data?.status === 1 || response.data?.code === 'SMS01';
+    const code = String(response.data?.code ?? '');
+    const msg = String(response.data?.message ?? '');
+    const ok =
+      response.data?.status === 1 ||
+      code === 'SMS01' ||
+      (response.data?.success === true && /success/i.test(msg));
     if (ok) {
-      logger.info(`📱 SMS sent to ${messages.length} recipient(s)`);
+      logger.info(`📱 SMS sent to ${messages.length} recipient(s)`, { code: response.data?.code });
       return true;
     }
 
@@ -111,6 +124,10 @@ export const smsTemplates = {
   /** Sent to customer on payment success */
   orderPaymentSuccess: (customerName: string, orderNumber: string, amount: string, ref: string) =>
     `Hi ${customerName}, payment of GHS ${amount} for order #${orderNumber} confirmed (Ref: ${ref}). — Metro Kitchen`,
+
+  /** Cash / unpaid — order recorded, pay on pickup or delivery */
+  guestOrderPlacedCash: (customerName: string, orderNumber: string, total: string) =>
+    `Hi ${customerName}, we received order #${orderNumber} (GHS ${total}). Pay on pickup/delivery. — Metro Kitchen`,
 
   // ─── Reservation Templates ──────────────────────────────
 

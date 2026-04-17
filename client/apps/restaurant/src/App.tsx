@@ -27,6 +27,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/menu" element={<MenuPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/order/confirm" element={<OrderConfirmation />} />
             <Route path="/order/:id" element={<OrderConfirmation />} />
             <Route path="/track" element={<OrderTracker />} />
           </Routes>

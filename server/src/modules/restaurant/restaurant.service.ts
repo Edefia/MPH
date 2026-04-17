@@ -1,14 +1,21 @@
 import { MenuCategory, MenuItem, Order } from './restaurant.model.js';
+import { Payment } from '../../shared/utils/payment.model.js';
 import { generateRefCode } from '../../shared/utils/encryption.js';
 import { eventBus, SystemEvents } from '../../shared/events/eventBus.js';
 import { logger } from '../../shared/utils/logger.js';
 import { NotFoundError, BadRequestError } from '../../shared/middleware/errorHandler.js';
 import { paginationMeta, type PaginationQuery } from '../../shared/utils/pagination.js';
 import { sendSMS, smsTemplates } from '../../shared/utils/smsService.js';
-import { initiatePayment, verifyPaymentStatus, processPaymentWebhook, validateWebhookSignature } from '../../shared/utils/paymentService.js';
+import { sendEmail, emailTemplates } from '../../shared/utils/emailService.js';
+import { initiatePayment, verifyPaymentStatus, processPaymentWebhook, validateWebhookSignature, submitMoolreOtp } from '../../shared/utils/paymentService.js';
 import { getSetting, SETTING_KEYS } from '../../shared/config/settings.model.js';
 import { env } from '../../shared/config/environment.js';
-import type { CreateOrderInput, GuestOrderInput, InitiatePaymentInput } from './restaurant.validation.js';
+import type {
+  CreateOrderInput,
+  GuestOrderInput,
+  InitiatePaymentInput,
+  MoolreGuestCheckoutInput,
+} from './restaurant.validation.js';
 
 class RestaurantService {
   // ─── Categories ─────────────────────────────────────────
@@ -133,8 +140,9 @@ class RestaurantService {
   }
 
   // ─── Guest Order (No Auth) ─────────────────────────────
-  async createGuestOrder(input: GuestOrderInput) {
-    // Resolve menu items
+
+  /** Validates cart and prices from DB — used for cash orders and post-payment MoMo order creation. */
+  private async compileGuestOrderFromInput(input: GuestOrderInput) {
     const menuItemIds = input.items.map(i => i.menuItemId);
     const menuItems = await MenuItem.find({ _id: { $in: menuItemIds }, isAvailable: true, isDeleted: false });
 
@@ -160,10 +168,20 @@ class RestaurantService {
     });
 
     const subtotal = +orderItems.reduce((sum, i) => sum + i.total, 0).toFixed(2);
-
-    // Calculate estimated ready time
     const maxPrepTime = Math.max(...menuItems.map(m => m.preparationTime));
     const estimatedReadyTime = new Date(Date.now() + maxPrepTime * 60 * 1000);
+
+    return { orderItems, subtotal, estimatedReadyTime };
+  }
+
+  async createGuestOrder(input: GuestOrderInput) {
+    if (input.paymentMethod === 'moolre') {
+      throw BadRequestError(
+        'Mobile Money checkout must use POST /checkout/momo so your order is only sent to the kitchen after payment is confirmed.'
+      );
+    }
+
+    const { orderItems, subtotal, estimatedReadyTime } = await this.compileGuestOrderFromInput(input);
 
     const order = await Order.create({
       orderNumber: generateRefCode('ORD'),
@@ -181,7 +199,6 @@ class RestaurantService {
       estimatedReadyTime,
     });
 
-    // Send SMS notifications
     this.notifyNewOrder(order);
 
     eventBus.publish(SystemEvents.ORDER_PLACED, {
@@ -194,6 +211,172 @@ class RestaurantService {
     });
 
     return order;
+  }
+
+  /**
+   * MoMo first: charge wallet, then create order + notify kitchen only after Moolre reports success.
+   */
+  async startMoolreGuestCheckout(input: MoolreGuestCheckoutInput) {
+    const { phoneNumber, network, ...guest } = input;
+    const { orderItems, subtotal, estimatedReadyTime } = await this.compileGuestOrderFromInput(guest);
+
+    const sessionKey = `chk_${generateRefCode('CHK')}`;
+
+    const result = await initiatePayment({
+      amount: subtotal,
+      phoneNumber,
+      network,
+      module: 'restaurant',
+      moduleRef: sessionKey,
+      description: `METRO Kitchen — ${guest.guestName}`,
+      guestName: guest.guestName,
+      guestEmail: guest.guestEmail,
+      metadata: {
+        pendingGuestOrder: guest,
+        checkoutKind: 'restaurant_guest',
+        expectedSubtotal: subtotal,
+      },
+    });
+
+    if (result.success && result.status === 'completed') {
+      await this.finalizeGuestOrderFromPayment(result.reference);
+    }
+
+    const order = await Order.findOne({ paymentReference: result.reference });
+    return { payment: result, order: order || undefined };
+  }
+
+  async submitMoolreGuestCheckoutOtp(paymentRef: string, otp: string) {
+    return submitMoolreOtp(paymentRef, otp);
+  }
+
+  async getMoolreGuestCheckoutStatus(paymentRef: string) {
+    const result = await verifyPaymentStatus(paymentRef);
+    let order = await Order.findOne({ paymentReference: paymentRef });
+
+    if (result.status === 'completed') {
+      if (!order) {
+        try {
+          order = await this.finalizeGuestOrderFromPayment(paymentRef);
+        } catch (err) {
+          logger.error('Finalize after status check failed:', err);
+        }
+      }
+      if (!order) order = await Order.findOne({ paymentReference: paymentRef });
+    }
+
+    return { payment: result, order: order || null };
+  }
+
+  /**
+   * Idempotent: creates the guest order once Moolre payment status is `completed`.
+   */
+  async finalizeGuestOrderFromPayment(reference: string) {
+    const existing = await Order.findOne({ paymentReference: reference });
+    if (existing) return existing;
+
+    const payment = await Payment.findOne({ reference, status: 'completed' });
+    if (!payment || payment.module !== 'restaurant') {
+      logger.warn('finalizeGuestOrderFromPayment: no completed restaurant payment', { reference });
+      return null;
+    }
+
+    const guest = payment.metadata?.pendingGuestOrder as GuestOrderInput | undefined;
+    if (!guest) {
+      logger.error('finalizeGuestOrderFromPayment: missing pendingGuestOrder', { reference });
+      return null;
+    }
+
+    const { orderItems, subtotal, estimatedReadyTime } = await this.compileGuestOrderFromInput(guest);
+
+    if (Math.abs(subtotal - payment.amount) > 0.02) {
+      logger.error('finalizeGuestOrderFromPayment: amount mismatch', {
+        reference,
+        subtotal,
+        paid: payment.amount,
+      });
+      throw BadRequestError('Paid amount does not match order total. Contact support with your payment reference.');
+    }
+
+    const order = await Order.create({
+      orderNumber: generateRefCode('ORD'),
+      customer: null,
+      guestName: guest.guestName,
+      guestPhone: guest.guestPhone,
+      guestEmail: guest.guestEmail,
+      items: orderItems,
+      subtotal,
+      total: subtotal,
+      orderType: guest.orderType,
+      deliveryRoom: guest.deliveryRoom,
+      notes: guest.notes,
+      paymentMethod: 'moolre',
+      paymentStatus: 'paid',
+      paymentReference: reference,
+      status: 'confirmed',
+      estimatedReadyTime,
+    });
+
+    payment.moduleRef = order._id.toString();
+    payment.metadata = {
+      ...payment.metadata,
+      orderCreationCompleted: true,
+      orderId: order._id.toString(),
+    };
+    await payment.save();
+
+    this.notifyNewOrder(order);
+
+    eventBus.publish(SystemEvents.ORDER_PLACED, {
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      guestName: guest.guestName,
+      guestPhone: guest.guestPhone,
+      total: subtotal,
+      orderType: guest.orderType,
+    });
+
+    return order;
+  }
+
+  /** Poll Moolre + heal stuck “paid but no order” rows (webhook or finalize failures). */
+  async reconcilePendingMoolrePayments() {
+    const cutoff = new Date(Date.now() - 45_000);
+
+    const processing = await Payment.find({
+      module: 'restaurant',
+      status: 'processing',
+      updatedAt: { $lte: cutoff },
+    })
+      .limit(100)
+      .lean();
+
+    for (const p of processing) {
+      const r = await verifyPaymentStatus(p.reference);
+      if (r.status === 'completed') {
+        try {
+          await this.finalizeGuestOrderFromPayment(p.reference);
+        } catch (err) {
+          logger.warn('reconcile: finalize failed', { ref: p.reference, err });
+        }
+      }
+    }
+
+    const stuckPaid = await Payment.find({
+      module: 'restaurant',
+      status: 'completed',
+      $nor: [{ 'metadata.orderCreationCompleted': true }],
+    })
+      .limit(50)
+      .lean();
+
+    for (const p of stuckPaid) {
+      try {
+        await this.finalizeGuestOrderFromPayment(p.reference);
+      } catch (err) {
+        logger.warn('reconcile: stuck payment', { ref: p.reference, err });
+      }
+    }
   }
 
   // ─── Auth Order ─────────────────────────────────────────
@@ -276,11 +459,16 @@ class RestaurantService {
 
     if (result.success) {
       order.paymentReference = result.reference;
-      order.paymentStatus = result.status === 'completed' ? 'paid' : 'pending';
+      if (result.status === 'completed') {
+        order.paymentStatus = 'paid';
+      } else if (result.status === 'awaiting_otp') {
+        order.paymentStatus = 'awaiting_otp';
+      } else {
+        order.paymentStatus = 'pending';
+      }
 
       if (result.status === 'completed') {
         order.status = 'confirmed';
-        // Send confirmation SMS
         const phone = order.guestPhone || paymentInput.phoneNumber;
         if (phone) {
           sendSMS({
@@ -295,6 +483,22 @@ class RestaurantService {
         }
       }
 
+      await order.save();
+    }
+
+    return { order, payment: result };
+  }
+
+  async submitOrderPaymentOtp(orderId: string, otp: string) {
+    const order = await Order.findById(orderId);
+    if (!order) throw NotFoundError('Order');
+    if (order.paymentStatus === 'paid') throw BadRequestError('Order is already paid');
+    if (!order.paymentReference) throw BadRequestError('No payment initiated for this order');
+
+    const result = await submitMoolreOtp(order.paymentReference, otp);
+
+    if (result.success && result.status === 'processing') {
+      order.paymentStatus = 'pending';
       await order.save();
     }
 
@@ -318,36 +522,42 @@ class RestaurantService {
   }
 
   async handlePaymentWebhook(rawBody: string, signature: string, data: any) {
-    // Validate webhook signature
     if (!validateWebhookSignature(rawBody, signature)) {
       logger.warn('Invalid webhook signature');
       return false;
     }
 
     const success = await processPaymentWebhook(data);
+    const externalref = data?.data?.externalref as string | undefined;
 
-    if (success && data.reference) {
-      // Find the order with this payment reference and update
-      const order = await Order.findOne({ paymentReference: data.reference });
-      if (order && data.status === 'success') {
-        order.paymentStatus = 'paid';
-        order.status = 'confirmed';
-        await order.save();
-
-        // Send confirmation SMS
-        const phone = order.guestPhone;
-        const name = order.guestName || 'Customer';
-        if (phone) {
-          sendSMS({
-            to: phone,
-            message: smsTemplates.orderConfirmation(
-              name,
-              order.orderNumber,
-              order.total.toFixed(2),
-              `${Math.ceil((order.estimatedReadyTime!.getTime() - Date.now()) / 60000)} mins`
-            ),
-          }).catch(err => logger.error('Confirmation SMS error:', err));
+    if (success && externalref) {
+      try {
+        const payment = await Payment.findOne({ reference: externalref });
+        if (payment?.metadata?.checkoutKind === 'restaurant_guest' && payment.status === 'completed') {
+          await this.finalizeGuestOrderFromPayment(externalref);
+        } else {
+          const order = await Order.findOne({ paymentReference: externalref });
+          if (order && (data?.data?.txstatus === 1 || data?.status === 1)) {
+            order.paymentStatus = 'paid';
+            order.status = 'confirmed';
+            await order.save();
+            const phone = order.guestPhone;
+            const name = order.guestName || 'Customer';
+            if (phone) {
+              sendSMS({
+                to: phone,
+                message: smsTemplates.orderConfirmation(
+                  name,
+                  order.orderNumber,
+                  order.total.toFixed(2),
+                  `${Math.ceil((order.estimatedReadyTime!.getTime() - Date.now()) / 60000)} mins`
+                ),
+              }).catch(err => logger.error('Confirmation SMS error:', err));
+            }
+          }
         }
+      } catch (err) {
+        logger.error('Webhook post-process failed:', err);
       }
     }
 
@@ -475,11 +685,13 @@ class RestaurantService {
     return { stats, recentOrders, popularItems, kitchenQueue };
   }
 
-  // ─── SMS Notifications ─────────────────────────────────
+  // ─── SMS / email notifications ─────────────────────────────────
   private async notifyNewOrder(order: any) {
     const itemsSummary = order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ');
     const customerName = order.guestName || 'Registered User';
-    const orderType = order.orderType.replace('_', ' ').toUpperCase();
+    const orderType = String(order.orderType || '').replace(/_/g, ' ').toUpperCase();
+    const paid = order.paymentStatus === 'paid';
+    const payRef = order.paymentReference ? String(order.paymentReference) : '';
 
     // Get configurable phone numbers
     const kitchenPhones = await getSetting<string[]>(SETTING_KEYS.KITCHEN_PHONES, []);
@@ -492,6 +704,84 @@ class RestaurantService {
     const kitchenRecipients = kitchenPhones.length > 0 ? kitchenPhones : fallbackKitchen;
     const adminRecipients = adminPhones.length > 0 ? adminPhones : fallbackAdmin;
 
+    if (kitchenRecipients.length === 0) {
+      logger.warn(
+        '[notifications] No kitchen SMS recipients: set KITCHEN_PHONE in .env or restaurant.kitchen_phones in settings.'
+      );
+    }
+    if (adminRecipients.length === 0) {
+      logger.warn(
+        '[notifications] No admin SMS recipients: set ADMIN_PHONE in .env or restaurant.admin_phones in settings.'
+      );
+    }
+
+    const staffEmails = env.STAFF_ORDER_EMAILS.split(',')
+      .map((s) => s.trim())
+      .filter((s) => /\S+@\S+\.\S+/.test(s));
+    // Guest SMS (single path — avoids duplicate with finalize)
+    const guestPhone = order.guestPhone ? String(order.guestPhone) : '';
+    if (guestPhone) {
+      const guestMsg =
+        paid && payRef
+          ? smsTemplates.orderPaymentSuccess(
+              customerName,
+              order.orderNumber,
+              order.total.toFixed(2),
+              payRef
+            )
+          : paid
+            ? smsTemplates.orderPaymentSuccess(
+                customerName,
+                order.orderNumber,
+                order.total.toFixed(2),
+                'paid'
+              )
+            : smsTemplates.guestOrderPlacedCash(customerName, order.orderNumber, order.total.toFixed(2));
+      sendSMS({ to: guestPhone, message: guestMsg }).catch((err) => logger.error('Guest SMS error:', err));
+    }
+
+    // Guest email
+    const guestEmail = order.guestEmail ? String(order.guestEmail).trim() : '';
+    if (guestEmail && /\S+@\S+\.\S+/.test(guestEmail)) {
+      const paymentLine = paid
+        ? payRef
+          ? `Payment received (ref: ${payRef}).`
+          : 'Payment recorded as paid.'
+        : 'Pay on pickup or when your order is delivered.';
+      const t = emailTemplates.restaurantGuestOrder(
+        customerName,
+        order.orderNumber,
+        itemsSummary,
+        order.total.toFixed(2),
+        orderType,
+        paymentLine
+      );
+      sendEmail({ to: guestEmail, subject: t.subject, html: t.html }).catch((err) =>
+        logger.error('Guest order email error:', err)
+      );
+    }
+
+    // Staff email
+    if (staffEmails.length > 0) {
+      const contactBits: string[] = [];
+      if (guestPhone) contactBits.push(`Phone: ${guestPhone}`);
+      if (guestEmail) contactBits.push(`Email: ${guestEmail}`);
+      const contactLine = contactBits.length ? contactBits.join(' · ') : 'Contact on file with order.';
+      const st = emailTemplates.restaurantStaffNewOrder(
+        order.orderNumber,
+        customerName,
+        itemsSummary,
+        order.total.toFixed(2),
+        orderType,
+        String(order.paymentMethod ?? ''),
+        String(order.paymentStatus ?? ''),
+        contactLine
+      );
+      sendEmail({ to: staffEmails, subject: st.subject, html: st.html }).catch((err) =>
+        logger.error('Staff order email error:', err)
+      );
+    }
+
     // Notify kitchen
     if (kitchenRecipients.length > 0) {
       sendSMS({
@@ -503,7 +793,7 @@ class RestaurantService {
           orderType,
           customerName
         ),
-      }).catch(err => logger.error('Kitchen SMS error:', err));
+      }).catch((err) => logger.error('Kitchen SMS error:', err));
     }
 
     // Notify admin
@@ -516,7 +806,7 @@ class RestaurantService {
           orderType,
           order.paymentMethod
         ),
-      }).catch(err => logger.error('Admin SMS error:', err));
+      }).catch((err) => logger.error('Admin SMS error:', err));
     }
   }
 }

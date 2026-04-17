@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '@/hooks/useCart';
-import { useCreateGuestOrder, useInitiatePayment } from '@/hooks/useOrders';
+import { useCreateGuestOrder, useStartMoolreCheckout, useSubmitMoolreCheckoutOtp } from '@/hooks/useOrders';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import CartDrawer from '@/components/ui/CartDrawer';
@@ -14,9 +14,10 @@ export default function CheckoutPage() {
   const { items, subtotal, clearCart, openCart } = useCart();
   const navigate = useNavigate();
   const createOrder = useCreateGuestOrder();
-  const initiatePayment = useInitiatePayment();
+  const startMoolreCheckout = useStartMoolreCheckout();
+  const submitMoolreOtp = useSubmitMoolreCheckoutOtp();
 
-  const [step, setStep] = useState<'details' | 'payment' | 'processing'>('details');
+  const [step, setStep] = useState<'details' | 'payment' | 'otp'>('details');
   const [error, setError] = useState('');
 
   // Form state
@@ -31,8 +32,11 @@ export default function CheckoutPage() {
   // Payment state
   const [paymentPhone, setPaymentPhone] = useState('');
   const [network, setNetwork] = useState<Network>('mtn');
+  /** Cash order id; MoMo does not create an order until payment clears */
   const [orderId, setOrderId] = useState<string | null>(null);
   const [orderNumber, setOrderNumber] = useState<string>('');
+  const [moolrePaymentRef, setMoolrePaymentRef] = useState('');
+  const [otpCode, setOtpCode] = useState('');
 
   if (items.length === 0 && step === 'details') {
     return (
@@ -59,34 +63,33 @@ export default function CheckoutPage() {
     if (orderType === 'room_delivery' && !deliveryRoom.trim()) { setError('Please enter your room number'); return; }
 
     try {
+      if (paymentMethod === 'moolre') {
+        setPaymentPhone(guestPhone.trim());
+        setStep('payment');
+        return;
+      }
+
       const order = await createOrder.mutateAsync({
         guestName: guestName.trim(),
         guestPhone: guestPhone.trim(),
         guestEmail: guestEmail.trim(),
-        items: items.map(i => ({ 
-          menuItemId: i.menuItemId, // Use the actual menu item ID
-          quantity: i.quantity, 
+        items: items.map(i => ({
+          menuItemId: i.menuItemId,
+          quantity: i.quantity,
           notes: i.notes,
           selectedVariant: i.selectedVariant,
-          selectedAddons: i.selectedAddons
+          selectedAddons: i.selectedAddons,
         })),
         orderType,
         deliveryRoom: deliveryRoom.trim(),
         notes: notes.trim(),
-        paymentMethod,
+        paymentMethod: 'cash',
       });
 
       setOrderId(order.id);
       setOrderNumber(order.orderNumber);
-
-      if (paymentMethod === 'moolre') {
-        setPaymentPhone(guestPhone);
-        setStep('payment');
-      } else {
-        // Cash payment — go straight to confirmation
-        clearCart();
-        navigate(`/order/${order.id}?number=${order.orderNumber}`);
-      }
+      clearCart();
+      navigate(`/order/${order.id}?number=${order.orderNumber}`);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to place order. Please try again.');
     }
@@ -100,24 +103,68 @@ export default function CheckoutPage() {
       return;
     }
 
-    setStep('processing');
+    try {
+      const result = await startMoolreCheckout.mutateAsync({
+        guestName: guestName.trim(),
+        guestPhone: guestPhone.trim(),
+        guestEmail: guestEmail.trim(),
+        items: items.map(i => ({
+          menuItemId: i.menuItemId,
+          quantity: i.quantity,
+          notes: i.notes,
+          selectedVariant: i.selectedVariant,
+          selectedAddons: i.selectedAddons,
+        })),
+        orderType,
+        deliveryRoom: deliveryRoom.trim(),
+        notes: notes.trim(),
+        paymentMethod: 'moolre',
+        phoneNumber: paymentPhone.trim(),
+        network,
+      });
+
+      if (result.payment.success) {
+        setMoolrePaymentRef(result.payment.reference);
+        if (result.payment.requiresOtp) {
+          setOtpCode('');
+          setStep('otp');
+          return;
+        }
+        clearCart();
+        const q = result.order?.orderNumber
+          ? `payRef=${encodeURIComponent(result.payment.reference)}&number=${encodeURIComponent(result.order.orderNumber)}`
+          : `payRef=${encodeURIComponent(result.payment.reference)}`;
+        navigate(`/order/confirm?${q}`);
+      } else {
+        setError(result.payment.message || 'Payment failed. Please try again.');
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Payment failed. Please try again.');
+    }
+  };
+
+  const handleOtpSubmit = async () => {
+    setError('');
+    const code = otpCode.replace(/\s/g, '');
+    if (code.length < 4) {
+      setError('Enter the verification code sent to your phone.');
+      return;
+    }
 
     try {
-      const result = await initiatePayment.mutateAsync({
-        orderId: orderId!,
-        payment: { phoneNumber: paymentPhone.trim(), network },
+      const result = await submitMoolreOtp.mutateAsync({
+        paymentRef: moolrePaymentRef,
+        otp: code,
       });
 
       if (result.payment.success) {
         clearCart();
-        navigate(`/order/${orderId}?number=${orderNumber}&ref=${result.payment.reference}`);
+        navigate(`/order/confirm?payRef=${encodeURIComponent(moolrePaymentRef)}`);
       } else {
-        setError(result.payment.message || 'Payment failed. Please try again.');
-        setStep('payment');
+        setError(result.payment.message || 'Could not verify the code. Try again.');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Payment failed. Please try again.');
-      setStep('payment');
+      setError(err.response?.data?.message || 'Verification failed. Please try again.');
     }
   };
 
@@ -129,18 +176,29 @@ export default function CheckoutPage() {
       <main className="checkout-page">
         <div className="checkout-page__inner container-luxury">
           <div className="checkout-page__header">
-            <button className="checkout-page__back" onClick={() => step === 'payment' ? setStep('details') : navigate('/menu')}>
-              ← {step === 'payment' ? 'Back to details' : 'Back to menu'}
+            <button
+              className="checkout-page__back"
+              onClick={() => {
+                if (step === 'payment') setStep('details');
+                else if (step === 'otp') setStep('payment');
+                else navigate('/menu');
+              }}
+            >
+              ← {step === 'payment' ? 'Back to details' : step === 'otp' ? 'Back to payment' : 'Back to menu'}
             </button>
             <h1 className="checkout-page__title">
-              {step === 'details' ? 'Checkout' : step === 'payment' ? 'Payment' : 'Processing...'}
+              {step === 'details' ? 'Checkout' : step === 'otp' ? 'Verify code' : 'Payment'}
             </h1>
             <div className="checkout-page__steps">
               <span className={`checkout-step ${step === 'details' ? 'checkout-step--active' : 'checkout-step--done'}`}>1. Details</span>
               <span className="checkout-step__divider">→</span>
-              <span className={`checkout-step ${step === 'payment' ? 'checkout-step--active' : step === 'processing' ? 'checkout-step--done' : ''}`}>2. Payment</span>
-              <span className="checkout-step__divider">→</span>
-              <span className={`checkout-step ${step === 'processing' ? 'checkout-step--active' : ''}`}>3. Confirmation</span>
+              <span
+                className={`checkout-step ${
+                  step === 'payment' || step === 'otp' ? 'checkout-step--active' : ''
+                }`}
+              >
+                2. {step === 'otp' ? 'SMS code' : 'Payment'}
+              </span>
             </div>
           </div>
 
@@ -281,21 +339,47 @@ export default function CheckoutPage() {
                   <button
                     className="checkout-submit"
                     onClick={handlePayment}
-                    disabled={initiatePayment.isPending}
+                    disabled={startMoolreCheckout.isPending}
                   >
-                    {initiatePayment.isPending ? 'Processing...' : `Pay GHS ${subtotal.toFixed(2)}`}
+                    {startMoolreCheckout.isPending ? 'Processing...' : `Pay GHS ${subtotal.toFixed(2)}`}
                   </button>
                 </>
               )}
 
-              {step === 'processing' && (
-                <div className="checkout-processing">
-                  <div className="checkout-processing__spinner" />
-                  <h3>Processing Payment</h3>
-                  <p>A payment prompt has been sent to your phone. Please approve the transaction.</p>
-                  <p className="checkout-processing__note">Do not close this page.</p>
-                </div>
+              {step === 'otp' && (
+                <>
+                  <section className="checkout-section">
+                    <h3 className="checkout-section__title">Enter verification code</h3>
+                    <p className="checkout-section__desc">
+                      Moolre sent a one-time password (OTP) by SMS to <strong>{paymentPhone}</strong>. Enter it below to continue.
+                      You will then get the usual Mobile Money prompt to enter your PIN.
+                    </p>
+                    <div className="checkout-field">
+                      <label htmlFor="payment-otp">SMS code *</label>
+                      <input
+                        id="payment-otp"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/[^\d]/g, ''))}
+                        placeholder="e.g. 123456"
+                        className="checkout-otp-input"
+                        maxLength={12}
+                      />
+                    </div>
+                  </section>
+
+                  <button
+                    className="checkout-submit"
+                    onClick={handleOtpSubmit}
+                    disabled={submitMoolreOtp.isPending}
+                  >
+                    {submitMoolreOtp.isPending ? 'Verifying...' : 'Continue to MoMo approval'}
+                  </button>
+                </>
               )}
+
             </div>
 
             {/* Right: Order Summary */}

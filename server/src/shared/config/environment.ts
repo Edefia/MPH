@@ -31,6 +31,7 @@ const envSchema = z.object({
   MOOLRE_API_PUBKEY: z.string().default(''),
   MOOLRE_API_VASKEY: z.string().default(''),
   MOOLRE_WEBHOOK_SECRET: z.string().default(''),
+  MOOLRE_ACCOUNT_NUMBER: z.string().default(''),
   SMS_SENDER_ID: z.string().default('MetroPlus'),
 
   // Cloudinary
@@ -41,6 +42,8 @@ const envSchema = z.object({
   // Default notification phones (overridable via admin settings)
   KITCHEN_PHONE: z.string().default(''),
   ADMIN_PHONE: z.string().default(''),
+  /** Comma-separated emails for new restaurant order alerts (kitchen/admin) */
+  STAFF_ORDER_EMAILS: z.string().default(''),
 
   // Omada
   OMADA_CONTROLLER_URL: z.string().default('https://192.168.1.1'),

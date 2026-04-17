@@ -1,6 +1,18 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import type { GuestOrderRequest, PaymentRequest, OrderResponse, PaymentResponse, TrackOrderResponse } from '@/types/restaurant';
+import type {
+  GuestOrderRequest,
+  MoolreGuestCheckoutRequest,
+  PaymentRequest,
+  OrderResponse,
+  PaymentResponse,
+  TrackOrderResponse,
+} from '@/types/restaurant';
+
+export interface MoolreCheckoutStatusData {
+  payment: PaymentResponse;
+  order: OrderResponse | null;
+}
 
 export function useCreateGuestOrder() {
   return useMutation({
@@ -23,6 +35,63 @@ export function useInitiatePayment() {
   });
 }
 
+export function useSubmitPaymentOtp() {
+  return useMutation({
+    mutationFn: async ({ orderId, otp }: { orderId: string; otp: string }) => {
+      const res = await api.post<{ data: { order: OrderResponse; payment: PaymentResponse } }>(
+        `/orders/${orderId}/pay/otp`,
+        { otp }
+      );
+      return res.data.data;
+    },
+  });
+}
+
+/** MoMo: payment before order — kitchen notified only after funds clear */
+export function useStartMoolreCheckout() {
+  return useMutation({
+    mutationFn: async (data: MoolreGuestCheckoutRequest) => {
+      const res = await api.post<{ data: { order: OrderResponse | null; payment: PaymentResponse } }>(
+        '/checkout/momo',
+        data
+      );
+      return res.data.data;
+    },
+  });
+}
+
+export function useSubmitMoolreCheckoutOtp() {
+  return useMutation({
+    mutationFn: async ({ paymentRef, otp }: { paymentRef: string; otp: string }) => {
+      const res = await api.post<{ data: { order: null; payment: PaymentResponse } }>(
+        `/checkout/momo/${encodeURIComponent(paymentRef)}/otp`,
+        { otp }
+      );
+      return res.data.data;
+    },
+  });
+}
+
+export function useMoolreCheckoutStatus(paymentRef: string | null) {
+  return useQuery({
+    queryKey: ['moolre-checkout', paymentRef],
+    queryFn: async () => {
+      const res = await api.get<{ data: MoolreCheckoutStatusData }>(
+        `/checkout/momo/${encodeURIComponent(paymentRef!)}`
+      );
+      return res.data.data;
+    },
+    enabled: !!paymentRef,
+    refetchInterval: (query) => {
+      const d = query.state.data;
+      if (!d) return 3000;
+      if (d.payment?.status === 'failed') return false;
+      if (d.order && d.payment?.status === 'completed') return false;
+      return 3000;
+    },
+  });
+}
+
 export function useVerifyPayment(orderId: string | null) {
   return useQuery({
     queryKey: ['payment-status', orderId],
@@ -33,7 +102,11 @@ export function useVerifyPayment(orderId: string | null) {
       return res.data.data;
     },
     enabled: !!orderId,
-    refetchInterval: 5000,
+    refetchInterval: (query) => {
+      const status = query.state.data?.order?.paymentStatus;
+      if (status === 'paid' || status === 'awaiting_otp' || status === 'unpaid') return false;
+      return 5000;
+    },
   });
 }
 

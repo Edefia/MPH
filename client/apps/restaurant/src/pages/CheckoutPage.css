@@ -20,7 +20,7 @@
   padding: 12px 32px;
   background: var(--color-navy);
   color: var(--color-gold);
-  border-radius: 100px;
+  border-radius: 0;
   font-size: 13px; font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -73,7 +73,7 @@
   padding: 14px 20px;
   background: #fef2f2;
   border: 1px solid #fee2e2;
-  border-radius: 12px;
+  border-radius: 0;
   margin-bottom: 24px;
   color: #dc2626;
   font-size: 14px;
@@ -118,7 +118,7 @@
 .checkout-field input {
   width: 100%; padding: 12px 16px;
   border: 1px solid var(--color-cream-dark);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--color-white);
   font-size: 15px; color: var(--color-charcoal);
   font-family: var(--font-sans);
@@ -133,7 +133,7 @@
 .checkout-textarea {
   width: 100%; padding: 12px 16px;
   border: 1px solid var(--color-cream-dark);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--color-white);
   font-size: 14px; color: var(--color-charcoal);
   font-family: var(--font-sans);
@@ -153,7 +153,7 @@
   align-items: center; gap: 6px;
   padding: 16px 12px;
   border: 2px solid var(--color-cream-dark);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--color-white);
   transition: all 0.3s;
   text-align: center;
@@ -184,7 +184,7 @@
   align-items: center; gap: 6px;
   padding: 20px 12px;
   border: 2px solid var(--color-cream-dark);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--color-white);
   transition: all 0.3s;
 }
@@ -209,7 +209,7 @@
 .checkout-network {
   padding: 12px;
   border: 2px solid var(--color-cream-dark);
-  border-radius: 10px;
+  border-radius: 0;
   font-size: 13px; font-weight: 600;
   color: var(--color-charcoal);
   background: var(--color-white);
@@ -227,7 +227,7 @@
   width: 100%; padding: 16px;
   background: var(--color-navy);
   color: var(--color-gold);
-  border: none; border-radius: 12px;
+  border: none; border-radius: 0;
   font-size: 15px; font-weight: 600;
   letter-spacing: 1px;
   cursor: pointer;
@@ -241,6 +241,14 @@
 }
 .checkout-submit:disabled {
   opacity: 0.6; cursor: not-allowed;
+}
+
+.checkout-otp-input {
+  font-size: 22px;
+  letter-spacing: 0.2em;
+  font-family: ui-monospace, monospace;
+  text-align: center;
+  padding: 14px 16px;
 }
 
 /* Processing */
@@ -272,7 +280,7 @@
 .checkout-summary {
   position: sticky; top: 100px;
   background: var(--color-white);
-  border-radius: 16px;
+  border-radius: 0;
   padding: 28px;
   border: 1px solid rgba(0,0,0,0.04);
 }
@@ -320,7 +328,7 @@
   color: var(--color-gold);
   background: var(--color-gold-muted);
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: 0;
   text-transform: uppercase;
 }
 .checkout-summary__divider {

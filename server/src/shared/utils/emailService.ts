@@ -147,4 +147,55 @@ export const emailTemplates = {
       </div>
     `,
   }),
+
+  /** Guest — order placed (restaurant) */
+  restaurantGuestOrder: (
+    name: string,
+    orderNumber: string,
+    itemsSummary: string,
+    total: string,
+    orderType: string,
+    paymentLine: string
+  ) => ({
+    subject: `Order ${orderNumber} received — Metro Kitchen`,
+    html: `
+      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
+        <h1 style="color: #818CF8; margin-bottom: 16px;">Thanks, ${name}! 🍽️</h1>
+        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">We received your order <strong style="color: #F8FAFC;">#${orderNumber}</strong>.</p>
+        <div style="background: #1E293B; padding: 20px; border-radius: 12px; margin: 24px 0;">
+          <p style="margin: 0 0 8px; color: #94A3B8;">Items: <span style="color: #E2E8F0;">${itemsSummary}</span></p>
+          <p style="margin: 0 0 8px; color: #94A3B8;">Total: <strong style="color: #F8FAFC;">GHS ${total}</strong></p>
+          <p style="margin: 0 0 8px; color: #94A3B8;">Type: <strong style="color: #F8FAFC;">${orderType}</strong></p>
+          <p style="margin: 0; color: #94A3B8;">${paymentLine}</p>
+        </div>
+        <p style="color: #475569; font-size: 14px;">Metro Kitchen — Metro Plus Hostel</p>
+      </div>
+    `,
+  }),
+
+  /** Staff — new restaurant order */
+  restaurantStaffNewOrder: (
+    orderNumber: string,
+    customerName: string,
+    itemsSummary: string,
+    total: string,
+    orderType: string,
+    paymentMethod: string,
+    paymentStatus: string,
+    contactLine: string
+  ) => ({
+    subject: `New order #${orderNumber} — Metro Kitchen`,
+    html: `
+      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
+        <h1 style="color: #FBBF24; margin-bottom: 16px;">New order #${orderNumber}</h1>
+        <p style="color: #94A3B8; font-size: 16px;">Customer: <strong style="color: #F8FAFC;">${customerName}</strong></p>
+        <p style="color: #94A3B8; font-size: 14px;">${contactLine}</p>
+        <div style="background: #1E293B; padding: 20px; border-radius: 12px; margin: 24px 0;">
+          <p style="margin: 0 0 8px; color: #94A3B8;">Items: <span style="color: #E2E8F0;">${itemsSummary}</span></p>
+          <p style="margin: 0 0 8px; color: #94A3B8;">Total: <strong style="color: #F8FAFC;">GHS ${total}</strong> · ${orderType}</p>
+          <p style="margin: 0; color: #94A3B8;">Payment: <strong>${paymentMethod}</strong> (${paymentStatus})</p>
+        </div>
+      </div>
+    `,
+  }),
 };

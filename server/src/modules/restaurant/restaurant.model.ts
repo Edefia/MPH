@@ -95,7 +95,7 @@ export interface IOrder extends Document {
   tax: number;
   total: number;
   status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
-  paymentStatus: 'unpaid' | 'pending' | 'paid' | 'refunded';
+  paymentStatus: 'unpaid' | 'pending' | 'awaiting_otp' | 'paid' | 'refunded';
   paymentMethod: 'cash' | 'mobile_money' | 'moolre';
   paymentReference: string;
   orderType: 'dine_in' | 'takeaway' | 'room_delivery';
@@ -132,7 +132,7 @@ const orderSchema = new Schema<IOrder>({
   tax: { type: Number, default: 0 },
   total: { type: Number, required: true },
   status: { type: String, enum: ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled'], default: 'pending' },
-  paymentStatus: { type: String, enum: ['unpaid', 'pending', 'paid', 'refunded'], default: 'unpaid' },
+  paymentStatus: { type: String, enum: ['unpaid', 'pending', 'awaiting_otp', 'paid', 'refunded'], default: 'unpaid' },
   paymentMethod: { type: String, enum: ['cash', 'mobile_money', 'moolre'], default: 'moolre' },
   paymentReference: { type: String, default: '' },
   orderType: { type: String, enum: ['dine_in', 'takeaway', 'room_delivery'], default: 'dine_in' },
@@ -147,5 +147,12 @@ const orderSchema = new Schema<IOrder>({
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ customer: 1, createdAt: -1 });
 orderSchema.index({ guestPhone: 1, createdAt: -1 });
+orderSchema.index(
+  { paymentReference: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { paymentReference: { $type: 'string', $gt: '' } },
+  }
+);
 
 export const Order = mongoose.model<IOrder>('Order', orderSchema);

@@ -69,6 +69,13 @@ export interface PaymentRequest {
   network: 'mtn' | 'telecel' | 'at';
 }
 
+/** POST /checkout/momo — guest cart + MoMo payer (order row created only after money clears). */
+export type MoolreGuestCheckoutRequest = Omit<GuestOrderRequest, 'paymentMethod'> & {
+  paymentMethod: 'moolre';
+  phoneNumber: string;
+  network: 'mtn' | 'telecel' | 'at';
+};
+
 export interface OrderResponse {
   id: string;
   orderNumber: string;
@@ -85,7 +92,7 @@ export interface OrderResponse {
   tax: number;
   total: number;
   status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
-  paymentStatus: 'unpaid' | 'pending' | 'paid' | 'refunded';
+  paymentStatus: 'unpaid' | 'pending' | 'awaiting_otp' | 'paid' | 'refunded';
   paymentMethod: string;
   paymentReference: string;
   orderType: string;
@@ -101,6 +108,7 @@ export interface PaymentResponse {
   providerRef?: string;
   status: string;
   message: string;
+  requiresOtp?: boolean;
 }
 
 export interface TrackOrderResponse {

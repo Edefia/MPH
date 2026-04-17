@@ -115,12 +115,51 @@ class RestaurantController {
       apiResponse({ res, message: result.payment.message, data: { order: result.order, payment: result.payment } });
     } catch (e) { next(e); }
   }
+  async submitPaymentOtp(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await restaurantService.submitOrderPaymentOtp(req.params.id as string, req.body.otp);
+      apiResponse({ res, message: result.payment.message, data: { order: result.order, payment: result.payment } });
+    } catch (e) { next(e); }
+  }
   async verifyPayment(req: Request, res: Response, next: NextFunction) {
     try {
       const result = await restaurantService.verifyOrderPayment(req.params.id as string);
       apiResponse({ res, message: 'Payment status', data: { order: result.order, payment: result.payment } });
     } catch (e) { next(e); }
   }
+
+  async startMoolreCheckout(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await restaurantService.startMoolreGuestCheckout(req.body);
+      apiResponse({
+        res,
+        message: result.payment.message,
+        data: { order: result.order ?? null, payment: result.payment },
+      });
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  async submitMoolreCheckoutOtp(req: Request, res: Response, next: NextFunction) {
+    try {
+      const paymentRef = req.params.paymentRef as string;
+      const payment = await restaurantService.submitMoolreGuestCheckoutOtp(paymentRef, req.body.otp);
+      apiResponse({ res, message: payment.message, data: { order: null, payment } });
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  async getMoolreCheckoutStatus(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await restaurantService.getMoolreGuestCheckoutStatus(req.params.paymentRef as string);
+      apiResponse({ res, message: 'Checkout status', data });
+    } catch (e) {
+      next(e);
+    }
+  }
+
   async handlePaymentWebhook(req: Request, res: Response, next: NextFunction) {
     try {
       const signature = (req.headers['x-moolre-signature'] as string) || '';

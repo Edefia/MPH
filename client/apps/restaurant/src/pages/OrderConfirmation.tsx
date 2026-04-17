@@ -1,5 +1,12 @@
+import { useState } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { useVerifyPayment } from '@/hooks/useOrders';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useVerifyPayment,
+  useSubmitPaymentOtp,
+  useMoolreCheckoutStatus,
+  useSubmitMoolreCheckoutOtp,
+} from '@/hooks/useOrders';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import './OrderConfirmation.css';
@@ -21,13 +28,77 @@ export default function OrderConfirmation() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const orderNumber = searchParams.get('number') || '';
-  const paymentRef = searchParams.get('ref') || '';
+  const legacyPaymentRef = searchParams.get('ref') || '';
+  const payRef = searchParams.get('payRef') || '';
+  const [otpCode, setOtpCode] = useState('');
+  const [otpError, setOtpError] = useState('');
 
-  const { data, isLoading } = useVerifyPayment(id || null);
+  const moolreMode = !!payRef;
 
-  const order = data?.order;
+  const cashData = useVerifyPayment(!moolreMode && id ? id : null);
+  const moolreData = useMoolreCheckoutStatus(moolreMode ? payRef : null);
+
+  const submitLegacyOtp = useSubmitPaymentOtp();
+  const submitMoolreOtp = useSubmitMoolreCheckoutOtp();
+
+  const isLoading = moolreMode ? moolreData.isLoading : cashData.isLoading;
+  const order = moolreMode ? moolreData.data?.order ?? undefined : cashData.data?.order;
+
+  const handleLegacyOtpSubmit = async () => {
+    if (!id) return;
+    setOtpError('');
+    const code = otpCode.replace(/\s/g, '');
+    if (code.length < 4) {
+      setOtpError('Enter the code from your SMS.');
+      return;
+    }
+    try {
+      const result = await submitLegacyOtp.mutateAsync({ orderId: id, otp: code });
+      if (result.payment.success) {
+        await queryClient.invalidateQueries({ queryKey: ['payment-status', id] });
+        setOtpCode('');
+      } else {
+        setOtpError(result.payment.message || 'Could not verify the code.');
+      }
+    } catch (e: any) {
+      setOtpError(e.response?.data?.message || 'Verification failed.');
+    }
+  };
+
+  const handleMoolreOtpSubmit = async () => {
+    if (!payRef) return;
+    setOtpError('');
+    const code = otpCode.replace(/\s/g, '');
+    if (code.length < 4) {
+      setOtpError('Enter the code from your SMS.');
+      return;
+    }
+    try {
+      const result = await submitMoolreOtp.mutateAsync({ paymentRef: payRef, otp: code });
+      if (result.payment.success) {
+        await queryClient.invalidateQueries({ queryKey: ['moolre-checkout', payRef] });
+        setOtpCode('');
+      } else {
+        setOtpError(result.payment.message || 'Could not verify the code.');
+      }
+    } catch (e: any) {
+      setOtpError(e.response?.data?.message || 'Verification failed.');
+    }
+  };
+
+  const payment = moolreMode ? moolreData.data?.payment : cashData.data?.payment;
   const currentStep = order ? getStepIndex(order.status) : 0;
+
+  const moolreWaitingForFunds =
+    moolreMode &&
+    !order &&
+    payment &&
+    (['processing', 'awaiting_otp', 'pending'].includes(payment.status) ||
+      payment.status === 'completed');
+
+  const moolrePaymentFailed = moolreMode && payment?.status === 'failed';
 
   return (
     <>
@@ -38,30 +109,139 @@ export default function OrderConfirmation() {
           {isLoading && (
             <div className="confirmation-loading">
               <div className="confirmation-loading__spinner" />
-              <p>Loading order details...</p>
+              <p>Loading…</p>
             </div>
+          )}
+
+          {!isLoading && moolreMode && moolrePaymentFailed && (
+            <div className="confirmation-error">
+              <h2>Payment did not complete</h2>
+              <p>{payment?.message || 'The transaction was not successful. You have not been charged for an order.'}</p>
+              <button className="confirmation-actions__btn confirmation-actions__btn--primary" onClick={() => navigate('/checkout')}>
+                Try again
+              </button>
+            </div>
+          )}
+
+          {!isLoading && moolreMode && moolreWaitingForFunds && (
+            <>
+              <div className="confirmation-header">
+                <div className="confirmation-header__icon">⏳</div>
+                <h1 className="confirmation-header__title">
+                  {payment?.status === 'completed'
+                    ? 'Confirming your order…'
+                    : payment?.status === 'awaiting_otp'
+                      ? 'Enter SMS code'
+                      : 'Complete payment on your phone'}
+                </h1>
+                <p className="confirmation-header__subtitle">
+                  {payment?.status === 'completed'
+                    ? 'Payment received. Creating your order now — the kitchen will only see it after this step finishes.'
+                    : payment?.status === 'awaiting_otp'
+                      ? 'Enter the code Moolre sent by SMS. After that, approve with your MoMo PIN. Your order is only sent to the kitchen after the payment clears.'
+                      : 'Your order is not placed until Mobile Money confirms. Approve the prompt and enter your PIN. This page will update when your order is created.'}
+                </p>
+              </div>
+
+              {payment?.status === 'awaiting_otp' && (
+                <div className="confirmation-otp">
+                  <label className="confirmation-otp__label" htmlFor="moolre-otp">
+                    SMS verification code
+                  </label>
+                  <div className="confirmation-otp__row">
+                    <input
+                      id="moolre-otp"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      className="confirmation-otp__input"
+                      placeholder="Enter code"
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/[^\d]/g, ''))}
+                      maxLength={12}
+                    />
+                    <button
+                      type="button"
+                      className="confirmation-otp__btn"
+                      onClick={handleMoolreOtpSubmit}
+                      disabled={submitMoolreOtp.isPending}
+                    >
+                      {submitMoolreOtp.isPending ? 'Verifying...' : 'Continue'}
+                    </button>
+                  </div>
+                  {otpError && <p className="confirmation-otp__err">{otpError}</p>}
+                </div>
+              )}
+
+              <div className="confirmation-card" style={{ marginTop: 24 }}>
+                <div className="confirmation-card__row">
+                  <span className="confirmation-card__label">Payment ref</span>
+                  <span className="confirmation-card__value confirmation-card__value--highlight">{payRef}</span>
+                </div>
+              </div>
+            </>
           )}
 
           {!isLoading && order && (
             <>
-              {/* Success Header */}
               <div className="confirmation-header">
                 <div className="confirmation-header__icon">
-                  {order.paymentStatus === 'paid' ? '✅' : order.paymentStatus === 'pending' ? '⏳' : '📋'}
+                  {order.paymentStatus === 'paid'
+                    ? '✅'
+                    : order.paymentStatus === 'awaiting_otp'
+                      ? '🔐'
+                      : order.paymentStatus === 'pending'
+                        ? '⏳'
+                        : '📋'}
                 </div>
                 <h1 className="confirmation-header__title">
-                  {order.paymentStatus === 'paid' ? 'Order Confirmed!' : 'Order Placed!'}
+                  {order.paymentStatus === 'paid'
+                    ? 'Order Confirmed!'
+                    : order.paymentStatus === 'awaiting_otp'
+                      ? 'Verify your payment'
+                      : 'Order Placed!'}
                 </h1>
                 <p className="confirmation-header__subtitle">
                   {order.paymentStatus === 'paid'
-                    ? 'Your payment was successful. Your order is being processed.'
-                    : order.paymentStatus === 'pending'
-                    ? 'Please approve the payment on your phone.'
-                    : 'Your order has been placed. Pay on arrival.'}
+                    ? 'Your payment was successful. The kitchen has your order.'
+                    : order.paymentStatus === 'awaiting_otp'
+                      ? 'Enter the one-time password Moolre sent by SMS to your phone, then approve with your MoMo PIN when prompted.'
+                      : order.paymentStatus === 'pending'
+                        ? 'Please approve the payment on your phone (enter your Mobile Money PIN when prompted).'
+                        : 'Your order has been placed. Pay on arrival.'}
                 </p>
               </div>
 
-              {/* Order Number Card */}
+              {!moolreMode && order.paymentStatus === 'awaiting_otp' && (
+                <div className="confirmation-otp">
+                  <label className="confirmation-otp__label" htmlFor="order-otp">
+                    SMS verification code
+                  </label>
+                  <div className="confirmation-otp__row">
+                    <input
+                      id="order-otp"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      className="confirmation-otp__input"
+                      placeholder="Enter code"
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/[^\d]/g, ''))}
+                      maxLength={12}
+                    />
+                    <button
+                      type="button"
+                      className="confirmation-otp__btn"
+                      onClick={handleLegacyOtpSubmit}
+                      disabled={submitLegacyOtp.isPending}
+                    >
+                      {submitLegacyOtp.isPending ? 'Verifying...' : 'Continue'}
+                    </button>
+                  </div>
+                  {otpError && <p className="confirmation-otp__err">{otpError}</p>}
+                </div>
+              )}
+
               <div className="confirmation-card">
                 <div className="confirmation-card__row">
                   <span className="confirmation-card__label">Order Number</span>
@@ -69,10 +249,12 @@ export default function OrderConfirmation() {
                     {order.orderNumber || orderNumber}
                   </span>
                 </div>
-                {paymentRef && (
+                {(legacyPaymentRef || payRef || order.paymentReference) && (
                   <div className="confirmation-card__row">
                     <span className="confirmation-card__label">Payment Ref</span>
-                    <span className="confirmation-card__value">{paymentRef}</span>
+                    <span className="confirmation-card__value">
+                      {legacyPaymentRef || payRef || order.paymentReference}
+                    </span>
                   </div>
                 )}
                 <div className="confirmation-card__row">
@@ -81,28 +263,36 @@ export default function OrderConfirmation() {
                 </div>
                 <div className="confirmation-card__row">
                   <span className="confirmation-card__label">Payment</span>
-                  <span className={`confirmation-badge confirmation-badge--${order.paymentStatus}`}>
-                    {order.paymentStatus.toUpperCase()}
+                  <span
+                    className={`confirmation-badge confirmation-badge--${
+                      order.paymentStatus === 'awaiting_otp' ? 'awaiting_otp' : order.paymentStatus
+                    }`}
+                  >
+                    {order.paymentStatus === 'awaiting_otp' ? 'VERIFY SMS' : order.paymentStatus.toUpperCase()}
                   </span>
                 </div>
                 {order.estimatedReadyTime && (
                   <div className="confirmation-card__row">
                     <span className="confirmation-card__label">Estimated Ready</span>
                     <span className="confirmation-card__value">
-                      {new Date(order.estimatedReadyTime).toLocaleTimeString('en-GH', { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(order.estimatedReadyTime).toLocaleTimeString('en-GH', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </span>
                   </div>
                 )}
               </div>
 
-              {/* Status Timeline */}
               <div className="confirmation-timeline">
                 <h3 className="confirmation-timeline__title">Order Status</h3>
                 <div className="confirmation-timeline__steps">
                   {STATUS_STEPS.map((step, i) => (
                     <div
                       key={step.key}
-                      className={`confirmation-step ${i <= currentStep ? 'confirmation-step--done' : ''} ${i === currentStep ? 'confirmation-step--current' : ''}`}
+                      className={`confirmation-step ${i <= currentStep ? 'confirmation-step--done' : ''} ${
+                        i === currentStep ? 'confirmation-step--current' : ''
+                      }`}
                     >
                       <div className="confirmation-step__dot">
                         {i <= currentStep ? step.icon : <span className="confirmation-step__number">{i + 1}</span>}
@@ -118,7 +308,6 @@ export default function OrderConfirmation() {
                 </div>
               </div>
 
-              {/* Items */}
               <div className="confirmation-items">
                 <h3 className="confirmation-items__title">Order Items</h3>
                 {order.items.map((item, i) => (
@@ -130,24 +319,44 @@ export default function OrderConfirmation() {
                 ))}
               </div>
 
-              {/* Actions */}
               <div className="confirmation-actions">
-                <button className="confirmation-actions__btn confirmation-actions__btn--primary" onClick={() => navigate('/menu')}>
+                <button
+                  className="confirmation-actions__btn confirmation-actions__btn--primary"
+                  onClick={() => navigate('/menu')}
+                >
                   Order More
                 </button>
-                <button className="confirmation-actions__btn confirmation-actions__btn--secondary" onClick={() => navigate('/track')}>
+                <button
+                  className="confirmation-actions__btn confirmation-actions__btn--secondary"
+                  onClick={() => navigate('/track')}
+                >
                   Track Another Order
                 </button>
               </div>
             </>
           )}
 
-          {!isLoading && !order && (
+          {!isLoading && !moolreMode && !order && id && (
             <div className="confirmation-error">
               <h2>Order not found</h2>
-              <p>We couldn't find this order. Please try tracking it with your order number.</p>
+              <p>We couldn&apos;t find this order. Please try tracking it with your order number.</p>
               <button className="confirmation-actions__btn confirmation-actions__btn--primary" onClick={() => navigate('/track')}>
                 Track Order
+              </button>
+            </div>
+          )}
+
+          {!isLoading &&
+            moolreMode &&
+            !moolrePaymentFailed &&
+            !moolreWaitingForFunds &&
+            !order &&
+            payRef && (
+            <div className="confirmation-error">
+              <h2>Something went wrong</h2>
+              <p>We couldn&apos;t load this checkout session.</p>
+              <button className="confirmation-actions__btn confirmation-actions__btn--primary" onClick={() => navigate('/checkout')}>
+                Back to checkout
               </button>
             </div>
           )}

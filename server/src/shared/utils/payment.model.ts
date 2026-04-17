@@ -7,7 +7,7 @@ export interface IPayment extends Document {
   currency: string;
   provider: 'moolre';
   providerRef: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed' | 'refunded';
+  status: 'pending' | 'awaiting_otp' | 'processing' | 'completed' | 'failed' | 'refunded';
   module: 'restaurant' | 'hostel' | 'wifi' | 'other';
   moduleRef: string; // ObjectId of source (orderId, invoiceId, etc.)
   phoneNumber: string;
@@ -31,7 +31,7 @@ const paymentSchema = new Schema<IPayment>({
   providerRef: { type: String, default: '' },
   status: {
     type: String,
-    enum: ['pending', 'processing', 'completed', 'failed', 'refunded'],
+    enum: ['pending', 'awaiting_otp', 'processing', 'completed', 'failed', 'refunded'],
     default: 'pending',
     index: true,
   },

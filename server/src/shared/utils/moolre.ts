@@ -31,13 +31,26 @@ export const getMoolreSmsHeaders = (): Record<string, string> => {
 /** @deprecated Prefer getMoolrePaymentHeaders or getMoolreSmsHeaders */
 export const getMoolreHeaders = getMoolrePaymentHeaders;
 
-/** Ghana MoMo numbers for Moolre: international 233… without + */
+/** SMS / general: international 233… (digits only, no +) */
 export function normalizeGhanaMomoPhone(raw: string): string {
   let d = raw.replace(/\D/g, '');
   if (d.startsWith('233')) return d;
   if (d.startsWith('0') && d.length >= 10) return `233${d.slice(1)}`;
   if (d.length === 9) return `233${d}`;
   return d;
+}
+
+/**
+ * Moolre payment `payer` field: local format only — start with 0, no country code
+ * (API error: "Invalid Phone no., start phone no. with `0` and do not add country code")
+ */
+export function formatMoolrePayerPhone(raw: string): string {
+  const d = raw.replace(/\D/g, '');
+  if (d.startsWith('233') && d.length >= 12) return `0${d.slice(3, 12)}`;
+  if (d.startsWith('0') && d.length === 10) return d;
+  if (d.length === 9) return `0${d}`;
+  if (d.startsWith('0')) return d;
+  return d.length >= 10 ? d : `0${d}`;
 }
 
 /**

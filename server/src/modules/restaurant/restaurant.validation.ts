@@ -47,6 +47,17 @@ export const guestOrderSchema = z.object({
 
 export type GuestOrderInput = z.infer<typeof guestOrderSchema>;
 
+/** Mobile Money: payment is taken before the order document exists (kitchen notified only after money clears). */
+export const moolreGuestCheckoutSchema = guestOrderSchema
+  .omit({ paymentMethod: true })
+  .extend({
+    paymentMethod: z.literal('moolre'),
+    phoneNumber: z.string().min(10).max(15).trim(),
+    network: z.enum(['mtn', 'telecel', 'at']),
+  });
+
+export type MoolreGuestCheckoutInput = z.infer<typeof moolreGuestCheckoutSchema>;
+
 // ─── Authenticated Order ────────────────────────────────────
 
 export const createOrderSchema = z.object({
@@ -71,6 +82,12 @@ export const initiatePaymentSchema = z.object({
 });
 
 export type InitiatePaymentInput = z.infer<typeof initiatePaymentSchema>;
+
+export const submitPaymentOtpSchema = z.object({
+  otp: z.string().min(4).max(12).trim(),
+});
+
+export type SubmitPaymentOtpInput = z.infer<typeof submitPaymentOtpSchema>;
 
 // ─── Order Status Update ────────────────────────────────────
 

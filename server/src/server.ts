@@ -5,6 +5,7 @@ import { env } from './shared/config/environment.js';
 import { connectDatabase } from './shared/config/database.js';
 import { cache } from './shared/utils/smartCache.js';
 import { logger } from './shared/utils/logger.js';
+import { restaurantService } from './modules/restaurant/restaurant.service.js';
 
 const startServer = async () => {
   try {
@@ -56,6 +57,12 @@ const startServer = async () => {
 
     // 4. Start listening
     httpServer.listen(env.PORT, () => {
+      setInterval(() => {
+        restaurantService.reconcilePendingMoolrePayments().catch(err => {
+          logger.error('MoMo payment reconciliation failed:', err);
+        });
+      }, 60_000);
+
       logger.info(`
 ╔══════════════════════════════════════════╗
 ║   🏠 Metro Plus Hostel API Server       ║
