@@ -297,11 +297,31 @@
   color: var(--color-gold-dark);
   font-weight: 600; min-width: 24px;
 }
+.checkout-summary__item-details {
+  display: flex;
+  flex-direction: column;
+}
+
 .checkout-summary__item-name {
+  font-weight: 500;
   color: var(--color-charcoal);
 }
-.checkout-summary__item-price {
-  font-weight: 500; color: var(--color-charcoal);
+
+.checkout-summary__item-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.checkout-summary__item-options .option {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-gold);
+  background: var(--color-gold-muted);
+  padding: 0 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
 }
 .checkout-summary__divider {
   height: 1px;

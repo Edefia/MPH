@@ -76,31 +76,44 @@ export async function initiatePayment(options: PaymentInitOptions): Promise<Paym
         message: 'Payment already completed',
       };
     }
-    return {
-      success: true,
-      reference: existing.reference,
-      status: existing.status,
-      message: 'Payment already initiated — awaiting confirmation',
-    };
+    if (['pending', 'processing'].includes(existing.status)) {
+      return {
+        success: true,
+        reference: existing.reference,
+        status: existing.status,
+        message: 'Payment already initiated — awaiting confirmation',
+      };
+    }
+    // If failed, we fall through to update/reuse or create a new reference if needed
+    // In this case, we'll keep the record and just retry the API call.
   }
 
-  // Create payment record
-  const payment = await Payment.create({
-    reference,
-    amount: options.amount,
-    currency: 'GHS',
-    provider: 'moolre',
-    status: 'pending',
-    module: options.module,
-    moduleRef: options.moduleRef,
-    phoneNumber: options.phoneNumber,
-    network: options.network,
-    paidBy: options.paidBy || null,
-    guestName: options.guestName || '',
-    guestEmail: options.guestEmail || '',
-    metadata: options.metadata || {},
-    idempotencyKey,
-  });
+  // Create or update payment record
+  let payment;
+  if (existing) {
+    payment = existing;
+    payment.status = 'pending';
+    payment.reference = reference; // New reference for new attempt
+    payment.failReason = '';
+    await payment.save();
+  } else {
+    payment = await Payment.create({
+      reference,
+      amount: options.amount,
+      currency: 'GHS',
+      provider: 'moolre',
+      status: 'pending',
+      module: options.module,
+      moduleRef: options.moduleRef,
+      phoneNumber: options.phoneNumber,
+      network: options.network,
+      paidBy: options.paidBy || null,
+      guestName: options.guestName || '',
+      guestEmail: options.guestEmail || '',
+      metadata: options.metadata || {},
+      idempotencyKey,
+    });
+  }
 
   // If no real API keys, simulate success for development
   if (!env.MOOLRE_API_KEY || env.MOOLRE_API_KEY === 'your-moolre-api-key') {
@@ -127,24 +140,32 @@ export async function initiatePayment(options: PaymentInitOptions): Promise<Paym
   // Production: Call Moolre API
   try {
     const response = await axios.post(
-      `${env.MOOLRE_API_URL}/payment/collect`,
+      `${env.MOOLRE_API_URL}/open/transact/payment`,
       {
-        amount: options.amount,
-        phone_number: options.phoneNumber,
-        network: options.network,
-        reference,
-        description: options.description,
-        callback_url: `${env.CLIENT_URL}/api/v1/restaurant/public/payments/webhook`,
+        type: 1,
+        channel: options.network === 'mtn' ? 13 : options.network === 'telecel' ? 6 : 7,
+        currency: 'GHS',
+        payer: options.phoneNumber,
+        amount: options.amount.toString(),
+        externalref: reference,
+        reference: options.description,
+        accountnumber: '420500413146',
       },
       {
-        headers: getMoolreHeaders(),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-USER': env.MOOLRE_API_USER,
+          'X-API-KEY': env.MOOLRE_API_KEY,      // Added Primary Key
+          'X-API-PUBKEY': env.MOOLRE_API_PUBKEY,
+        },
         timeout: 30000,
       }
     );
 
-    if (response.data?.success) {
+    // Moolre success response is HTTP 200 with code / txstatus
+    if (response.data?.status === 1 || response.data?.code === 'P01') {
       payment.status = 'processing';
-      payment.providerRef = response.data?.data?.transaction_id || '';
+      payment.providerRef = response.data?.data?.transactionid?.toString() || '';
       await payment.save();
 
       logger.info(`💳 Payment initiated: ${reference}`, {
@@ -177,11 +198,11 @@ export async function initiatePayment(options: PaymentInitOptions): Promise<Paym
     };
   } catch (error: any) {
     payment.status = 'failed';
-    payment.failReason = error.message || 'Network error during payment';
+    payment.failReason = error.response?.data?.message || error.message || 'Network error during payment';
     payment.failedAt = new Date();
     await payment.save();
 
-    logger.error('Payment service error:', error);
+    logger.error('Payment service error:', error.response?.data || error.message);
 
     return {
       success: false,
@@ -223,21 +244,37 @@ export async function verifyPaymentStatus(reference: string): Promise<PaymentRes
 
   // Check with Moolre API
   try {
-    const response = await axios.get(
-      `${env.MOOLRE_API_URL}/payment/status/${reference}`,
-      { headers: getMoolreHeaders(), timeout: 15000 }
+    const response = await axios.post(
+      `${env.MOOLRE_API_URL}/open/transact/status`,
+      {
+        type: 1,
+        idtype: 1,
+        id: reference,
+        accountnumber: '420500413146',
+      },
+      { 
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-USER': env.MOOLRE_API_USER,
+          'X-API-KEY': env.MOOLRE_API_KEY,      // Added Primary Key
+          'X-API-PUBKEY': env.MOOLRE_API_PUBKEY,
+        },
+        timeout: 15000 
+      }
     );
 
-    if (response.data?.data?.status === 'success') {
+    const txStatus = response.data?.data?.txstatus;
+
+    if (txStatus === 1) {
       payment.status = 'completed';
       payment.completedAt = new Date();
       await payment.save();
       return { success: true, reference, status: 'completed', message: 'Payment confirmed' };
     }
 
-    if (response.data?.data?.status === 'failed') {
+    if (txStatus === 2) {
       payment.status = 'failed';
-      payment.failReason = response.data?.data?.reason || 'Payment failed';
+      payment.failReason = response.data?.message || 'Payment failed';
       payment.failedAt = new Date();
       await payment.save();
       return { success: false, reference, status: 'failed', message: payment.failReason };
@@ -249,8 +286,8 @@ export async function verifyPaymentStatus(reference: string): Promise<PaymentRes
       status: 'processing',
       message: 'Payment is still being processed',
     };
-  } catch (error) {
-    logger.error('Payment status check error:', error);
+  } catch (error: any) {
+    logger.error('Payment status check error:', error.response?.data || error.message);
     return {
       success: false,
       reference,
@@ -279,7 +316,12 @@ export function validateWebhookSignature(payload: string, signature: string): bo
 // ─── Process Webhook ────────────────────────────────────────
 
 export async function processPaymentWebhook(data: any): Promise<boolean> {
-  const { reference, status, transaction_id } = data;
+  // Moolre payload structure
+  const txData = data.data || {};
+  const reference = txData.externalref;
+  const status = data.status; // 1=Success, 2=Failed
+  const txStatus = txData.txstatus;
+  const transaction_id = txData.transactionid;
 
   if (!reference) {
     logger.warn('Webhook received without reference');
@@ -300,9 +342,10 @@ export async function processPaymentWebhook(data: any): Promise<boolean> {
 
   payment.webhookData = data;
 
-  if (status === 'success' || status === 'completed') {
+  // 1 = Success
+  if (status === 1 || txStatus === 1) {
     payment.status = 'completed';
-    payment.providerRef = transaction_id || payment.providerRef;
+    payment.providerRef = transaction_id?.toString() || payment.providerRef;
     payment.completedAt = new Date();
     await payment.save();
 
@@ -310,9 +353,10 @@ export async function processPaymentWebhook(data: any): Promise<boolean> {
     return true;
   }
 
-  if (status === 'failed' || status === 'declined') {
+  // 2 = Failed
+  if (status === 2 || txStatus === 2) {
     payment.status = 'failed';
-    payment.failReason = data.reason || 'Payment declined';
+    payment.failReason = data.message || 'Payment declined';
     payment.failedAt = new Date();
     await payment.save();
 

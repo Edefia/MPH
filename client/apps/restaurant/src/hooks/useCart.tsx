@@ -1,5 +1,6 @@
 import { createContext, useContext, useReducer, useEffect, type ReactNode } from 'react';
 import type { CartItem, PublicMenuItem } from '@/types/restaurant';
+import { toast } from 'react-hot-toast';
 
 // ─── State ──────────────────────────────────────────────────
 
@@ -9,7 +10,15 @@ interface CartState {
 }
 
 type CartAction =
-  | { type: 'ADD_ITEM'; payload: PublicMenuItem }
+  | { 
+      type: 'ADD_ITEM'; 
+      payload: { 
+        product: PublicMenuItem; 
+        variant?: { name: string; price: number }; 
+        addons?: { name: string; price: number }[];
+        quantity?: number;
+      } 
+    }
   | { type: 'REMOVE_ITEM'; payload: string }
   | { type: 'UPDATE_QUANTITY'; payload: { id: string; quantity: number } }
   | { type: 'UPDATE_NOTES'; payload: { id: string; notes: string } }
@@ -19,34 +28,52 @@ type CartAction =
   | { type: 'TOGGLE_CART' }
   | { type: 'LOAD_CART'; payload: CartItem[] };
 
-const STORAGE_KEY = 'asana-cart';
+const STORAGE_KEY = 'metro-kitchen-cart';
 
 function cartReducer(state: CartState, action: CartAction): CartState {
   switch (action.type) {
     case 'ADD_ITEM': {
-      const existing = state.items.find(i => i.id === action.payload.id);
+      const { product, variant, addons = [], quantity = 1 } = action.payload;
+      
+      // Generate a unique ID for this specific combination of product + options
+      const optionsKey = [
+        variant?.name || '',
+        ...addons.map(a => a.name).sort()
+      ].join('|');
+      
+      const cartId = `${product.id}-${optionsKey}`;
+      const existing = state.items.find(i => i.id === cartId);
+      
       if (existing) {
         return {
           ...state,
           isOpen: true,
           items: state.items.map(i =>
-            i.id === action.payload.id
-              ? { ...i, quantity: i.quantity + 1 }
+            i.id === cartId
+              ? { ...i, quantity: i.quantity + quantity }
               : i
           ),
         };
       }
+      
+      const addonPrice = addons.reduce((sum, a) => sum + a.price, 0);
+      const basePrice = variant?.price ?? product.effectivePrice;
+      const finalPrice = basePrice + addonPrice;
+
       return {
         ...state,
         isOpen: true,
         items: [...state.items, {
-          id: action.payload.id,
-          name: action.payload.name,
-          price: action.payload.price,
-          effectivePrice: action.payload.effectivePrice,
-          image: action.payload.image,
-          quantity: 1,
+          id: cartId,
+          menuItemId: product.id,
+          name: product.name,
+          price: product.price,
+          effectivePrice: finalPrice,
+          image: product.image,
+          quantity,
           notes: '',
+          selectedVariant: variant,
+          selectedAddons: addons,
         }],
       };
     }
@@ -92,14 +119,15 @@ function cartReducer(state: CartState, action: CartAction): CartState {
 interface CartContextType {
   items: CartItem[];
   isOpen: boolean;
-  addItem: (item: PublicMenuItem) => void;
-  removeItem: (id: string) => void;
-  updateQuantity: (id: string, quantity: number) => void;
-  updateNotes: (id: string, notes: string) => void;
-  clearCart: () => void;
   openCart: () => void;
   closeCart: () => void;
   toggleCart: () => void;
+  addItem: (
+    product: PublicMenuItem, 
+    variant?: { name: string; price: number }, 
+    addons?: { name: string; price: number }[],
+    quantity?: number
+  ) => void;
   totalItems: number;
   subtotal: number;
 }
@@ -135,7 +163,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value: CartContextType = {
     items: state.items,
     isOpen: state.isOpen,
-    addItem: (item) => dispatch({ type: 'ADD_ITEM', payload: item }),
+    addItem: (product, variant, addons, quantity) => {
+      dispatch({ 
+        type: 'ADD_ITEM', 
+        payload: { product, variant, addons, quantity } 
+      });
+      toast.success(`${product.name} added to order`, {
+        icon: '🍳',
+        style: {
+          background: 'var(--navy)',
+          color: 'var(--cream)',
+          border: '1px solid var(--gold)',
+        },
+      });
+    },
     removeItem: (id) => dispatch({ type: 'REMOVE_ITEM', payload: id }),
     updateQuantity: (id, quantity) => dispatch({ type: 'UPDATE_QUANTITY', payload: { id, quantity } }),
     updateNotes: (id, notes) => dispatch({ type: 'UPDATE_NOTES', payload: { id, notes } }),

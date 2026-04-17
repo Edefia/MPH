@@ -54,17 +54,25 @@ export default function KitchenView() {
   });
 
   if (isLoading) {
-    return <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--rest-text-muted)' }}>Loading kitchen queue...</div>;
+    return (
+      <div className="rest-empty">
+        <div className="rest-empty__icon-wrap animate-pulse">
+          <ChefHat className="w-8 h-8" />
+        </div>
+        <h3 className="rest-empty__title">Loading Queue...</h3>
+        <p className="rest-empty__text">Fetching latest orders from the kitchen.</p>
+      </div>
+    );
   }
 
   if (!queue || queue.length === 0) {
     return (
-      <div className="rest-card" style={{ padding: '4rem 2rem', textAlign: 'center' }}>
-        <div style={{ margin: '0 auto', width: '4rem', height: '4rem', background: 'var(--rest-bg)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem' }}>
-          <ChefHat style={{ width: '2rem', height: '2rem', color: 'var(--rest-text-muted)' }} />
+      <div className="rest-empty">
+        <div className="rest-empty__icon-wrap">
+          <ChefHat className="w-8 h-8" />
         </div>
-        <h3 style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--rest-text)', marginBottom: '0.25rem' }}>Queue is empty</h3>
-        <p style={{ color: 'var(--rest-text-muted)' }}>No active orders need preparation right now.</p>
+        <h3 className="rest-empty__title">Queue is empty</h3>
+        <p className="rest-empty__text">No active orders need preparation right now.</p>
       </div>
     );
   }
@@ -77,8 +85,8 @@ export default function KitchenView() {
     <div className={`rest-ticket ${isPreparing ? 'rest-ticket--active' : ''}`}>
       <div className="rest-ticket__head">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.25rem' }}>
-            <span className="rest-ticket__number">{order.orderNumber}</span>
+          <div className="rest-ticket__header-top">
+            <span className="rest-ticket__number">#{order.orderNumber}</span>
             <OrderTimer createdAt={order.createdAt} />
           </div>
           <div className="rest-ticket__type">
@@ -90,7 +98,6 @@ export default function KitchenView() {
       <div className="rest-ticket__body">
         {order.notes && (
           <div className="rest-ticket__general-note">
-            <span style={{ fontWeight: 700, display: 'block', marginBottom: '0.25rem' }}>Order Notes:</span>
             {order.notes}
           </div>
         )}
@@ -145,8 +152,8 @@ export default function KitchenView() {
             <TicketCard key={order._id} order={order} isPreparing={false} />
           ))}
           {confirmed.length === 0 && (
-            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--rest-text-muted)', border: '1px dashed var(--rest-border)', borderRadius: '0.75rem' }}>
-              No new orders
+            <div className="rest-empty rest-empty--small">
+              <p className="rest-empty__text">No new orders</p>
             </div>
           )}
         </div>
@@ -165,8 +172,8 @@ export default function KitchenView() {
             <TicketCard key={order._id} order={order} isPreparing={true} />
           ))}
           {preparing.length === 0 && (
-            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--rest-text-muted)', border: '1px dashed var(--rest-border)', borderRadius: '0.75rem' }}>
-              Nothing currently preparing
+            <div className="rest-empty rest-empty--small">
+              <p className="rest-empty__text">Nothing currently preparing</p>
             </div>
           )}
         </div>

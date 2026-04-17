@@ -7,15 +7,17 @@ import {
   ChefHat,
   ClipboardList,
   Store,
+  Calendar,
 } from 'lucide-react';
 import RestaurantStats from './components/RestaurantStats';
 import MenuManager from './components/MenuManager';
 import OrderManager from './components/OrderManager';
 import KitchenView from './components/KitchenView';
+import ReservationManager from './components/ReservationManager';
 import './AdminRestaurant.css';
 
 export default function AdminRestaurant() {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'menu' | 'orders' | 'kitchen'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'menu' | 'orders' | 'kitchen' | 'reservations'>('dashboard');
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ['restaurant-stats'],
@@ -36,6 +38,8 @@ export default function AdminRestaurant() {
         return <OrderManager />;
       case 'kitchen':
         return <KitchenView />;
+      case 'reservations':
+        return <ReservationManager />;
       default:
         return null;
     }
@@ -80,6 +84,13 @@ export default function AdminRestaurant() {
           >
             <ChefHat className="h-4 w-4" />
             Kitchen Queue
+          </button>
+          <button
+            onClick={() => setActiveTab('reservations')}
+            className={`rest-tab ${activeTab === 'reservations' ? 'rest-tab--active' : ''}`}
+          >
+            <Calendar className="h-4 w-4" />
+            Reservations
           </button>
         </nav>
       </div>

@@ -45,7 +45,7 @@
   color: var(--color-white);
   min-width: 24px; height: 24px;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 100px;
+  border-radius: 0;
   font-size: 12px; font-weight: 700;
   font-family: var(--font-sans);
   padding: 0 6px;
@@ -53,7 +53,7 @@
 .cart-drawer__close {
   width: 36px; height: 36px;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 8px;
+  border-radius: 0;
   color: var(--color-gray-text);
   transition: all 0.2s;
 }
@@ -73,7 +73,7 @@
 .cart-drawer__browse-btn {
   padding: 10px 24px;
   border: 1px solid var(--color-gold);
-  border-radius: 100px;
+  border-radius: 0;
   color: var(--color-gold-dark);
   font-size: 13px; font-weight: 500;
   letter-spacing: 1px;
@@ -101,7 +101,7 @@
 
 .cart-item__image {
   width: 64px; height: 64px;
-  border-radius: 10px;
+  border-radius: 0;
   object-fit: cover; flex-shrink: 0;
 }
 .cart-item__info { flex: 1; min-width: 0; }
@@ -109,10 +109,29 @@
   font-family: var(--font-sans);
   font-size: 14px; font-weight: 500;
   color: var(--color-charcoal);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.cart-item__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.cart-item__option {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-gold-dark);
+  background: var(--color-cream);
+  padding: 1px 6px;
+  border-radius: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border: 1px solid var(--color-gold-muted);
 }
 .cart-item__price {
   font-size: 12px; color: var(--color-gray-text);
@@ -122,7 +141,7 @@
   display: flex; align-items: center;
   gap: 0;
   border: 1px solid var(--color-cream-dark);
-  border-radius: 8px;
+  border-radius: 0;
   width: fit-content;
 }
 .cart-item__qty-btn {
@@ -188,7 +207,7 @@
   width: 100%; padding: 14px;
   background: var(--color-navy);
   color: var(--color-gold);
-  border: none; border-radius: 12px;
+  border: none; border-radius: 0;
   font-size: 14px; font-weight: 600;
   letter-spacing: 1px;
   cursor: pointer;

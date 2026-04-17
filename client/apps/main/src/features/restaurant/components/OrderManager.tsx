@@ -43,23 +43,25 @@ export default function OrderManager() {
   return (
     <div className="rest-card">
       <div className="rest-table-toolbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <div className="rest-table-toolbar__title">
           <h2>Live Orders</h2>
-          {isFetching && <RefreshCcw className="w-4 h-4 animate-spin" style={{ color: 'var(--rest-gold)' }} />}
+          {isFetching && <RefreshCcw className="w-4 h-4 animate-spin text-gold" />}
         </div>
-        <div className="rest-filter-group">
-          <button
-            onClick={() => setFilter('all')}
-            className={`rest-filter-btn ${filter === 'all' ? 'rest-filter-btn--active' : ''}`}
-          >
-            Today's All
-          </button>
-          <button
-            onClick={() => setFilter('active')}
-            className={`rest-filter-btn ${filter === 'active' ? 'rest-filter-btn--active' : ''}`}
-          >
-            Active Only
-          </button>
+        <div className="rest-toolbar-actions">
+          <div className="rest-filter-group">
+            <button
+              onClick={() => setFilter('all')}
+              className={`rest-filter-btn ${filter === 'all' ? 'rest-filter-btn--active' : ''}`}
+            >
+              All
+            </button>
+            <button
+              onClick={() => setFilter('active')}
+              className={`rest-filter-btn ${filter === 'active' ? 'rest-filter-btn--active' : ''}`}
+            >
+              Active
+            </button>
+          </div>
         </div>
       </div>
 
@@ -72,24 +74,24 @@ export default function OrderManager() {
               <th>Items</th>
               <th>Total</th>
               <th>Status</th>
-              <th style={{ textAlign: 'right' }}>Actions</th>
+              <th className="text-right">Actions</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: 'var(--rest-text-muted)' }}>Loading orders...</td>
+                <td colSpan={6} className="text-center py-8">Loading orders...</td>
               </tr>
             ) : orderData?.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: 'var(--rest-text-muted)' }}>No orders found.</td>
+                <td colSpan={6} className="text-center py-8">No orders found.</td>
               </tr>
             ) : (
               orderData?.map((order: any) => (
                 <tr key={order._id}>
                   <td>
-                    <div style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: '0.95rem' }}>{order.orderNumber}</div>
-                    <div className="rest-item-sub" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <div className="font-mono font-bold text-sm">{order.orderNumber}</div>
+                    <div className="rest-item-sub flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </div>
@@ -99,20 +101,20 @@ export default function OrderManager() {
                     <div className="rest-item-sub">{order.orderType?.replace('_', ' ').toUpperCase()} {order.deliveryRoom ? `- Room ${order.deliveryRoom}` : ''}</div>
                   </td>
                   <td>
-                    <div style={{ maxWidth: '250px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ')}>
+                    <div className="max-w-[250px] truncate" title={order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ')}>
                       {order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ')}
                     </div>
                   </td>
                   <td className="rest-price">
                     GHS {order.total.toFixed(2)}
-                    {order.paymentStatus === 'paid' && <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: '#16a34a', marginLeft: '0.5rem' }} title="Paid" />}
+                    {order.paymentStatus === 'paid' && <span className="inline-block w-2 h-2 rounded-full bg-success ml-2" title="Paid" />}
                   </td>
                   <td>
                     <span className={`rest-tag ${STATUS_TAGS[order.status as keyof typeof STATUS_TAGS]}`}>
                       {order.status.toUpperCase()}
                     </span>
                   </td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td className="text-right">
                     <select
                       className="rest-btn-select"
                       value={order.status}

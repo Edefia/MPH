@@ -11,13 +11,13 @@ import type { Venue } from '@/types/venue';
  * This mirrors the CMS Venue model and will be replaced by API data in production.
  */
 export const defaultVenue: Venue = {
-  id: 'asana-bar-kitchen',
-  name: 'ASANA Bar & Kitchen',
-  slug: 'asana-bar-kitchen',
+  id: 'metro-plus-kitchen',
+  name: 'METRO Kitchen',
+  slug: 'metro-plus-kitchen',
   tagline: 'Crafted with the finest local ingredients, enjoy savoury flavours and signature cocktails from our authentic Ghanaian restaurant and bar.',
-  description: `Relish a taste of Ghanaian-inspired cuisine, crafted with the finest local ingredients for a truly indulgent dining experience at ASANA Bar & Kitchen.
+  description: `Relish a taste of Ghanaian-inspired cuisine, crafted with the finest local ingredients for a truly indulgent dining experience at METRO Kitchen.
 
-Whether you are looking to enjoy signature cocktails by our mixologists or savour bold flavours from our à la carte menu, the ASANA Bar & Kitchen sets the tone for an indulgent gourmet journey at Metro Plus Hotel.
+Whether you are looking to enjoy signature cocktails by our mixologists or savour bold flavours from our à la carte menu, the METRO Kitchen sets the tone for an indulgent gourmet journey at Metro Plus Hotel.
 
 Designed to elevate your dining experience, the elegant bar offers a 360-degree seating option around its pristine marble counter that will enable you enjoy it up close while the creativity and flair of our seasoned mixologists are at their best. With splendid views of the lush gardens and cascading water fountain, the outdoor restaurant offers a refined take on Ghanaian adventure at its finest.
 

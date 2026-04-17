@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { restaurantController } from './restaurant.controller.js';
+import { venueController } from './venue.controller.js';
 import { authenticate } from '../../shared/middleware/authenticate.js';
 import { authorize } from '../../shared/middleware/authorize.js';
 import { validate } from '../../shared/middleware/validate.js';
@@ -41,5 +42,9 @@ router.put('/orders/:id/status', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHE
 
 // ─── Kitchen ──────────────────────────────────────────────
 router.get('/kitchen/queue', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), (req, res, next) => restaurantController.getKitchenQueue(req, res, next));
+
+// ─── Reservations (Admin) ─────────────────────────────────
+router.get('/admin/reservations', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN, UserRole.STAFF_RECEPTION), (req, res, next) => venueController.getReservations(req, res, next));
+router.patch('/admin/reservations/:id/status', authorize(UserRole.ADMIN, UserRole.STAFF_RECEPTION), (req, res, next) => venueController.updateReservationStatus(req, res, next));
 
 export default router;

@@ -7,12 +7,22 @@ import MenuPage from '@/pages/MenuPage';
 import CheckoutPage from '@/pages/CheckoutPage';
 import OrderConfirmation from '@/pages/OrderConfirmation';
 import OrderTracker from '@/pages/OrderTracker';
+import CartDrawer from '@/components/ui/CartDrawer';
+import { Toaster } from 'react-hot-toast';
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <CartProvider>
         <BrowserRouter>
+          <Toaster 
+            position="bottom-center"
+            toastOptions={{
+              duration: 3000,
+              className: 'luxury-toast',
+            }}
+          />
+          <CartDrawer />
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/menu" element={<MenuPage />} />

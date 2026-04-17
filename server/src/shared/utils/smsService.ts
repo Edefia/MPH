@@ -89,21 +89,39 @@ export const smsTemplates = {
 
   /** Sent to kitchen staff when a new order comes in */
   kitchenNewOrder: (orderNumber: string, items: string, total: string, orderType: string, customerName: string) =>
-    `🔔 NEW ORDER #${orderNumber}\nItems: ${items}\nTotal: GHS ${total}\nType: ${orderType}\nCustomer: ${customerName}\n— ASANA Kitchen`,
+    `🔔 NEW ORDER #${orderNumber}\nItems: ${items}\nTotal: GHS ${total}\nType: ${orderType}\nCustomer: ${customerName}\n— Metro Kitchen`,
 
   /** Sent to admin when a new order comes in */
   adminNewOrder: (orderNumber: string, total: string, orderType: string, paymentMethod: string) =>
-    `📋 New Order #${orderNumber}\nTotal: GHS ${total}\nType: ${orderType}\nPayment: ${paymentMethod}\n— Metro Plus Restaurant`,
+    `📋 New Order #${orderNumber}\nTotal: GHS ${total}\nType: ${orderType}\nPayment: ${paymentMethod}\n— Metro Kitchen`,
 
   /** Sent to customer when order is confirmed */
   orderConfirmation: (customerName: string, orderNumber: string, total: string, estimatedTime: string) =>
-    `Hi ${customerName}, your order #${orderNumber} has been confirmed! Total: GHS ${total}. Estimated time: ${estimatedTime}. — ASANA Bar & Kitchen`,
+    `Hi ${customerName}, your order #${orderNumber} has been confirmed! Total: GHS ${total}. Estimated time: ${estimatedTime}. — Metro Kitchen`,
 
   /** Sent to customer when order is ready */
   orderReady: (customerName: string, orderNumber: string) =>
-    `Hi ${customerName}, your order #${orderNumber} is ready! Please come pick it up. — ASANA Bar & Kitchen`,
+    `Hi ${customerName}, your order #${orderNumber} is ready! Please come pick it up. — Metro Kitchen`,
 
   /** Sent to customer on payment success */
   orderPaymentSuccess: (customerName: string, orderNumber: string, amount: string, ref: string) =>
-    `Hi ${customerName}, payment of GHS ${amount} for order #${orderNumber} confirmed (Ref: ${ref}). — ASANA Bar & Kitchen`,
+    `Hi ${customerName}, payment of GHS ${amount} for order #${orderNumber} confirmed (Ref: ${ref}). — Metro Kitchen`,
+
+  // ─── Reservation Templates ──────────────────────────────
+
+  /** Sent to guest when request is received */
+  reservationPending: (name: string, venue: string, date: string, time: string) =>
+    `Hi ${name}, we've received your table request for ${venue} on ${date} at ${time}. We're checking availability and will confirm soon! — METRO Kitchen`,
+
+  /** Sent to guest when confirmed */
+  reservationConfirmed: (name: string, venue: string, date: string, time: string) =>
+    `Table Confirmed! Hi ${name}, your reservation at ${venue} for ${date} at ${time} is confirmed. See you soon! — METRO Kitchen`,
+
+  /** Sent to guest as a reminder (2h before) */
+  reservationReminder: (name: string, venue: string, time: string) =>
+    `Friendly Reminder: Hi ${name}, your table at ${venue} is ready in 2 hours (${time}). We look forward to seeing you! — METRO Kitchen`,
+
+  /** Sent to staff for every new reservation */
+  staffNewReservation: (name: string, guests: number, date: string, time: string) =>
+    `🔔 NEW RESERVATION\nGuest: ${name}\nSize: ${guests} people\nWhen: ${date} @ ${time}\n— METRO Kitchen System`,
 };

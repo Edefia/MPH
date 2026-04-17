@@ -112,4 +112,39 @@ export const emailTemplates = {
       </div>
     `,
   }),
+
+  reservationRequest: (name: string, venue: string, date: string, time: string, guests: number) => ({
+    subject: `Reservation Request Received — ${venue}`,
+    html: `
+      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
+        <h1 style="color: #818CF8; margin-bottom: 16px;">Reservation Received! 🍽️</h1>
+        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">
+          Hi ${name}, we've received your table request at <strong>${venue}</strong>. Our team is currently verifying availability.
+        </p>
+        <div style="background: #1E293B; padding: 24px; border-radius: 12px; margin: 24px 0;">
+          <p style="margin: 0 0 12px; color: #94A3B8;">Date: <strong style="color: #F8FAFC;">${date}</strong></p>
+          <p style="margin: 0 0 12px; color: #94A3B8;">Time: <strong style="color: #F8FAFC;">${time}</strong></p>
+          <p style="margin: 0; color: #94A3B8;">Guests: <strong style="color: #F8FAFC;">${guests} people</strong></p>
+        </div>
+        <p style="color: #475569; font-size: 14px;">We will send you another confirmation once your table is ready.</p>
+      </div>
+    `,
+  }),
+
+  reservationConfirmed: (name: string, venue: string, date: string, time: string) => ({
+    subject: `Reservation Confirmed — ${venue} ✅`,
+    html: `
+      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
+        <h1 style="color: #10B981; margin-bottom: 16px;">Table Confirmed! 🎉</h1>
+        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">
+          Hi ${name}, your table at <strong>${venue}</strong> is confirmed. We look forward to serving you!
+        </p>
+        <div style="background: #064E3B; padding: 24px; border-radius: 12px; margin: 24px 0; border: 1px solid #059669;">
+          <p style="margin: 0 0 12px; color: #D1FAE5;">When: <strong style="color: #F8FAFC;">${date} at ${time}</strong></p>
+          <p style="margin: 0; color: #D1FAE5;">Location: <strong style="color: #F8FAFC;">${venue}</strong></p>
+        </div>
+        <p style="color: #475569; font-size: 14px;">If you need to change or cancel, please contact us at +233 242 436 011.</p>
+      </div>
+    `,
+  }),
 };

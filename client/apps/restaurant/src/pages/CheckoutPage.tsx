@@ -63,7 +63,13 @@ export default function CheckoutPage() {
         guestName: guestName.trim(),
         guestPhone: guestPhone.trim(),
         guestEmail: guestEmail.trim(),
-        items: items.map(i => ({ menuItemId: i.id, quantity: i.quantity, notes: i.notes })),
+        items: items.map(i => ({ 
+          menuItemId: i.menuItemId, // Use the actual menu item ID
+          quantity: i.quantity, 
+          notes: i.notes,
+          selectedVariant: i.selectedVariant,
+          selectedAddons: i.selectedAddons
+        })),
         orderType,
         deliveryRoom: deliveryRoom.trim(),
         notes: notes.trim(),
@@ -300,7 +306,19 @@ export default function CheckoutPage() {
                   <div key={item.id} className="checkout-summary__item">
                     <div className="checkout-summary__item-info">
                       <span className="checkout-summary__item-qty">{item.quantity}×</span>
-                      <span className="checkout-summary__item-name">{item.name}</span>
+                      <div className="checkout-summary__item-details">
+                        <span className="checkout-summary__item-name">{item.name}</span>
+                        {(item.selectedVariant || item.selectedAddons.length > 0) && (
+                          <div className="checkout-summary__item-options">
+                            {item.selectedVariant && (
+                              <span className="option">{item.selectedVariant.name}</span>
+                            )}
+                            {item.selectedAddons.map(a => (
+                              <span key={a.name} className="option">+ {a.name}</span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
                     <span className="checkout-summary__item-price">GHS {(item.effectivePrice * item.quantity).toFixed(2)}</span>
                   </div>

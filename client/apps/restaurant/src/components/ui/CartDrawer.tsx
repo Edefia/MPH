@@ -58,6 +58,16 @@ export default function CartDrawer() {
                   )}
                   <div className="cart-item__info">
                     <h4 className="cart-item__name">{item.name}</h4>
+                    {(item.selectedVariant || item.selectedAddons.length > 0) && (
+                      <div className="cart-item__options">
+                        {item.selectedVariant && (
+                          <span className="cart-item__option">{item.selectedVariant.name}</span>
+                        )}
+                        {item.selectedAddons.map(addon => (
+                          <span key={addon.name} className="cart-item__option">+ {addon.name}</span>
+                        ))}
+                      </div>
+                    )}
                     <p className="cart-item__price">GHS {item.effectivePrice.toFixed(2)}</p>
                     <div className="cart-item__controls">
                       <button

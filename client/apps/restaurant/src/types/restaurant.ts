@@ -14,6 +14,8 @@ export interface PublicMenuItem {
   discountPercent: number;
   allergens: string[];
   tags: string[];
+  addons?: { name: string; price: number }[];
+  variants?: { name: string; price: number }[];
 }
 
 export interface PublicMenuCategory {
@@ -39,6 +41,8 @@ export interface CartItem {
   image: string;
   quantity: number;
   notes: string;
+  selectedVariant?: { name: string; price: number };
+  selectedAddons: { name: string; price: number }[];
 }
 
 // ─── Order Types ────────────────────────────────────────────
@@ -51,6 +55,8 @@ export interface GuestOrderRequest {
     menuItemId: string;
     quantity: number;
     notes: string;
+    selectedVariant?: { name: string; price: number };
+    selectedAddons: { name: string; price: number }[];
   }>;
   orderType: 'dine_in' | 'takeaway' | 'room_delivery';
   deliveryRoom: string;

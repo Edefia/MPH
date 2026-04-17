@@ -5,7 +5,7 @@
 .signature__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 60px;
+  gap: clamp(40px, 6vw, 80px);
   align-items: start;
 }
 
@@ -19,10 +19,11 @@
   height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
+  border-radius: 4px;
 }
 
 .signature__info {
-  padding-top: 20px;
+  padding-top: 10px;
 }
 
 .signature__meta {
@@ -33,7 +34,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 0;
+  padding: 14px 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
@@ -42,8 +43,10 @@
 }
 
 .signature__meta-label {
-  font-size: 13px;
-  font-weight: 400;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
   color: var(--color-charcoal);
 }
 
@@ -51,21 +54,22 @@
   font-size: 13px;
   font-weight: 300;
   color: var(--color-gray-text);
+  text-align: right;
 }
 
 .signature__contact {
   margin-bottom: 40px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .signature__contact-link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 400;
   color: var(--color-charcoal);
   transition: color 0.3s ease;
 }
@@ -86,9 +90,11 @@
   font-weight: 500;
   letter-spacing: 2px;
   text-transform: uppercase;
-  padding: 14px 28px;
+  padding: 16px 28px;
   transition: all 0.3s ease;
   text-align: center;
+  flex: 1;
+  min-width: 200px;
 }
 
 .signature__cta--primary {
@@ -100,6 +106,7 @@
 .signature__cta--primary:hover {
   background: var(--color-gold);
   border-color: var(--color-gold);
+  color: var(--color-white);
 }
 
 .signature__cta--secondary {
@@ -108,6 +115,7 @@
   border: 1px solid var(--color-charcoal);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
 }
 
 .signature__cta--secondary:hover {
@@ -116,10 +124,20 @@
 }
 
 /* Responsive */
+@media (max-width: 991px) {
+  .signature__grid {
+    gap: 40px;
+  }
+}
+
 @media (max-width: 768px) {
   .signature__grid {
     grid-template-columns: 1fr;
-    gap: 40px;
+    gap: 32px;
+  }
+
+  .signature__info {
+    padding-top: 0;
   }
 
   .signature__actions {
@@ -128,5 +146,10 @@
 
   .signature__cta {
     width: 100%;
+    flex: none;
+  }
+  
+  .signature__meta-value {
+    font-size: 12px;
   }
 }

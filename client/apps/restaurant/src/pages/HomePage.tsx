@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useVenue } from '@/hooks/useVenues';
+import { VENUE_INFO } from '@/constants/venueInfo';
 
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -14,15 +14,7 @@ import BookingModal from '@/components/ui/BookingModal';
 
 export default function HomePage() {
   const [bookingOpen, setBookingOpen] = useState(false);
-  const { data: venue, isLoading, isError } = useVenue('asana-bar-kitchen');
-
-  if (isLoading) {
-    return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FAF8F5', color: '#2C2C2C' }}>Loading experience...</div>;
-  }
-
-  if (isError || !venue) {
-    return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FAF8F5', color: '#2C2C2C' }}>Failed to load experience.</div>;
-  }
+  const venue = VENUE_INFO;
 
   return (
     <>
@@ -38,7 +30,7 @@ export default function HomePage() {
 
         <Introduction
           heading="A Symphony of Ghanaian Flavors"
-          description={`Welcome to Metro Kitchen, an exclusive culinary destination by Metro Plus Hostel, where the rich traditions of authentic Ghanaian cuisine meet modern luxury.\n\nOur Kitchen Cooks crafts each dish with meticulous attention, harmonizing local ingredients and time-honored recipes with contemporary techniques. We deliver not just a meal, but an unforgettable dining experience.`}
+          description={`Welcome to METRO Kitchen, an exclusive culinary destination by Metro Plus Hostel, where the rich traditions of authentic Ghanaian cuisine meet modern luxury.\n\nOur Kitchen Cooks crafts each dish with meticulous attention, harmonizing local ingredients and time-honored recipes with contemporary techniques. We deliver not just a meal, but an unforgettable dining experience.`}
           instagramUrl="https://www.instagram.com/"
         />
 

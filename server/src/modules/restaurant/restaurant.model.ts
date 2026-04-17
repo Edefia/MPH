@@ -77,6 +77,8 @@ export interface IOrderItem {
   quantity: number;
   total: number;
   notes: string;
+  selectedVariant?: { name: string; price: number };
+  selectedAddons: { name: string; price: number }[];
 }
 
 export interface IOrder extends Document {
@@ -117,6 +119,14 @@ const orderSchema = new Schema<IOrder>({
     quantity: { type: Number, required: true, min: 1 },
     total: { type: Number, required: true },
     notes: { type: String, default: '' },
+    selectedVariant: {
+      name: { type: String },
+      price: { type: Number }
+    },
+    selectedAddons: [{
+      name: { type: String },
+      price: { type: Number }
+    }]
   }],
   subtotal: { type: Number, required: true },
   tax: { type: Number, default: 0 },

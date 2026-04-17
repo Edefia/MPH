@@ -21,7 +21,12 @@
   --font-sans: 'Inter', 'Helvetica Neue', sans-serif;
 
   --spacing-section: 120px;
-  --spacing-section-sm: 80px;
+  --spacing-section-md: 90px;
+  --spacing-section-sm: 60px;
+  
+  --container-padding: 40px;
+  --container-padding-md: 30px;
+  --container-padding-sm: 20px;
 }
 
 /* ─── Global Reset & Defaults ───────────────────────────── */
@@ -81,13 +86,13 @@ button {
 .container-luxury {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 40px;
+  padding: 0 var(--container-padding);
 }
 
 .container-wide {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 0 40px;
+  padding: 0 var(--container-padding);
 }
 
 /* ─── Scrollbar Styling ─────────────────────────────────── */
@@ -111,20 +116,33 @@ button {
 }
 
 /* ─── Responsive ────────────────────────────────────────── */
-@media (max-width: 768px) {
-  .section-padding {
-    padding: var(--spacing-section-sm) 0;
+@media (max-width: 1024px) {
+  :root {
+    --container-padding: var(--container-padding-md);
   }
-
-  .container-luxury,
-  .container-wide {
-    padding: 0 24px;
+  .section-padding {
+    padding: var(--spacing-section-md) 0;
   }
 }
 
-@media (max-width: 480px) {
-  .container-luxury,
-  .container-wide {
-    padding: 0 20px;
+@media (max-width: 768px) {
+  :root {
+    --container-padding: var(--container-padding-sm);
+  }
+  .section-padding {
+    padding: var(--spacing-section-sm) 0;
+  }
+}
+
+.hidden-mobile {
+  @media (max-width: 768px) {
+    display: none !important;
+  }
+}
+
+.visible-mobile {
+  display: none;
+  @media (max-width: 768px) {
+    display: block;
   }
 }

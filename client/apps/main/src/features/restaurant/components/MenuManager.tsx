@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { Box, Edit2, Eye, EyeOff, Search, Star, Trash2 } from 'lucide-react';
+import { Box, Pen, Eye, EyeOff, Search, Star, Trash } from 'lucide-react';
 import { useState } from 'react';
 import AddMenuItemModal from './AddMenuItemModal';
 
@@ -31,7 +31,7 @@ export default function MenuManager() {
     <div className="rest-card">
       <div className="rest-table-toolbar">
         <h2>Menu Items</h2>
-        <div style={{ display: 'flex', gap: '1rem' }}>
+        <div className="rest-toolbar-actions">
           <div className="rest-search-box">
             <Search className="w-4 h-4" />
             <input
@@ -53,21 +53,21 @@ export default function MenuManager() {
             <tr>
               <th>Item</th>
               <th>Category</th>
-              <th style={{ textAlign: 'right' }}>Price</th>
-              <th style={{ textAlign: 'center' }}>Status</th>
-              <th style={{ textAlign: 'center' }}>Actions</th>
+              <th className="text-right">Price</th>
+              <th className="text-center">Status</th>
+              <th className="text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: 'var(--rest-text-muted)' }}>
+                <td colSpan={5} className="text-center py-8">
                   Loading menu items...
                 </td>
               </tr>
             ) : menuData?.length === 0 ? (
               <tr>
-                <td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: 'var(--rest-text-muted)' }}>
+                <td colSpan={5} className="text-center py-8">
                   No menu items found.
                 </td>
               </tr>
@@ -80,7 +80,7 @@ export default function MenuManager() {
                         {item.image ? (
                           <img src={item.image} alt={item.name} className="rest-item-image" />
                         ) : (
-                          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--rest-text-muted)' }}>
+                          <div className="w-full h-full flex items-center justify-center text-tertiary">
                             <Box className="w-4 h-4" />
                           </div>
                         )}
@@ -88,9 +88,9 @@ export default function MenuManager() {
                       <div className="rest-item-info">
                         <div className="rest-item-title">{item.name}</div>
                         <div className="rest-item-sub">⏱ {item.preparationTime || 15} MINS</div>
-                        <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.1rem' }}>
-                          {item.isFeatured && <span className="rest-tag rest-tag--info" style={{ fontSize: '0.6rem', padding: '0.1rem 0.5rem' }}>Featured</span>}
-                          {item.isPopular && <span className="rest-tag rest-tag--warning" style={{ fontSize: '0.6rem', padding: '0.1rem 0.5rem' }}>Chef's Choice</span>}
+                        <div className="flex gap-2 mt-1">
+                          {item.isFeatured && <span className="rest-tag rest-tag--info !text-[9px]">Featured</span>}
+                          {item.isPopular && <span className="rest-tag rest-tag--warning !text-[9px]">Chef's Choice</span>}
                         </div>
                       </div>
                     </div>
@@ -107,7 +107,7 @@ export default function MenuManager() {
                     </span>
                   </td>
                   <td>
-                    <div className="rest-action-cell" style={{ justifyContent: 'center' }}>
+                    <div className="rest-action-cell !justify-center">
                       <button
                         onClick={() => toggleStatusMutation.mutate({ id: item.id, type: 'availability' })}
                         className={`rest-icon-btn ${item.isAvailable ? 'rest-icon-btn--active' : ''}`}
@@ -122,11 +122,11 @@ export default function MenuManager() {
                       >
                         <Star className="w-4 h-4" />
                       </button>
-                      <button className="rest-icon-btn">
-                        <Edit2 className="w-4 h-4" />
+                      <button className="rest-icon-btn" title="Edit Item">
+                        <Pen className="w-4 h-4" />
                       </button>
-                      <button className="rest-icon-btn rest-icon-btn--red">
-                        <Trash2 className="w-4 h-4" />
+                      <button className="rest-icon-btn rest-icon-btn--red" title="Delete Item">
+                        <Trash className="w-4 h-4" />
                       </button>
                     </div>
                   </td>

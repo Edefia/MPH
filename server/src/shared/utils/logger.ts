@@ -3,11 +3,25 @@ import path from 'path';
 
 const logDir = path.resolve(process.cwd(), 'logs');
 
+/**
+ * Helper to safely stringify objects with circular references
+ */
+const safeStringify = (obj: any) => {
+  const cache = new Set();
+  return JSON.stringify(obj, (key, value) => {
+    if (typeof value === 'object' && value !== null) {
+      if (cache.has(value)) return '[Circular]';
+      cache.add(value);
+    }
+    return value;
+  }, 2);
+};
+
 const logFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
   winston.format.errors({ stack: true }),
   winston.format.printf(({ timestamp, level, message, stack, ...meta }) => {
-    const metaStr = Object.keys(meta).length ? `\n${JSON.stringify(meta, null, 2)}` : '';
+    const metaStr = Object.keys(meta).length ? `\n${safeStringify(meta)}` : '';
     return `[${timestamp}] ${level.toUpperCase()}: ${stack || message}${metaStr}`;
   })
 );

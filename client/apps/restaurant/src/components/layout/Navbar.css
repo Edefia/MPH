@@ -141,23 +141,22 @@
 /* Mobile Menu Overlay */
 .navbar__mobile {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   background: var(--color-navy);
   z-index: 99;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.4s ease;
+  visibility: hidden;
+  transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+  padding: 80px 40px;
 }
 
 .navbar__mobile--open {
   opacity: 1;
-  pointer-events: all;
+  visibility: visible;
 }
 
 .navbar__mobile-inner {
@@ -165,40 +164,68 @@
   flex-direction: column;
   align-items: center;
   gap: 32px;
+  width: 100%;
 }
 
 .navbar__mobile-link {
   font-family: var(--font-serif);
-  font-size: 28px;
+  font-size: 32px;
   color: var(--color-white);
-  transition: color 0.3s ease;
+  transition: all 0.4s ease;
+  letter-spacing: 1px;
+  transform: translateY(20px);
+  opacity: 0;
 }
+
+.navbar__mobile--open .navbar__mobile-link {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+/* Staggered entry (simplified) */
+.navbar__mobile--open .navbar__mobile-link:nth-child(1) { transition-delay: 0.1s; }
+.navbar__mobile--open .navbar__mobile-link:nth-child(2) { transition-delay: 0.2s; }
+.navbar__mobile--open .navbar__mobile-link:nth-child(3) { transition-delay: 0.3s; }
+.navbar__mobile--open .navbar__mobile-cta { transition-delay: 0.4s; }
 
 .navbar__mobile-link:hover {
   color: var(--color-gold);
+  padding-left: 10px;
 }
 
 .navbar__mobile-cta {
-  margin-top: 24px;
-  font-size: 12px;
+  margin-top: 20px;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 2.5px;
-  padding: 14px 40px;
+  letter-spacing: 3px;
+  padding: 16px 40px;
   border: 1px solid var(--color-gold);
   color: var(--color-gold);
   background: transparent;
-  transition: all 0.3s ease;
+  width: 100%;
+  max-width: 260px;
+  text-align: center;
+  text-transform: uppercase;
+  transform: translateY(20px);
+  opacity: 0;
+  transition: all 0.6s ease;
+}
+
+.navbar__mobile--open .navbar__mobile-cta {
+  transform: translateY(0);
+  opacity: 1;
 }
 
 .navbar__mobile-cta:hover {
   background: var(--color-gold);
-  color: var(--color-white);
+  color: var(--color-navy);
 }
 
 /* Responsive */
 @media (max-width: 768px) {
   .navbar__inner {
-    padding: 0 24px;
+    height: 64px;
+    padding: 0 var(--container-padding);
   }
 
   .navbar__links {
@@ -211,5 +238,16 @@
 
   .navbar__mobile-toggle {
     display: block;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    position: relative;
+    z-index: 200; /* Ensure it stays above everything */
+  }
+
+  .navbar__mobile--open ~ .navbar__inner .navbar__mobile-toggle,
+  .navbar__mobile--open .navbar__mobile-toggle {
+    color: var(--color-gold) !important;
   }
 }
