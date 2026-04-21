@@ -128,6 +128,10 @@ interface CartContextType {
     addons?: { name: string; price: number }[],
     quantity?: number
   ) => void;
+  removeItem: (id: string) => void;
+  updateQuantity: (id: string, quantity: number) => void;
+  updateNotes: (id: string, notes: string) => void;
+  clearCart: () => void;
   totalItems: number;
   subtotal: number;
 }

@@ -25,6 +25,8 @@ Embrace a unique dining experience.`,
   cuisine: 'Ghanaian cuisine',
   style: 'À la carte',
   dressCode: 'Smart Casual',
+  experience: 'Indulgent Dining',
+  specialty: 'Authentic Ghanaian Flavours',
   hours: 'Mon – Sun 12:00 – 00:00',
   contact: {
     phone: '+233 242 436 011',

@@ -18,6 +18,7 @@ Embrace a unique dining experience where every meal is special.`,
   hours: 'All Day Dining (12pm - 12am)',
   contact: {
     phone: '0242771588', // Call to order / WhatsApp
+    email: 'kitchen@metroplushotel.com',
   },
   images: {
     hero: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776796023/hero_wwl56t.jpg',

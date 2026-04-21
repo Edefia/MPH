@@ -35,6 +35,7 @@ export interface PublicMenuSection {
 
 export interface CartItem {
   id: string;
+  menuItemId: string;
   name: string;
   price: number;
   effectivePrice: number;

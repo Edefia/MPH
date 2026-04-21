@@ -1,4 +1,4 @@
-import { Phone } from 'lucide-react';
+import { Phone, Mail } from 'lucide-react';
 import './Signature.css';
 
 interface SignatureProps {
@@ -8,6 +8,7 @@ interface SignatureProps {
   specialty: string;
   hours: string;
   phone: string;
+  email: string;
 }
 
 export default function Signature({
@@ -16,7 +17,8 @@ export default function Signature({
   experience,
   specialty,
   hours,
-  phone
+  phone,
+  email
 }: SignatureProps) {
   return (
     <section className="signature section-padding" aria-label="Restaurant details">
@@ -68,7 +70,10 @@ export default function Signature({
                 <Phone size={14} />
                 <span>{phone}</span>
               </a>
-
+              <a href={`mailto:${email}`} className="signature__contact-link">
+                <Mail size={14} />
+                <span>{email}</span>
+              </a>
             </div>
 
             <div className="signature__actions">

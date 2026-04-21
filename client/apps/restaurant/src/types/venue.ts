@@ -1,5 +1,6 @@
 export interface VenueContact {
   phone: string;
+  email: string;
 }
 
 export interface VenueHighlight {
@@ -21,6 +22,8 @@ export interface Venue {
   tagline: string;
   description: string;
   cuisine: string;
+  style?: string;
+  dressCode?: string;
   experience: string;
   specialty: string;
   hours: string;

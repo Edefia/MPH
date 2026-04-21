@@ -4,7 +4,11 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '@/hooks/useCart';
 import './Navbar.css';
 
-export default function Navbar() {
+interface NavbarProps {
+  onBookClick?: () => void;
+}
+
+export default function Navbar({ onBookClick }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { totalItems, openCart } = useCart();
@@ -60,7 +64,7 @@ export default function Navbar() {
           
           <button
             className="navbar__cta"
-            onClick={() => navigate('/menu')}
+            onClick={onBookClick || (() => navigate('/menu'))}
             aria-label="Order Food"
           >
             ORDER NOW
@@ -85,7 +89,7 @@ export default function Navbar() {
           <a href="/track" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Track Order</a>
           <button
             className="navbar__mobile-cta"
-            onClick={() => { setMobileOpen(false); navigate('/menu'); }}
+            onClick={() => { setMobileOpen(false); onBookClick ? onBookClick() : navigate('/menu'); }}
           >
             ORDER NOW
           </button>
