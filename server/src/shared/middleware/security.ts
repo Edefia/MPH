@@ -10,6 +10,18 @@ import { logger } from '../utils/logger.js';
 /**
  * Helmet — secure HTTP headers
  */
+const getConnectSrc = () => {
+  const origins = ["'self'", env.CLIENT_URL];
+  if (env.ALLOWED_ORIGINS) {
+    origins.push(...env.ALLOWED_ORIGINS.split(',').map(s => s.trim()));
+  }
+  // Standard production origins
+  origins.push('https://metro-kitchen.vercel.app', 'https://metro-hostel.vercel.app');
+  
+  // Filter out empty strings, nulls, and duplicates
+  return [...new Set(origins)].filter(o => o && typeof o === 'string' && o.trim().length > 0);
+};
+
 export const securityHeaders = helmet({
   contentSecurityPolicy: {
     directives: {
@@ -18,7 +30,7 @@ export const securityHeaders = helmet({
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
       imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
-      connectSrc: ["'self'", env.CLIENT_URL, ...(env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(',').map(s => s.trim()) : [])].filter(Boolean),
+      connectSrc: getConnectSrc(),
       frameSrc: ["'none'"],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
