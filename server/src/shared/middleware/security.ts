@@ -35,7 +35,7 @@ export const securityHeaders = helmet({
       payment: ["'self'"],
     },
   },
-});
+} as any);
 
 /**
  * CORS — strict origin whitelisting
@@ -46,7 +46,9 @@ const parseAllowedOrigins = (): string[] => {
     'http://localhost:5173',
     'http://localhost:5174',
     'http://localhost:5175',
-    'http://localhost:5176', // Captive portal
+    'http://localhost:5176', 
+    'https://metro-kitchen.vercel.app',
+    'https://metro-hostel.vercel.app',
   ];
   // Add production origins from env
   if (env.ALLOWED_ORIGINS) {

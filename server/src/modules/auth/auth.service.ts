@@ -408,8 +408,8 @@ class AuthService {
     };
 
     // Access token (short-lived)
-    const accessToken = jwt.sign(payload, env.JWT_ACCESS_SECRET, {
-      expiresIn: env.JWT_ACCESS_EXPIRY,
+    const accessToken = jwt.sign(payload, env.JWT_ACCESS_SECRET as jwt.Secret, {
+      expiresIn: env.JWT_ACCESS_EXPIRY as any,
     });
 
     // Refresh token (random + stored in DB)

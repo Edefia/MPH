@@ -19,7 +19,7 @@ const notificationSchema = new Schema<INotification>({
   isRead: { type: Boolean, default: false },
   link: { type: String, default: '' },
   metadata: { type: Schema.Types.Mixed, default: {} },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret: any) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
 
 notificationSchema.index({ recipient: 1, isRead: 1, createdAt: -1 });
 
@@ -44,7 +44,7 @@ const announcementSchema = new Schema<IAnnouncement>({
   isPinned: { type: Boolean, default: false },
   isActive: { type: Boolean, default: true },
   expiresAt: { type: Date, default: null },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret: any) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
 
 announcementSchema.index({ isActive: 1, createdAt: -1 });
 announcementSchema.index({ isPinned: -1, createdAt: -1 });
@@ -76,7 +76,7 @@ const eventSchema = new Schema<IEvent>({
   maxAttendees: { type: Number, default: 0 }, // 0 = unlimited
   attendees: [{ type: Schema.Types.ObjectId, ref: 'User' }],
   image: { type: String, default: '' },
-}, { timestamps: true, toJSON: { transform: (_d, ret) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
+}, { timestamps: true, toJSON: { transform: (_d, ret: any) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
 
 eventSchema.index({ date: 1 });
 

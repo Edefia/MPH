@@ -18,7 +18,7 @@ const captiveUserSchema = new Schema<ICaptiveUser>({
 }, {
   timestamps: true,
   toJSON: {
-    transform: (_d, ret) => {
+    transform: (_d, ret: any) => {
       ret.id = ret._id;
       delete ret._id;
       delete ret.__v;
@@ -55,7 +55,7 @@ const wifiPlanSchema = new Schema<IWifiPlan>({
 }, {
   timestamps: true,
   toJSON: {
-    transform: (_d, ret) => {
+    transform: (_d, ret: any) => {
       ret.id = ret._id;
       delete ret._id;
       delete ret.__v;
@@ -98,7 +98,7 @@ const voucherSchema = new Schema<IWifiVoucher>({
 }, {
   timestamps: true,
   toJSON: {
-    transform: (_d, ret) => {
+    transform: (_d, ret: any) => {
       ret.id = ret._id;
       delete ret._id;
       delete ret.__v;
@@ -136,7 +136,7 @@ const subscriptionSchema = new Schema<IWifiSubscription>({
 }, {
   timestamps: true,
   toJSON: {
-    transform: (_d, ret) => {
+    transform: (_d, ret: any) => {
       ret.id = ret._id;
       delete ret._id;
       delete ret.__v;
@@ -173,7 +173,7 @@ const wifiDeviceSchema = new Schema<IWifiDevice>({
 }, {
   timestamps: true,
   toJSON: {
-    transform: (_d, ret) => {
+    transform: (_d, ret: any) => {
       ret.id = ret._id;
       delete ret._id;
       delete ret.__v;
@@ -214,7 +214,7 @@ const wifiSessionSchema = new Schema<IWifiSession>({
 }, {
   timestamps: true,
   toJSON: {
-    transform: (_d, ret) => {
+    transform: (_d, ret: any) => {
       ret.id = ret._id;
       delete ret._id;
       delete ret.__v;

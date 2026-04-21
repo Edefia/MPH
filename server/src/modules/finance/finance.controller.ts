@@ -34,7 +34,7 @@ class FinanceController {
     } catch (e) { next(e); }
   }
   async getInvoiceById(req: Request, res: Response, next: NextFunction) {
-    try { const invoice = await financeService.getInvoiceById(req.params.id); apiResponse({ res, message: 'Invoice retrieved', data: { invoice } }); } catch (e) { next(e); }
+    try { const invoice = await financeService.getInvoiceById(req.params.id as string); apiResponse({ res, message: 'Invoice retrieved', data: { invoice } }); } catch (e) { next(e); }
   }
   async recordExpense(req: Request, res: Response, next: NextFunction) {
     try { const expense = await financeService.recordExpense(req.body, req.user!.userId); apiResponse({ res, statusCode: 201, message: 'Expense recorded', data: { expense } }); } catch (e) { next(e); }
@@ -43,7 +43,7 @@ class FinanceController {
     try { const pagination = parsePagination(req); const result = await financeService.getExpenses(pagination, req.query); apiResponse({ res, message: 'Expenses retrieved', data: { expenses: result.expenses }, meta: result.meta }); } catch (e) { next(e); }
   }
   async getWallet(req: Request, res: Response, next: NextFunction) {
-    try { const wallet = await financeService.getWallet(req.params.tenantId || req.user!.userId); apiResponse({ res, message: 'Wallet retrieved', data: { wallet } }); } catch (e) { next(e); }
+    try { const wallet = await financeService.getWallet((req.params.tenantId as string) || req.user!.userId); apiResponse({ res, message: 'Wallet retrieved', data: { wallet } }); } catch (e) { next(e); }
   }
   async getRevenueSummary(req: Request, res: Response, next: NextFunction) {
     try {

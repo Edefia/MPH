@@ -12,13 +12,13 @@ class AdminController {
     try { const pagination = parsePagination(req); const result = await adminService.getUsers(pagination, req.query); apiResponse({ res, message: 'Users retrieved', data: { users: result.users }, meta: result.meta }); } catch (e) { next(e); }
   }
   async getUserById(req: Request, res: Response, next: NextFunction) {
-    try { const user = await adminService.getUserById(req.params.id); apiResponse({ res, message: 'User retrieved', data: { user } }); } catch (e) { next(e); }
+    try { const user = await adminService.getUserById(req.params.id as string); apiResponse({ res, message: 'User retrieved', data: { user } }); } catch (e) { next(e); }
   }
   async updateUserRole(req: Request, res: Response, next: NextFunction) {
-    try { const user = await adminService.updateUserRole(req.params.id, req.body.role as UserRole, req.user!.userId); apiResponse({ res, message: 'User role updated', data: { user } }); } catch (e) { next(e); }
+    try { const user = await adminService.updateUserRole(req.params.id as string, req.body.role as UserRole, req.user!.userId); apiResponse({ res, message: 'User role updated', data: { user } }); } catch (e) { next(e); }
   }
   async toggleUserActive(req: Request, res: Response, next: NextFunction) {
-    try { const user = await adminService.toggleUserActive(req.params.id, req.user!.userId); apiResponse({ res, message: `User ${user.isActive ? 'activated' : 'deactivated'}`, data: { user } }); } catch (e) { next(e); }
+    try { const user = await adminService.toggleUserActive(req.params.id as string, req.user!.userId); apiResponse({ res, message: `User ${user.isActive ? 'activated' : 'deactivated'}`, data: { user } }); } catch (e) { next(e); }
   }
   async getAuditLogs(req: Request, res: Response, next: NextFunction) {
     try { const pagination = parsePagination(req); const result = await adminService.getAuditLogs(pagination, req.query); apiResponse({ res, message: 'Audit logs', data: { logs: result.logs }, meta: result.meta }); } catch (e) { next(e); }

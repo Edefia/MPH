@@ -17,10 +17,10 @@ class RestaurantController {
     } catch (e) { next(e); }
   }
   async updateCategory(req: Request, res: Response, next: NextFunction) {
-    try { const cat = await restaurantService.updateCategory(req.params.id, req.body); apiResponse({ res, message: 'Category updated', data: { category: cat } }); } catch (e) { next(e); }
+    try { const cat = await restaurantService.updateCategory(req.params.id as string, req.body); apiResponse({ res, message: 'Category updated', data: { category: cat } }); } catch (e) { next(e); }
   }
   async deleteCategory(req: Request, res: Response, next: NextFunction) {
-    try { const cat = await restaurantService.deleteCategory(req.params.id); apiResponse({ res, message: 'Category deactivated', data: { category: cat } }); } catch (e) { next(e); }
+    try { const cat = await restaurantService.deleteCategory(req.params.id as string); apiResponse({ res, message: 'Category deactivated', data: { category: cat } }); } catch (e) { next(e); }
   }
 
   // ─── Menu Items ─────────────────────────────────────────
@@ -31,19 +31,19 @@ class RestaurantController {
     try { const pagination = parsePagination(req); const result = await restaurantService.getMenuItems(pagination, req.query); apiResponse({ res, message: 'Menu items retrieved', data: { items: result.items }, meta: result.meta }); } catch (e) { next(e); }
   }
   async updateMenuItem(req: Request, res: Response, next: NextFunction) {
-    try { const item = await restaurantService.updateMenuItem(req.params.id, req.body); apiResponse({ res, message: 'Menu item updated', data: { item } }); } catch (e) { next(e); }
+    try { const item = await restaurantService.updateMenuItem(req.params.id as string, req.body); apiResponse({ res, message: 'Menu item updated', data: { item } }); } catch (e) { next(e); }
   }
   async toggleAvailability(req: Request, res: Response, next: NextFunction) {
-    try { const item = await restaurantService.toggleAvailability(req.params.id); apiResponse({ res, message: `Item ${item.isAvailable ? 'available' : 'unavailable'}`, data: { item } }); } catch (e) { next(e); }
+    try { const item = await restaurantService.toggleAvailability(req.params.id as string); apiResponse({ res, message: `Item ${item.isAvailable ? 'available' : 'unavailable'}`, data: { item } }); } catch (e) { next(e); }
   }
   async toggleFeatured(req: Request, res: Response, next: NextFunction) {
-    try { const item = await restaurantService.toggleFeatured(req.params.id); apiResponse({ res, message: `Item ${item.isFeatured ? 'featured' : 'unfeatured'}`, data: { item } }); } catch (e) { next(e); }
+    try { const item = await restaurantService.toggleFeatured(req.params.id as string); apiResponse({ res, message: `Item ${item.isFeatured ? 'featured' : 'unfeatured'}`, data: { item } }); } catch (e) { next(e); }
   }
   async togglePopular(req: Request, res: Response, next: NextFunction) {
-    try { const item = await restaurantService.togglePopular(req.params.id); apiResponse({ res, message: `Item ${item.isPopular ? 'popular' : 'unpopular'}`, data: { item } }); } catch (e) { next(e); }
+    try { const item = await restaurantService.togglePopular(req.params.id as string); apiResponse({ res, message: `Item ${item.isPopular ? 'popular' : 'unpopular'}`, data: { item } }); } catch (e) { next(e); }
   }
   async deleteMenuItem(req: Request, res: Response, next: NextFunction) {
-    try { await restaurantService.deleteMenuItem(req.params.id); apiResponse({ res, message: 'Menu item deleted' }); } catch (e) { next(e); }
+    try { await restaurantService.deleteMenuItem(req.params.id as string); apiResponse({ res, message: 'Menu item deleted' }); } catch (e) { next(e); }
   }
 
   // ─── Image Upload ───────────────────────────────────────
@@ -93,10 +93,10 @@ class RestaurantController {
     } catch (e) { next(e); }
   }
   async getOrderById(req: Request, res: Response, next: NextFunction) {
-    try { const order = await restaurantService.getOrderById(req.params.id); apiResponse({ res, message: 'Order retrieved', data: { order } }); } catch (e) { next(e); }
+    try { const order = await restaurantService.getOrderById(req.params.id as string); apiResponse({ res, message: 'Order retrieved', data: { order } }); } catch (e) { next(e); }
   }
   async updateOrderStatus(req: Request, res: Response, next: NextFunction) {
-    try { const order = await restaurantService.updateOrderStatus(req.params.id, req.body.status as string, req.user!.userId); apiResponse({ res, message: 'Order status updated', data: { order } }); } catch (e) { next(e); }
+    try { const order = await restaurantService.updateOrderStatus(req.params.id as string, req.body.status as string, req.user!.userId); apiResponse({ res, message: 'Order status updated', data: { order } }); } catch (e) { next(e); }
   }
   async getKitchenQueue(_req: Request, res: Response, next: NextFunction) {
     try { const queue = await restaurantService.getKitchenQueue(); apiResponse({ res, message: 'Kitchen queue', data: { queue } }); } catch (e) { next(e); }

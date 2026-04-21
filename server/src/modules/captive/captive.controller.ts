@@ -86,7 +86,7 @@ class CaptiveController {
    */
   async portalVerifyPayment(req: Request, res: Response, next: NextFunction) {
     try {
-      const result = await captiveService.verifyPlanPayment(req.params.ref);
+      const result = await captiveService.verifyPlanPayment(req.params.ref as string);
       apiResponse({ res, message: result.message, data: result });
     } catch (e) { next(e); }
   }
@@ -159,7 +159,7 @@ class CaptiveController {
 
   async getPlanById(req: Request, res: Response, next: NextFunction) {
     try {
-      const plan = await captiveService.getPlanById(req.params.id);
+      const plan = await captiveService.getPlanById(req.params.id as string);
       apiResponse({ res, message: 'WiFi plan', data: { plan } });
     } catch (e) { next(e); }
   }
@@ -181,14 +181,14 @@ class CaptiveController {
       if (!parsed.success) {
         return apiError(res, 400, 'Validation failed', parsed.error.flatten().fieldErrors as any);
       }
-      const plan = await captiveService.updatePlan(req.params.id, parsed.data);
+      const plan = await captiveService.updatePlan(req.params.id as string, parsed.data);
       apiResponse({ res, message: 'Plan updated', data: { plan } });
     } catch (e) { next(e); }
   }
 
   async deletePlan(req: Request, res: Response, next: NextFunction) {
     try {
-      await captiveService.deletePlan(req.params.id);
+      await captiveService.deletePlan(req.params.id as string);
       apiResponse({ res, message: 'Plan deleted' });
     } catch (e) { next(e); }
   }
@@ -216,7 +216,7 @@ class CaptiveController {
 
   async revokeVoucher(req: Request, res: Response, next: NextFunction) {
     try {
-      const voucher = await captiveService.revokeVoucher(req.params.id);
+      const voucher = await captiveService.revokeVoucher(req.params.id as string);
       apiResponse({ res, message: 'Voucher revoked', data: { voucher } });
     } catch (e) { next(e); }
   }
@@ -233,14 +233,14 @@ class CaptiveController {
 
   async blockDevice(req: Request, res: Response, next: NextFunction) {
     try {
-      const device = await captiveService.blockDevice(req.params.mac);
+      const device = await captiveService.blockDevice(req.params.mac as string);
       apiResponse({ res, message: 'Device blocked', data: { device } });
     } catch (e) { next(e); }
   }
 
   async unblockDevice(req: Request, res: Response, next: NextFunction) {
     try {
-      const device = await captiveService.unblockDevice(req.params.mac);
+      const device = await captiveService.unblockDevice(req.params.mac as string);
       apiResponse({ res, message: 'Device unblocked', data: { device } });
     } catch (e) { next(e); }
   }
@@ -257,7 +257,7 @@ class CaptiveController {
 
   async endSession(req: Request, res: Response, next: NextFunction) {
     try {
-      const session = await captiveService.endSession(req.params.id);
+      const session = await captiveService.endSession(req.params.id as string);
       apiResponse({ res, message: 'Session ended', data: { session } });
     } catch (e) { next(e); }
   }
