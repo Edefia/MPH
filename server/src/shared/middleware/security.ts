@@ -13,13 +13,14 @@ import { logger } from '../utils/logger.js';
 const getConnectSrc = () => {
   const origins = ["'self'", env.CLIENT_URL];
   if (env.ALLOWED_ORIGINS) {
-    origins.push(...env.ALLOWED_ORIGINS.split(',').map(s => s.trim()));
+    origins.push(...env.ALLOWED_ORIGINS.split(','));
   }
   // Standard production origins
   origins.push('https://metro-kitchen.vercel.app', 'https://metro-hostel.vercel.app');
   
-  // Filter out empty strings, nulls, and duplicates
-  return [...new Set(origins)].filter(o => o && typeof o === 'string' && o.trim().length > 0);
+  return [...new Set(origins)]
+    .map(o => (typeof o === 'string' ? o.trim() : ''))
+    .filter(o => o.length > 0 && !o.includes(';'));
 };
 
 export const securityHeaders = helmet({
