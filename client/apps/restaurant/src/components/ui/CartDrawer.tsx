@@ -6,7 +6,9 @@ export default function CartDrawer() {
   const { items, isOpen, closeCart, removeItem, updateQuantity, totalItems, subtotal, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const handleCheckout = () => {
+  const handleCheckout = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     closeCart();
     navigate('/checkout');
   };
@@ -107,7 +109,11 @@ export default function CartDrawer() {
                   <span className="cart-drawer__subtotal">GHS {subtotal.toFixed(2)}</span>
                 </div>
               </div>
-              <button className="cart-drawer__checkout" onClick={handleCheckout}>
+              <button 
+                type="button"
+                className="cart-drawer__checkout" 
+                onClick={handleCheckout}
+              >
                 Proceed to Checkout — GHS {subtotal.toFixed(2)}
               </button>
             </div>

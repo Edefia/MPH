@@ -4,18 +4,18 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '@/hooks/useCart';
 import './Navbar.css';
 
-interface NavbarProps {
-  onBookClick?: () => void;
-}
-
-export default function Navbar({ onBookClick }: NavbarProps) {
+export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { totalItems, openCart } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isMenuPage = location.pathname.includes('/menu');
+  const isFullNavbarPage = 
+    location.pathname.includes('/menu') || 
+    location.pathname.includes('/track') || 
+    location.pathname.includes('/checkout') || 
+    location.pathname.includes('/order');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -34,24 +34,16 @@ export default function Navbar({ onBookClick }: NavbarProps) {
     return () => { document.body.style.overflow = ''; };
   }, [mobileOpen]);
 
-  const handleCtaClick = () => {
-    if (onBookClick) {
-      onBookClick();
-    } else {
-      navigate('/menu');
-    }
-  };
-
   return (
     <nav
-      className={`navbar ${scrolled || isMenuPage ? 'navbar--scrolled' : ''}`}
+      className={`navbar ${scrolled || isFullNavbarPage ? 'navbar--scrolled' : ''} ${mobileOpen ? 'navbar--mobile-open' : ''}`}
       role="navigation"
       aria-label="Main navigation"
     >
       <div className="navbar__inner">
         <a href="/" className="navbar__logo" aria-label="Home">
           <span className="navbar__logo-icon">✦</span>
-          <span className="navbar__logo-text">METRO PLUS</span>
+          <span className="navbar__logo-text">METRO KITCHEN</span>
         </a>
 
         <div className="navbar__links">
@@ -93,7 +85,7 @@ export default function Navbar({ onBookClick }: NavbarProps) {
           <a href="/track" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Track Order</a>
           <button
             className="navbar__mobile-cta"
-            onClick={() => { setMobileOpen(false); handleCtaClick(); }}
+            onClick={() => { setMobileOpen(false); navigate('/menu'); }}
           >
             ORDER NOW
           </button>

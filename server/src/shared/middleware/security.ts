@@ -5,6 +5,7 @@ import mongoSanitize from 'express-mongo-sanitize';
 import hpp from 'hpp';
 import { env } from '../config/environment.js';
 import { Request, Response, NextFunction } from 'express';
+import { logger } from '../utils/logger.js';
 
 /**
  * Helmet — secure HTTP headers
@@ -13,26 +14,49 @@ export const securityHeaders = helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-      imgSrc: ["'self'", 'data:', 'https:'],
-      connectSrc: ["'self'", env.CLIENT_URL],
+      imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
+      connectSrc: ["'self'", env.CLIENT_URL, ...(env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(',').map(s => s.trim()) : [])],
+      frameSrc: ["'none'"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
     },
   },
   crossOriginEmbedderPolicy: false,
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  permissionsPolicy: {
+    features: {
+      camera: ["'none'"],
+      microphone: ["'none'"],
+      geolocation: ["'none'"],
+      payment: ["'self'"],
+    },
+  },
 });
 
 /**
  * CORS — strict origin whitelisting
  */
-const allowedOrigins = [
-  env.CLIENT_URL,
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:5175',
-  'http://localhost:5176', // Captive portal
-];
+const parseAllowedOrigins = (): string[] => {
+  const defaults = [
+    env.CLIENT_URL,
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://localhost:5175',
+    'http://localhost:5176', // Captive portal
+  ];
+  // Add production origins from env
+  if (env.ALLOWED_ORIGINS) {
+    const extra = env.ALLOWED_ORIGINS.split(',').map(s => s.trim()).filter(Boolean);
+    defaults.push(...extra);
+  }
+  return [...new Set(defaults)];
+};
+
+const allowedOrigins = parseAllowedOrigins();
 
 export const corsConfig = cors({
   origin: (origin, callback) => {
@@ -83,20 +107,30 @@ export const xssProtection = (req: Request, _res: Response, next: NextFunction):
   next();
 };
 
+const sanitizeString = (str: string): string =>
+  str
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+
+const sanitizeValue = (value: any): any => {
+  if (typeof value === 'string') {
+    return sanitizeString(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map(sanitizeValue);
+  }
+  if (typeof value === 'object' && value !== null) {
+    return sanitizeObject(value);
+  }
+  return value;
+};
+
 const sanitizeObject = (obj: Record<string, any>): Record<string, any> => {
   const sanitized: Record<string, any> = {};
   for (const [key, value] of Object.entries(obj)) {
-    if (typeof value === 'string') {
-      sanitized[key] = value
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#x27;');
-    } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      sanitized[key] = sanitizeObject(value);
-    } else {
-      sanitized[key] = value;
-    }
+    sanitized[key] = sanitizeValue(value);
   }
   return sanitized;
 };

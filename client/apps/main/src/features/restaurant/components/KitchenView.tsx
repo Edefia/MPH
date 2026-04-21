@@ -108,6 +108,16 @@ export default function KitchenView() {
               <span className="rest-ticket__qty">{item.quantity}×</span>
               <div>
                 <div className="rest-ticket__name">{item.name}</div>
+                {(item.selectedVariant || (item.selectedAddons && item.selectedAddons.length > 0)) && (
+                  <div className="rest-ticket__options">
+                    {item.selectedVariant && (
+                      <span className="rest-ticket__opt">{item.selectedVariant.name}</span>
+                    )}
+                    {item.selectedAddons?.map((a: any) => (
+                      <span key={a.name} className="rest-ticket__opt">+ {a.name}</span>
+                    ))}
+                  </div>
+                )}
                 {item.notes && <div className="rest-ticket__note">Note: {item.notes}</div>}
               </div>
             </li>

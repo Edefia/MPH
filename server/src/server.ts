@@ -24,6 +24,7 @@ const startServer = async () => {
           'http://localhost:5174',
           'http://localhost:5175',
           'http://localhost:5176',
+          ...(env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(',').map(s => s.trim()) : []),
         ],
         methods: ['GET', 'POST'],
         credentials: true,

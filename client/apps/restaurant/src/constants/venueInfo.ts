@@ -2,48 +2,47 @@ import type { Venue } from '../types/venue';
 
 export const VENUE_INFO: Venue = {
   id: 'metro-plus-kitchen', // Managed locally as it is static
-  name: 'METRO Kitchen',
+  name: 'Metro Kitchen',
   slug: 'metro-plus-kitchen',
-  tagline: 'Crafted with the finest local ingredients, enjoy savoury flavours and signature cocktails from our Asian-fusion restaurant and bar.',
-  description: `Relish a taste of Asian-inspired cuisine, crafted with the finest local ingredients for a truly indulgent dining experience at METRO PLUS Kitchen.
+  tagline: 'Enjoy your favorite local meals made with fresh ingredients and a lot of love. Good food, good vibes, and a place that feels like home',
+  description: `Welcome to Metro Kitchen! Our menu is carefully curated to offer you a delightful dining experience with the best of Ghanaian cuisine.
 
-Whether you are looking to enjoy signature cocktails by our mixologists or savour bold flavours from our à la carte menu, the METRO PLUS Kitchen sets the tone for an indulgent gourmet journey at Metro Plus Hotel.
+Whether you are craving the comfort of traditional Fufu, the rich taste of authentic Waakye, or our special Banku and Tilapia, Metro Kitchen sets the perfect tone for an indulgent gourmet journey.
 
-Designed to elevate your dining experience, the elegant bar offers a 360-degree seating option around its pristine marble counter that will enable you enjoy it up close while the creativity and flair of our seasoned mixologists are at their best. With splendid views of the lush gardens and cascading water fountain, the outdoor restaurant offers a refined take on Asian-fusion adventure at its finest.
+Conveniently located at UCC, Amamoma, inside the Metro Plus Hostel (Old Casa Deropa Building), our restaurant offers premium, middle-class elegance where comfort meets culinary excellence. Enjoy splendid views and a vibrant atmosphere as you explore our local favorites.
 
-Embrace a unique dining experience.`,
-  cuisine: 'Asian fusion',
-  style: 'À la carte',
-  dressCode: 'Smart Casual',
-  hours: 'Mon – Sun 12:00 – 00:00',
+Embrace a unique dining experience where every meal is special.`,
+  cuisine: 'Home-style Ghanaian',
+  experience: 'Casual & Comforting',
+  specialty: 'Smoky Jollof & Waakye',
+  hours: 'All Day Dining (12pm - 12am)',
   contact: {
-    phone: '+233 242 436 011',
-    email: 'reservation@metroplushotel.com',
+    phone: '0242771588', // Call to order / WhatsApp
   },
   images: {
-    hero: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303791/metro-plus/restaurant/assets/kgblmb0tbfmjulqlxale.jpg',
+    hero: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776796023/hero_wwl56t.jpg',
     gallery: [
       'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303796/metro-plus/restaurant/assets/lwzpogjoijcmxjvy9zil.jpg',
       'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303758/metro-plus/restaurant/assets/chfwejnoknfaxryte2ub.jpg',
       'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg'
     ],
     featured: [
-      'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303758/metro-plus/restaurant/assets/chfwejnoknfaxryte2ub.jpg',
-      'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg'
+      'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776797474/logo_mt61db.jpg',
+      'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303758/metro-plus/restaurant/assets/chfwejnoknfaxryte2ub.jpg'
     ],
   },
-  menuUrl: '#',
+  menuUrl: '/menu',
   reservationLink: '#',
   highlights: [
     {
-      title: 'Indulgent Flavours',
-      description: 'Indulge in the most exquisite and hand-picked selection of Asian-fusion delicacies crafted with the finest ingredients.',
-      image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg',
+      title: 'Our Famous Smoky Jollof',
+      description: 'Our Jollof rice is cooked with fresh ginger, garlic, and rich tomato sauce for that authentic smoky flavor you love.',
+      image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303758/metro-plus/restaurant/assets/chfwejnoknfaxryte2ub.jpg',
     },
     {
-      title: 'Daily Dish',
-      description: 'Discover our chef\'s daily special — a curated selection that changes with the seasons.',
-      image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303765/metro-plus/restaurant/assets/xomdxfjnldovrt4rn6iq.jpg',
+      title: 'Jollof Rice with Chicken',
+      description: 'Enjoy large, fresh Tilapia grilled to perfection and served with hot, soft Banku and our special pepper sauce.',
+      image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776790014/jollof_z1rjfw.jpg',
     },
   ],
   isActive: true,

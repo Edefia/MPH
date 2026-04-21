@@ -606,6 +606,22 @@
   font-style: italic;
 }
 
+.rest-ticket__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.rest-ticket__opt {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--gold-dark);
+  background: var(--gold-muted);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
 .rest-ticket__action {
   width: 100%;
   display: flex;
@@ -838,4 +854,133 @@
 }
 .rest-dynamic-item .rest-form-input {
   padding: 0.5rem 0.75rem;
+}
+
+/* ─── Responsive Mobile Adjustments ─── */
+@media (max-width: 768px) {
+  .rest-dashboard {
+    padding: var(--space-4) 0;
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .rest-header {
+    margin-bottom: var(--space-6);
+    padding: 0 var(--space-4) var(--space-4);
+    text-align: center;
+  }
+  .rest-header__title {
+    font-size: var(--text-2xl);
+    justify-content: center;
+  }
+  .rest-header__icon {
+    width: 24px; height: 24px;
+  }
+  .rest-header__subtitle {
+    font-size: 13px;
+    opacity: 0.7;
+    margin-top: 4px;
+  }
+
+  /* Premium Capsule Tabs */
+  .rest-tabs-wrapper {
+    margin-bottom: var(--space-8);
+    width: 100%;
+    padding: 0 var(--space-4);
+  }
+  .rest-tabs {
+    display: flex;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    padding: 6px;
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-full);
+    border: 1px solid var(--border);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .rest-tabs::-webkit-scrollbar { display: none; }
+
+  .rest-tab {
+    padding: 8px 20px;
+    font-size: 10px;
+    border-radius: var(--radius-full);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+    gap: var(--space-2);
+    background: transparent;
+  }
+  .rest-tab::after { display: none; } /* Remove the line */
+
+  .rest-tab--active {
+    background: var(--gold);
+    color: var(--white);
+    box-shadow: 0 4px 12px rgba(197, 164, 126, 0.3);
+  }
+  .rest-tab--active svg { color: var(--white); }
+
+  /* Content Spacing */
+  .rest-content {
+    padding: 0 var(--space-4);
+  }
+
+  /* Luxury Stats Grid (Full-width Revenue + 2-column Others) */
+  .rest-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+  }
+
+  .rest-stat-widget {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-5);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    transition: transform 0.3s ease;
+  }
+  
+  /* Today's Revenue (First card) should be full width */
+  .rest-stat-widget:first-child {
+    grid-column: span 2;
+    flex-direction: row;
+    align-items: center;
+    background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+    border-color: var(--gold-muted);
+  }
+
+  .rest-stat-widget__icon-wrap {
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-bottom: var(--space-2);
+  }
+  .rest-stat-widget:first-child .rest-stat-widget__icon-wrap {
+    margin-bottom: 0;
+    margin-right: var(--space-4);
+  }
+
+  .rest-stat-widget__title {
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+  .rest-stat-widget__value {
+    font-size: var(--text-xl);
+  }
+  .rest-stat-widget:first-child .rest-stat-widget__value {
+    font-size: var(--text-2xl);
+  }
+
+  /* Table Adjustments */
+  .rest-table-wrapper {
+    margin: 0 -var(--space-4);
+    padding: 0 var(--space-4);
+    width: calc(100% + var(--space-8));
+  }
+  .rest-table-toolbar {
+    padding: var(--space-4) 0;
+  }
 }

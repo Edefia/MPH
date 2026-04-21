@@ -286,6 +286,76 @@
   text-transform: uppercase;
 }
 
+/* On-card Options */
+.menu-card__opts-section {
+  margin-top: 14px;
+  margin-bottom: 12px;
+}
+
+.menu-card__opts-label {
+  display: block;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--color-gray-light);
+  margin-bottom: 10px;
+  font-weight: 700;
+  font-family: var(--font-sans);
+}
+
+.menu-card__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.menu-card__opt-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--color-white);
+  border: 1px solid var(--color-gold-muted);
+  color: var(--color-charcoal);
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 6px;
+  font-family: var(--font-sans);
+  user-select: none;
+}
+
+.menu-card__opt-price {
+  font-size: 10px;
+  color: var(--color-gray-text);
+  font-weight: 400;
+  margin-left: 4px;
+  transition: color 0.3s ease;
+}
+
+.menu-card__opt-pill:hover {
+  border-color: var(--color-gold);
+  background: var(--color-cream);
+  box-shadow: 0 4px 12px rgba(197, 164, 126, 0.1);
+  transform: translateY(-1px);
+}
+
+.menu-card__opt-pill.active {
+  background: var(--color-navy);
+  border-color: var(--color-navy);
+  color: var(--color-gold);
+  box-shadow: 0 4px 12px rgba(26, 35, 50, 0.15);
+}
+
+.menu-card__opt-pill.active .menu-card__opt-price {
+  color: rgba(197, 164, 126, 0.8);
+}
+
+.menu-card__opt-pill svg {
+  flex-shrink: 0;
+}
+
 .menu-card__add-btn {
   margin-top: auto;
   display: flex; align-items: center; justify-content: center;

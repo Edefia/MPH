@@ -5,7 +5,7 @@ import { eventBus, SystemEvents } from '../../shared/events/eventBus.js';
 import { logger } from '../../shared/utils/logger.js';
 import { NotFoundError, BadRequestError } from '../../shared/middleware/errorHandler.js';
 import { paginationMeta, type PaginationQuery } from '../../shared/utils/pagination.js';
-import { sendSMS, smsTemplates } from '../../shared/utils/smsService.js';
+import { sendSMS, sendSMSWithRetry, smsTemplates } from '../../shared/utils/smsService.js';
 import { sendEmail, emailTemplates } from '../../shared/utils/emailService.js';
 import { initiatePayment, verifyPaymentStatus, processPaymentWebhook, validateWebhookSignature, submitMoolreOtp } from '../../shared/utils/paymentService.js';
 import { getSetting, SETTING_KEYS } from '../../shared/config/settings.model.js';
@@ -119,6 +119,8 @@ class RestaurantService {
           discountPercent: item.discountPercent,
           allergens: item.allergens,
           tags: item.tags,
+          variants: item.variants,
+          addons: item.addons,
           effectivePrice: item.discountPercent > 0
             ? +(item.price * (1 - item.discountPercent / 100)).toFixed(2)
             : item.price,
@@ -143,6 +145,7 @@ class RestaurantService {
 
   /** Validates cart and prices from DB — used for cash orders and post-payment MoMo order creation. */
   private async compileGuestOrderFromInput(input: GuestOrderInput) {
+    const MAX_ORDER_TOTAL = 5000; // GHS cap — prevent abuse
     const menuItemIds = input.items.map(i => i.menuItemId);
     const menuItems = await MenuItem.find({ _id: { $in: menuItemIds }, isAvailable: true, isDeleted: false });
 
@@ -157,19 +160,59 @@ class RestaurantService {
       const effectivePrice = menuItem.discountPercent > 0
         ? +(menuItem.price * (1 - menuItem.discountPercent / 100)).toFixed(2)
         : menuItem.price;
+
+      // Validate variant price from DB — never trust client prices
+      let variantData: { name: string; price: number } | undefined;
+      if ((item as any).selectedVariant?.name && menuItem.variants?.length) {
+        const dbVariant = menuItem.variants.find(
+          v => v.name.toLowerCase() === (item as any).selectedVariant.name.toLowerCase()
+        );
+        if (dbVariant) {
+          variantData = { name: dbVariant.name, price: dbVariant.price };
+        }
+        // Silently ignore invalid variants (fallback to base price)
+      }
+
+      // Validate addon prices from DB — never trust client prices
+      const addonData: { name: string; price: number }[] = [];
+      if (Array.isArray((item as any).selectedAddons) && menuItem.addons?.length) {
+        for (const clientAddon of (item as any).selectedAddons) {
+          const dbAddon = menuItem.addons.find(
+            a => a.name.toLowerCase() === clientAddon.name?.toLowerCase()
+          );
+          if (dbAddon) {
+            addonData.push({ name: dbAddon.name, price: dbAddon.price });
+          }
+          // Silently ignore addons not found in DB
+        }
+      }
+
+      const basePrice = variantData?.price ?? effectivePrice;
+      const addonTotal = addonData.reduce((sum, a) => sum + a.price, 0);
+      const unitPrice = +(basePrice + addonTotal).toFixed(2);
+
       return {
         menuItem: menuItem._id,
         name: menuItem.name,
-        price: effectivePrice,
+        price: unitPrice,
         quantity: item.quantity,
-        total: +(effectivePrice * item.quantity).toFixed(2),
+        total: +(unitPrice * item.quantity).toFixed(2),
         notes: item.notes || '',
+        selectedVariant: variantData,
+        selectedAddons: addonData,
       };
     });
 
     const subtotal = +orderItems.reduce((sum, i) => sum + i.total, 0).toFixed(2);
+
+    if (subtotal > MAX_ORDER_TOTAL) {
+      throw BadRequestError(`Order total exceeds maximum of GHS ${MAX_ORDER_TOTAL}. Please reduce your order.`);
+    }
+
     const maxPrepTime = Math.max(...menuItems.map(m => m.preparationTime));
     const estimatedReadyTime = new Date(Date.now() + maxPrepTime * 60 * 1000);
+
+    logger.info(`[order] Compiled order: ${orderItems.length} items, GHS ${subtotal}`);
 
     return { orderItems, subtotal, estimatedReadyTime };
   }
@@ -516,6 +559,10 @@ class RestaurantService {
       order.paymentStatus = 'paid';
       order.status = 'confirmed';
       await order.save();
+
+      // Notify kitchen + admin + guest when payment clears
+      logger.info(`[sms] Payment verified for order #${order.orderNumber} — sending kitchen notification`);
+      this.notifyNewOrder(order);
     }
 
     return { order, payment: result };
@@ -541,19 +588,10 @@ class RestaurantService {
             order.paymentStatus = 'paid';
             order.status = 'confirmed';
             await order.save();
-            const phone = order.guestPhone;
-            const name = order.guestName || 'Customer';
-            if (phone) {
-              sendSMS({
-                to: phone,
-                message: smsTemplates.orderConfirmation(
-                  name,
-                  order.orderNumber,
-                  order.total.toFixed(2),
-                  `${Math.ceil((order.estimatedReadyTime!.getTime() - Date.now()) / 60000)} mins`
-                ),
-              }).catch(err => logger.error('Confirmation SMS error:', err));
-            }
+
+            // Notify kitchen + admin + guest when webhook confirms payment
+            logger.info(`[sms] Webhook confirmed payment for order #${order.orderNumber} — sending kitchen notification`);
+            this.notifyNewOrder(order);
           }
         }
       } catch (err) {
@@ -784,7 +822,7 @@ class RestaurantService {
 
     // Notify kitchen
     if (kitchenRecipients.length > 0) {
-      sendSMS({
+      sendSMSWithRetry({
         to: kitchenRecipients,
         message: smsTemplates.kitchenNewOrder(
           order.orderNumber,
@@ -798,7 +836,7 @@ class RestaurantService {
 
     // Notify admin
     if (adminRecipients.length > 0) {
-      sendSMS({
+      sendSMSWithRetry({
         to: adminRecipients,
         message: smsTemplates.adminNewOrder(
           order.orderNumber,

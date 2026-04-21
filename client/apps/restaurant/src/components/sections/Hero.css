@@ -66,12 +66,19 @@
 
 .hero__tagline {
   font-family: var(--font-sans);
-  font-size: clamp(13px, 2.5vw, 14px);
+  font-size: clamp(13px, 2.5vw, 16px);
   font-weight: 300;
   line-height: 1.8;
   color: rgba(255, 255, 255, 0.8);
   max-width: 500px;
   margin: 0 auto clamp(24px, 6vh, 40px);
+}
+
+.hero__actions {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  align-items: center;
 }
 
 .hero__cta {
@@ -80,16 +87,31 @@
   font-weight: 500;
   letter-spacing: 3px;
   text-transform: uppercase;
-  padding: 14px 40px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  color: var(--color-white);
-  background: transparent;
+  padding: 14px 30px;
+  border: 1px solid var(--color-gold);
+  color: var(--color-navy);
+  background: var(--color-gold);
   transition: all 0.3s ease;
+  text-decoration: none;
+  display: inline-block;
 }
 
 .hero__cta:hover {
-  background: var(--color-gold);
-  border-color: var(--color-gold);
+  background: var(--color-white);
+  border-color: var(--color-white);
+  transform: translateY(-2px);
+}
+
+.hero__cta--outline {
+  background: transparent;
+  color: var(--color-white);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.hero__cta--outline:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--color-white);
+  color: var(--color-white);
 }
 
 /* Scroll hint line */
@@ -116,6 +138,11 @@
 @media (max-width: 768px) {
   .hero {
     min-height: 460px;
+  }
+  
+  .hero__actions {
+    flex-direction: column;
+    gap: 15px;
   }
   
   .hero__cta {

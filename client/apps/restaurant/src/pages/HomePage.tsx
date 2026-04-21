@@ -1,54 +1,67 @@
-import { useState } from 'react';
 import { VENUE_INFO } from '@/constants/venueInfo';
 
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import Hero from '@/components/sections/Hero';
 import Introduction from '@/components/sections/Introduction';
-import MenuPreview from '@/components/sections/MenuPreview';
 import Signature from '@/components/sections/Signature';
 import Highlights from '@/components/sections/Highlights';
 import Atmosphere from '@/components/sections/Atmosphere';
 import BackNav from '@/components/sections/BackNav';
-import BookingModal from '@/components/ui/BookingModal';
+import MenuPreview from '@/components/sections/MenuPreview';
+
+// New sections
+import AffordableDining from '@/components/sections/AffordableDining';
+import MenuShowcase from '@/components/sections/MenuShowcase';
+import CallToOrder from '@/components/sections/CallToOrder';
+import GhanaianDishes from '@/components/sections/GhanaianDishes';
+import WhyChooseUs from '@/components/sections/WhyChooseUs';
+
 
 export default function HomePage() {
-  const [bookingOpen, setBookingOpen] = useState(false);
   const venue = VENUE_INFO;
 
   return (
     <>
-      <Navbar onBookClick={() => setBookingOpen(true)} />
+      <Navbar />
 
       <main>
         <Hero
           name={venue.name}
           tagline={venue.tagline}
           heroImage={venue.images.hero}
-          onBookClick={() => setBookingOpen(true)}
         />
 
         <Introduction
-          heading="A Symphony of Ghanaian Flavors"
-          description={`Welcome to METRO Kitchen, an exclusive culinary destination by Metro Plus Hostel, where the rich traditions of authentic Ghanaian cuisine meet modern luxury.\n\nOur Kitchen Cooks crafts each dish with meticulous attention, harmonizing local ingredients and time-honored recipes with contemporary techniques. We deliver not just a meal, but an unforgettable dining experience.`}
+          heading="Good Food, Local Roots"
+          description="Welcome to METRO Kitchen! We're here to serve you the best Ghanaian dishes using fresh ingredients and recipes that have been in our families for years. Whether you're here for lunch or ordering for home, we make sure every plate is made with care and lots of flavor."
           instagramUrl="https://www.instagram.com/"
         />
 
         <MenuPreview />
 
+        <AffordableDining />
+        
+        <MenuShowcase />
+        
+        <CallToOrder />
+
+        <GhanaianDishes />
+
+        <WhyChooseUs />
+
         <Signature
           image={venue.images.featured[0]}
           cuisine={venue.cuisine}
-          style={venue.style}
-          dressCode={venue.dressCode}
+          experience={venue.experience}
+          specialty={venue.specialty}
           hours={venue.hours}
           phone={venue.contact.phone}
           email={venue.contact.email}
-          onBookClick={() => setBookingOpen(true)}
         />
 
         <Highlights highlights={venue.highlights} />
-
+        
         <Atmosphere
           image={venue.images.gallery[0]}
           alt={`${venue.name} — dining atmosphere`}
@@ -58,12 +71,6 @@ export default function HomePage() {
       </main>
 
       <Footer />
-
-      <BookingModal
-        isOpen={bookingOpen}
-        onClose={() => setBookingOpen(false)}
-        venueName={venue.name}
-      />
     </>
   );
 }

@@ -1,0 +1,80 @@
+.values-section {
+  background-color: var(--color-cream);
+}
+
+.values-header {
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto 60px;
+}
+
+.values-subtitle {
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--color-gold);
+  margin-bottom: 15px;
+  font-weight: 500;
+}
+
+.values-title {
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  color: var(--color-navy);
+}
+
+.values-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 40px;
+}
+
+.value-card {
+  text-align: center;
+  padding: 40px 30px;
+  background: var(--color-white);
+  border-radius: 0;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.value-card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+}
+
+.value-icon-wrapper {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 25px;
+  background-color: var(--color-cream-dark);
+  color: var(--color-gold);
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.value-card:hover .value-icon-wrapper {
+  background-color: var(--color-navy);
+  color: var(--color-white);
+}
+
+.value-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--color-navy);
+  margin-bottom: 15px;
+}
+
+.value-card-desc {
+  font-size: 1rem;
+  color: var(--color-gray-text);
+  line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+  .values-grid {
+    gap: 20px;
+  }
+}

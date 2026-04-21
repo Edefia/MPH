@@ -101,8 +101,16 @@ export default function OrderManager() {
                     <div className="rest-item-sub">{order.orderType?.replace('_', ' ').toUpperCase()} {order.deliveryRoom ? `- Room ${order.deliveryRoom}` : ''}</div>
                   </td>
                   <td>
-                    <div className="max-w-[250px] truncate" title={order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ')}>
-                      {order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ')}
+                    <div className="max-w-[250px] truncate" title={order.items.map((i: any) => `${i.quantity}x ${i.name}${i.selectedVariant ? ` (${i.selectedVariant.name})` : ''}${i.selectedAddons?.length ? ` + ${i.selectedAddons.map((a: any) => a.name).join(', ')}` : ''}`).join(', ')}>
+                      {order.items.map((i: any) => (
+                        <div key={i._id || i.menuItem}>
+                          {i.quantity}x {i.name}
+                          {i.selectedVariant && <span className="text-[10px] text-gold ml-1">({i.selectedVariant.name})</span>}
+                          {i.selectedAddons?.map((a: any) => (
+                            <span key={a.name} className="text-[10px] text-gray-400 ml-1">+{a.name}</span>
+                          ))}
+                        </div>
+                      ))}
                     </div>
                   </td>
                   <td className="rest-price">

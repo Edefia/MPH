@@ -135,22 +135,18 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(cartReducer, { items: [], isOpen: false });
-
-  // Load from localStorage on mount
-  useEffect(() => {
+  const [state, dispatch] = useReducer(cartReducer, { items: [], isOpen: false }, (initial) => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          dispatch({ type: 'LOAD_CART', payload: parsed });
-        }
+        if (Array.isArray(parsed)) return { ...initial, items: parsed };
       }
-    } catch {
-      // Ignore parse errors
+    } catch (e) {
+      console.error('Cart failed to initialize from storage:', e);
     }
-  }, []);
+    return initial;
+  });
 
   // Persist to localStorage on change
   useEffect(() => {

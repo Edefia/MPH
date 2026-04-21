@@ -43,12 +43,11 @@ export default function Footer() {
           <div className="footer__col">
             <h4 className="footer__heading">Support</h4>
             <a href="#" className="footer__link">Contact Us</a>
-            <a href="#" className="footer__link">Modify or cancel a booking</a>
-            <a href="#" className="footer__link">Press Room</a>
+            <a href="#" className="footer__link">Delivery Information</a>
           </div>
 
           <div className="footer__col footer__col--subscribe">
-            <h4 className="footer__heading">Sign up for offers, news and travel inspiration</h4>
+            <h4 className="footer__heading">Sign up for offers and hostel updates</h4>
             <div className="footer__subscribe">
               <input
                 type="email"
@@ -73,10 +72,8 @@ export default function Footer() {
           <div className="footer__legal">
             <a href="#" className="footer__legal-link">Legal</a>
             <a href="#" className="footer__legal-link">Privacy Policy</a>
-            <a href="#" className="footer__legal-link">Imprint</a>
-            <a href="#" className="footer__legal-link">Sitemap</a>
           </div>
-          <p className="footer__copyright">© {new Date().getFullYear()} Metro Plus Hotel</p>
+          <p className="footer__copyright">© {new Date().getFullYear()} Metro Plus Hostel</p>
         </div>
       </div>
     </footer>

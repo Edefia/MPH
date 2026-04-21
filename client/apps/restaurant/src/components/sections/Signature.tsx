@@ -1,26 +1,22 @@
-import { Phone, Globe } from 'lucide-react';
+import { Phone } from 'lucide-react';
 import './Signature.css';
 
 interface SignatureProps {
   image: string;
   cuisine: string;
-  style: string;
-  dressCode: string;
+  experience: string;
+  specialty: string;
   hours: string;
   phone: string;
-  email: string;
-  onBookClick: () => void;
 }
 
 export default function Signature({
   image,
   cuisine,
-  style,
-  dressCode,
+  experience,
+  specialty,
   hours,
-  phone,
-  email,
-  onBookClick,
+  phone
 }: SignatureProps) {
   return (
     <section className="signature section-padding" aria-label="Restaurant details">
@@ -38,21 +34,31 @@ export default function Signature({
 
           {/* Info Panel */}
           <div className="signature__info">
+            <p className="signature__subtitle">WHY YOU'LL LOVE US</p>
+            <h2 className="signature__title">Made with Care</h2>
+            <div className="signature__divider" />
+            <p className="signature__description">
+              At Metro Kitchen, we're proud of our roots. We take the time to prepare 
+              our food properly, just like your grandmother would. From the spice in 
+              our waakye to the richness of our soups, you can taste the difference 
+              when food is made with passion.
+            </p>
+
             <div className="signature__meta">
               <div className="signature__meta-row">
                 <span className="signature__meta-label">Cuisine</span>
                 <span className="signature__meta-value">{cuisine}</span>
               </div>
               <div className="signature__meta-row">
-                <span className="signature__meta-label">Style</span>
-                <span className="signature__meta-value">{style}</span>
+                <span className="signature__meta-label">Experience</span>
+                <span className="signature__meta-value">{experience}</span>
               </div>
               <div className="signature__meta-row">
-                <span className="signature__meta-label">Dress code</span>
-                <span className="signature__meta-value">{dressCode}</span>
+                <span className="signature__meta-label">Specialty</span>
+                <span className="signature__meta-value">{specialty}</span>
               </div>
               <div className="signature__meta-row">
-                <span className="signature__meta-label">All-day dining</span>
+                <span className="signature__meta-label">Serving</span>
                 <span className="signature__meta-value">{hours}</span>
               </div>
             </div>
@@ -62,21 +68,18 @@ export default function Signature({
                 <Phone size={14} />
                 <span>{phone}</span>
               </a>
-              <a href={`mailto:${email}`} className="signature__contact-link">
-                <Globe size={14} />
-                <span>{email}</span>
-              </a>
+
             </div>
 
             <div className="signature__actions">
-              <button
+              <a
+                href="#call-to-order"
                 className="signature__cta signature__cta--primary"
-                onClick={onBookClick}
               >
-                Reserve a Table
-              </button>
-              <a href="#menu" className="signature__cta signature__cta--secondary">
-                Get Directions →
+                Order Now
+              </a>
+              <a href="/menu" className="signature__cta signature__cta--secondary">
+                View Menu →
               </a>
             </div>
           </div>

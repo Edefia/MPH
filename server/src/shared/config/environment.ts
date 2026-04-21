@@ -45,6 +45,9 @@ const envSchema = z.object({
   /** Comma-separated emails for new restaurant order alerts (kitchen/admin) */
   STAFF_ORDER_EMAILS: z.string().default(''),
 
+  // CORS — comma-separated production origins (e.g., https://restaurant.yourdomain.com,https://yourdomain.com)
+  ALLOWED_ORIGINS: z.string().default(''),
+
   // Omada
   OMADA_CONTROLLER_URL: z.string().default('https://192.168.1.1'),
   OMADA_CONTROLLER_PORT: z.coerce.number().default(8043),

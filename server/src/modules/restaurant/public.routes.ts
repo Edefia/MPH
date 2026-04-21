@@ -3,6 +3,7 @@ import { restaurantController } from './restaurant.controller.js';
 import { venueController } from './venue.controller.js';
 import { validate } from '../../shared/middleware/validate.js';
 import { createReservationSchema } from './venue.validation.js';
+import { paymentLimiter, rateLimiter } from '../../shared/middleware/rateLimiter.js';
 import {
   guestOrderSchema,
   initiatePaymentSchema,
@@ -10,6 +11,14 @@ import {
   submitPaymentOtpSchema,
   trackOrderSchema,
 } from './restaurant.validation.js';
+
+// Rate limiter: max 5 orders per 5 minutes per IP
+const orderLimiter = rateLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 5,
+  keyPrefix: 'restaurant_order',
+  message: 'Too many orders. Please wait a few minutes before trying again.',
+});
 
 const router = Router();
 
@@ -25,20 +34,20 @@ router.get('/menu', (req, res, next) => restaurantController.getPublicMenu(req, 
 router.get('/menu/featured', (req, res, next) => restaurantController.getFeaturedItems(req, res, next));
 
 // Guest Orders (cash / non-MoMo — MoMo uses /checkout/momo)
-router.post('/orders', validate(guestOrderSchema), (req, res, next) => restaurantController.createGuestOrder(req, res, next));
+router.post('/orders', orderLimiter, validate(guestOrderSchema), (req, res, next) => restaurantController.createGuestOrder(req, res, next));
 
 // MoMo: charge first, order created only after Moolre confirms funds
-router.post('/checkout/momo', validate(moolreGuestCheckoutSchema), (req, res, next) =>
+router.post('/checkout/momo', orderLimiter, paymentLimiter, validate(moolreGuestCheckoutSchema), (req, res, next) =>
   restaurantController.startMoolreCheckout(req, res, next)
 );
-router.post('/checkout/momo/:paymentRef/otp', validate(submitPaymentOtpSchema), (req, res, next) =>
+router.post('/checkout/momo/:paymentRef/otp', paymentLimiter, validate(submitPaymentOtpSchema), (req, res, next) =>
   restaurantController.submitMoolreCheckoutOtp(req, res, next)
 );
 router.get('/checkout/momo/:paymentRef', (req, res, next) => restaurantController.getMoolreCheckoutStatus(req, res, next));
 
 // Legacy: order created before pay (avoid for MoMo)
-router.post('/orders/:id/pay', validate(initiatePaymentSchema), (req, res, next) => restaurantController.initiatePayment(req, res, next));
-router.post('/orders/:id/pay/otp', validate(submitPaymentOtpSchema), (req, res, next) => restaurantController.submitPaymentOtp(req, res, next));
+router.post('/orders/:id/pay', paymentLimiter, validate(initiatePaymentSchema), (req, res, next) => restaurantController.initiatePayment(req, res, next));
+router.post('/orders/:id/pay/otp', paymentLimiter, validate(submitPaymentOtpSchema), (req, res, next) => restaurantController.submitPaymentOtp(req, res, next));
 router.get('/orders/:id/payment-status', (req, res, next) => restaurantController.verifyPayment(req, res, next));
 
 // Webhook (Moolre callback)

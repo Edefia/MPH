@@ -4,10 +4,9 @@ interface HeroProps {
   name: string;
   tagline: string;
   heroImage: string;
-  onBookClick: () => void;
 }
 
-export default function Hero({ name, tagline, heroImage, onBookClick }: HeroProps) {
+export default function Hero({ name, tagline, heroImage }: HeroProps) {
   return (
     <section className="hero" role="banner" aria-label="Restaurant hero">
       <div className="hero__bg">
@@ -23,13 +22,14 @@ export default function Hero({ name, tagline, heroImage, onBookClick }: HeroProp
         <p className="hero__subtitle">METRO PLUS HOSTEL</p>
         <h1 className="hero__title">{name}</h1>
         <p className="hero__tagline">{tagline}</p>
-        <button
-          className="hero__cta"
-          onClick={onBookClick}
-          aria-label="Reserve a table"
-        >
-          RESERVE A TABLE
-        </button>
+        <div className="hero__actions">
+          <a href="#call-to-order" className="hero__cta" aria-label="Call to Order">
+            CALL TO ORDER
+          </a>
+          <a href="#menu" className="hero__cta hero__cta--outline" aria-label="View Menu">
+            VIEW MENU
+          </a>
+        </div>
       </div>
 
       <div className="hero__scroll-hint" aria-hidden="true">

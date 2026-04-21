@@ -78,6 +78,37 @@ export const sendSMS = async (options: SMSOptions): Promise<boolean> => {
   }
 };
 
+/**
+ * Send SMS with automatic retry on failure (max 2 retries, 30s delay)
+ * Use this for critical notifications like kitchen orders
+ */
+export const sendSMSWithRetry = async (options: SMSOptions, maxRetries = 2): Promise<boolean> => {
+  const success = await sendSMS(options);
+  if (success) return true;
+
+  // Schedule retries for critical messages
+  let retryCount = 0;
+  const retry = () => {
+    retryCount++;
+    logger.info(`[sms-retry] Retry ${retryCount}/${maxRetries} for ${Array.isArray(options.to) ? options.to.join(',') : options.to}`);
+    sendSMS(options).then(ok => {
+      if (!ok && retryCount < maxRetries) {
+        setTimeout(retry, 30000);
+      } else if (ok) {
+        logger.info(`[sms-retry] Retry ${retryCount} succeeded`);
+      } else {
+        logger.error(`[sms-retry] All ${maxRetries} retries exhausted`);
+      }
+    }).catch(err => {
+      logger.error(`[sms-retry] Retry ${retryCount} error:`, err);
+      if (retryCount < maxRetries) setTimeout(retry, 30000);
+    });
+  };
+
+  setTimeout(retry, 30000);
+  return false; // Initial send failed, retrying in background
+};
+
 // ─── SMS Templates ──────────────────────────────────────────
 
 export const smsTemplates = {

@@ -280,3 +280,73 @@
   font-style: italic;
   font-size: var(--text-sm);
 }
+
+/* ─── Responsive Mobile Adjustments ─── */
+@media (max-width: 768px) {
+  /* Header adjustments */
+  .res-manager__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+  .res-manager__title {
+    font-size: var(--text-xl);
+  }
+
+  /* Stats grid stacks vertically */
+  .res-manager__stats {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  /* Filters stack vertically */
+  .res-manager__filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+
+  /* Search input takes full width */
+  .res-search {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  /* Tabs inside filters optionally scroll or flex-wrap */
+  .res-tabs {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+  }
+  .res-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .res-tabs {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .res-tab {
+    flex: 1;
+    text-align: center;
+  }
+
+  /* Ensure table overflows horizontally instead of breaking layout */
+  .res-manager__table-wrap {
+    margin: 0 -var(--space-4);
+    border-radius: 0;
+    overflow-x: auto;
+    width: calc(100% + calc(var(--space-4) * 2));
+  }
+  
+  .res-table {
+    min-width: 600px; /* Force table to maintain a minimum readable width */
+  }
+
+  .res-loading, .res-empty {
+    padding: var(--space-10) var(--space-4);
+  }
+}

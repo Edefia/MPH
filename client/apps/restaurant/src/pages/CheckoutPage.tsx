@@ -4,7 +4,6 @@ import { useCart } from '@/hooks/useCart';
 import { useCreateGuestOrder, useStartMoolreCheckout, useSubmitMoolreCheckoutOtp } from '@/hooks/useOrders';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import CartDrawer from '@/components/ui/CartDrawer';
 import './CheckoutPage.css';
 
 type OrderType = 'dine_in' | 'takeaway' | 'room_delivery';
@@ -42,7 +41,6 @@ export default function CheckoutPage() {
     return (
       <>
         <Navbar onBookClick={openCart} />
-        <CartDrawer />
         <div className="checkout-empty">
           <div className="checkout-empty__content">
             <h2>Your cart is empty</h2>
@@ -171,7 +169,6 @@ export default function CheckoutPage() {
   return (
     <>
       <Navbar onBookClick={openCart} />
-      <CartDrawer />
 
       <main className="checkout-page">
         <div className="checkout-page__inner container-luxury">

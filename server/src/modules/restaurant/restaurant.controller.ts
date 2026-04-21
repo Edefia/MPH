@@ -163,7 +163,8 @@ class RestaurantController {
   async handlePaymentWebhook(req: Request, res: Response, next: NextFunction) {
     try {
       const signature = (req.headers['x-moolre-signature'] as string) || '';
-      const rawBody = JSON.stringify(req.body);
+      // Use preserved raw body for accurate signature verification
+      const rawBody = (req as any).rawBody || JSON.stringify(req.body);
       const success = await restaurantService.handlePaymentWebhook(rawBody, signature, req.body);
       // Always return 200 to prevent retries
       apiResponse({ res, message: success ? 'Webhook processed' : 'Webhook failed', data: { received: true } });

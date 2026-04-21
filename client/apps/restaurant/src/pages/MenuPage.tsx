@@ -3,8 +3,7 @@ import { usePublicMenu } from '@/hooks/useMenu';
 import { useCart } from '@/hooks/useCart';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import CartDrawer from '@/components/ui/CartDrawer';
-import ProductModal from '@/components/ui/ProductModal';
+import { Check, Plus } from 'lucide-react';
 import type { PublicMenuItem } from '@/types/restaurant';
 import './MenuPage.css';
 
@@ -15,9 +14,26 @@ export default function MenuPage() {
   const { addItem, totalItems, openCart } = useCart();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [customizingItem, setCustomizingItem] = useState<PublicMenuItem | null>(null);
+  const [selections, setSelections] = useState<Record<string, { variant?: { name: string; price: number }; addons: { name: string; price: number }[] }>>({});
   const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const navRef = useRef<HTMLDivElement>(null);
+
+  // Initialize variant selections when menu data arrives
+  useEffect(() => {
+    if (menu) {
+      const initial: typeof selections = {};
+      menu.forEach(cat => {
+        cat.items.forEach(item => {
+          if (item.variants && item.variants.length > 0) {
+            initial[item.id] = { variant: item.variants[0], addons: [] };
+          } else {
+            initial[item.id] = { addons: [] };
+          }
+        });
+      });
+      setSelections(prev => ({ ...initial, ...prev }));
+    }
+  }, [menu]);
 
   // Set first category as active on load
   useEffect(() => {
@@ -68,12 +84,36 @@ export default function MenuPage() {
     ),
   })).filter(section => section.items.length > 0);
 
-  const handleAddToCart = (item: PublicMenuItem) => {
-    if ((item.variants && item.variants.length > 0) || (item.addons && item.addons.length > 0)) {
-      setCustomizingItem(item);
-    } else {
-      addItem(item);
+  const toggleSelection = (itemId: string, type: 'variant' | 'addon', option: { name: string; price: number }) => {
+    setSelections(prev => {
+      const current = prev[itemId] || { addons: [] };
+      if (type === 'variant') {
+        const isSame = current.variant?.name === option.name;
+        return { ...prev, [itemId]: { ...current, variant: isSame ? undefined : option } };
+      } else {
+        const alreadySelected = current.addons.find(a => a.name === option.name);
+        const newAddons = alreadySelected
+          ? current.addons.filter(a => a.name !== option.name)
+          : [...current.addons, option];
+        return { ...prev, [itemId]: { ...current, addons: newAddons } };
+      }
+    });
+  };
+
+  const getItemPrice = (item: PublicMenuItem) => {
+    const selection = selections[item.id];
+    let price = selection?.variant?.price ?? item.effectivePrice;
+    if (selection?.addons) {
+      price += selection.addons.reduce((sum, a) => sum + a.price, 0);
     }
+    return price;
+  };
+
+  const handleAddToCart = (item: PublicMenuItem) => {
+    const selection = selections[item.id];
+    const variant = selection?.variant || (item.variants?.[0]);
+    const addons = selection?.addons || [];
+    addItem(item, variant, addons);
   };
 
   if (isLoading) {
@@ -88,11 +128,6 @@ export default function MenuPage() {
   return (
     <>
       <Navbar onBookClick={openCart} />
-      <CartDrawer />
-      <ProductModal 
-        product={customizingItem} 
-        onClose={() => setCustomizingItem(null)} 
-      />
 
       <main className="menu-page">
         {/* Hero Banner */}
@@ -192,10 +227,10 @@ export default function MenuPage() {
                       <div className="menu-card__top">
                         <h3 className="menu-card__name">{item.name}</h3>
                         <div className="menu-card__prices">
-                          {item.discountPercent > 0 && (
+                          {item.discountPercent > 0 && !selections[item.id]?.variant && (
                             <span className="menu-card__price--old">GHS {item.price.toFixed(2)}</span>
                           )}
-                          <span className="menu-card__price">GHS {item.effectivePrice.toFixed(2)}</span>
+                          <span className="menu-card__price">GHS {getItemPrice(item).toFixed(2)}</span>
                         </div>
                       </div>
                       {item.description && (
@@ -218,6 +253,53 @@ export default function MenuPage() {
                           </div>
                         )}
                       </div>
+
+                      {/* Variants Selection */}
+                      {item.variants && item.variants.length > 0 && (
+                        <div className="menu-card__opts-section">
+                          <span className="menu-card__opts-label">Select Size</span>
+                          <div className="menu-card__options">
+                            {item.variants.map(v => {
+                              const isActive = selections[item.id]?.variant?.name === v.name;
+                              return (
+                                <button
+                                  key={v.name}
+                                  className={`menu-card__opt-pill ${isActive ? 'active' : ''}`}
+                                  onClick={() => toggleSelection(item.id, 'variant', v)}
+                                  aria-pressed={isActive}
+                                >
+                                  {isActive && <Check className="w-3 h-3" />}
+                                  {v.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Addons Selection */}
+                      {item.addons && item.addons.length > 0 && (
+                        <div className="menu-card__opts-section">
+                          <span className="menu-card__opts-label">Enhance Your Dish</span>
+                          <div className="menu-card__options">
+                            {item.addons.map(a => {
+                              const isActive = selections[item.id]?.addons.some(sel => sel.name === a.name);
+                              return (
+                                <button
+                                  key={a.name}
+                                  className={`menu-card__opt-pill ${isActive ? 'active' : ''}`}
+                                  onClick={() => toggleSelection(item.id, 'addon', a)}
+                                  aria-pressed={isActive}
+                                >
+                                  {isActive ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                                  {a.name}
+                                  {a.price > 0 && <span className="menu-card__opt-price">+GHS {a.price.toFixed(2)}</span>}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                       <button
                         className="menu-card__add-btn"
                         onClick={() => handleAddToCart(item)}

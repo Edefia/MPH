@@ -30,7 +30,16 @@ app.use(corsConfig);
 app.use(compressionMiddleware);
 
 // ─── Body Parsing ────────────────────────────────────────────
-app.use(express.json({ limit: '10kb' }));
+// Preserve raw body for webhook signature verification
+app.use(express.json({
+  limit: '10kb',
+  verify: (req: any, _res, buf) => {
+    // Store raw body for routes that need signature verification (webhooks)
+    if (req.url?.includes('/webhook') || req.headers['x-moolre-signature']) {
+      req.rawBody = buf.toString('utf-8');
+    }
+  },
+}));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use(cookieParser());
 

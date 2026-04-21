@@ -19,6 +19,11 @@ const Header: React.FC = () => {
           <Menu size={20} />
         </button>
 
+        <div className="header-brand">
+          <span className="header-brand-logo">✦</span>
+          <span className="header-brand-text">METRO HOSTEL</span>
+        </div>
+
         <div className="header-search">
           <Search size={16} className="header-search-icon" />
           <input
@@ -38,7 +43,7 @@ const Header: React.FC = () => {
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
         </button>
 
-        <button className="header-icon-btn header-notif-btn" aria-label="Notifications">
+        <button className="header-icon-btn header-notif-btn hide-mobile" aria-label="Notifications">
           <Bell size={18} />
           <span className="header-notif-dot" />
         </button>
@@ -49,7 +54,7 @@ const Header: React.FC = () => {
           </div>
           <div className="header-user-info">
             <span className="header-user-name">{user?.firstName}</span>
-            <span className="header-user-role">{user?.role?.replace('_', ' ')}</span>
+            <span className="header-user-role hide-mobile">{user?.role?.replace('_', ' ')}</span>
           </div>
         </div>
       </div>
