@@ -31,6 +31,8 @@ export default function CheckoutPage() {
   // Payment state
   const [paymentPhone, setPaymentPhone] = useState('');
   const [network, setNetwork] = useState<Network>('mtn');
+  /** Cash order id; MoMo does not create an order until payment clears */
+  const [_orderId, _setOrderId] = useState<string | null>(null);
   const [orderNumber, setOrderNumber] = useState<string>('');
   const [moolrePaymentRef, setMoolrePaymentRef] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -82,6 +84,7 @@ export default function CheckoutPage() {
         paymentMethod: 'cash',
       });
 
+      _setOrderId(order.id);
       clearCart();
       navigate(`/order/${order.id}?number=${order.orderNumber}`);
     } catch (err: any) {
