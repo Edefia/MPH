@@ -8,7 +8,6 @@ import {
   Wallet,
   Receipt,
   UtensilsCrossed,
-  ShoppingCart,
   Bell,
   Calendar,
   Shield,

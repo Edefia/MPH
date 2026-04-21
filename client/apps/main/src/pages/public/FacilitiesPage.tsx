@@ -1,5 +1,3 @@
-import React from 'react';
-
 export default function FacilitiesPage() {
   return (
     <div className="facilities-page" style={{ paddingBottom: '4rem' }}>

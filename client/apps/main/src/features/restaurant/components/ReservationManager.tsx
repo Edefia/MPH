@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Calendar, 
   Users, 
@@ -6,11 +6,8 @@ import {
   Search, 
   CheckCircle, 
   XCircle, 
-  Mail, 
   Phone,
-  Filter,
   MoreVertical,
-  ChevronRight,
   RefreshCw
 } from 'lucide-react';
 import api from '@/lib/api';

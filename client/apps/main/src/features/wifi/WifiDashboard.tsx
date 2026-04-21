@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Wifi, Signal, Smartphone, Users, Ticket, Clock, Shield,
-  Plus, RefreshCw, Ban, Unlock, Trash2, Copy, Search,
-  ChevronDown, X, BarChart3, Zap, Activity,
+  Wifi, Signal, Smartphone, Users, Ticket,
+  Plus, RefreshCw, Ban, Unlock, Copy, Search,
+  X, BarChart3, Zap, Activity,
 } from 'lucide-react';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
@@ -58,7 +58,7 @@ const WifiDashboard: React.FC = () => {
   const queryClient = useQueryClient();
 
   // ─── Data Fetching ────────────────────────────────────────
-  const { data: statsData, isLoading: loadingStats } = useQuery({
+  const { data: statsData } = useQuery({
     queryKey: ['wifi-stats'],
     queryFn: () => api.get('/captive/stats').then(r => r.data.data.stats as Stats),
     refetchInterval: 30000,

@@ -1,5 +1,3 @@
-import React from 'react';
-
 export default function GalleryPage() {
   return (
     <div className="gallery-page" style={{ paddingBottom: '4rem' }}>

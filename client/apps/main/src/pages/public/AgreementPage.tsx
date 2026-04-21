@@ -1,5 +1,3 @@
-import React from 'react';
-
 export default function AgreementPage() {
   return (
     <div className="agreement-page" style={{ paddingBottom: '4rem' }}>

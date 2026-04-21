@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import {
   Users,
@@ -116,7 +115,7 @@ const cardVariants = {
     transition: {
       delay: i * 0.08,
       duration: 0.5,
-      ease: [0.4, 0, 0.2, 1],
+      ease: 'circOut' as any,
     },
   }),
 };

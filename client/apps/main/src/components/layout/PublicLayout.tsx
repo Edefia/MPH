@@ -1,4 +1,3 @@
-import React from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import LandingNavbar from '../../pages/landing/sections/LandingNavbar';
 import LandingFooter from '../../pages/landing/sections/LandingFooter';

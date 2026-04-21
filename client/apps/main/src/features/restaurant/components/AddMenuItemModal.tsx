@@ -14,15 +14,15 @@ const menuItemSchema = z.object({
   categoryId: z.string().min(1, 'Category is required'),
   description: z.string().optional(),
   price: z.coerce.number().min(0, 'Price must be positive'),
-  preparationTime: z.coerce.number().min(1).default(15),
+  preparationTime: z.coerce.number().min(1),
   variants: z.array(z.object({
     name: z.string().min(1, 'Variant name is required'),
     price: z.coerce.number().min(0, 'Positive price required')
-  })).optional().default([]),
+  })).default([]),
   addons: z.array(z.object({
     name: z.string().min(1, 'Addon name is required'),
     price: z.coerce.number().min(0, 'Positive price required')
-  })).optional().default([]),
+  })).default([]),
   image: z.string().optional(),
   imagePublicId: z.string().optional(),
 });
@@ -49,7 +49,7 @@ export default function AddMenuItemModal({ isOpen, onClose }: Props) {
   });
 
   const { control, register, handleSubmit, formState: { errors }, setValue, watch, reset } = useForm<FormData>({
-    resolver: zodResolver(menuItemSchema),
+    resolver: zodResolver(menuItemSchema) as any,
     defaultValues: {
       variants: [],
       addons: [],
@@ -99,8 +99,8 @@ export default function AddMenuItemModal({ isOpen, onClose }: Props) {
     }
   };
 
-  const onSubmit = (data: FormData) => {
-    createMutation.mutate(data);
+  const onSubmit = (data: any) => {
+    createMutation.mutate(data as FormData);
   };
 
   if (!isOpen) return null;
