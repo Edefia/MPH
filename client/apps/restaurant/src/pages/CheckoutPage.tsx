@@ -31,6 +31,7 @@ export default function CheckoutPage() {
   // Payment state
   const [paymentPhone, setPaymentPhone] = useState('');
   const [network, setNetwork] = useState<Network>('mtn');
+  const [orderNumber, setOrderNumber] = useState<string>('');
   const [moolrePaymentRef, setMoolrePaymentRef] = useState('');
   const [otpCode, setOtpCode] = useState('');
 
@@ -118,6 +119,9 @@ export default function CheckoutPage() {
 
       if (result.payment.success) {
         setMoolrePaymentRef(result.payment.reference);
+        if (result.order?.orderNumber) {
+          setOrderNumber(result.order.orderNumber);
+        }
         if (result.payment.requiresOtp) {
           setOtpCode('');
           setStep('otp');
@@ -152,7 +156,10 @@ export default function CheckoutPage() {
 
       if (result.payment.success) {
         clearCart();
-        navigate(`/order/confirm?payRef=${encodeURIComponent(moolrePaymentRef)}`);
+        const successUrl = orderNumber 
+          ? `/order/confirm?payRef=${encodeURIComponent(moolrePaymentRef)}&number=${encodeURIComponent(orderNumber)}`
+          : `/order/confirm?payRef=${encodeURIComponent(moolrePaymentRef)}`;
+        navigate(successUrl);
       } else {
         setError(result.payment.message || 'Could not verify the code. Try again.');
       }
