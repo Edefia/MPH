@@ -49,15 +49,19 @@ export const sendSMS = async (options: SMSOptions): Promise<boolean> => {
       message: options.message,
     }));
 
-    const response = await axios.post(
-      `${env.MOOLRE_API_URL}${MOOLRE_ENDPOINTS.SMS_SEND}`,
-      {
-        type: 1,
-        senderid,
-        messages,
-      },
-      { headers: getMoolreSmsHeaders(), timeout: 20000 }
-    );
+    const headers = getMoolreSmsHeaders();
+    const url = `${env.MOOLRE_API_URL}${MOOLRE_ENDPOINTS.SMS_SEND}`;
+    const body = { type: 1, senderid, messages };
+
+    logger.info(`📱 SMS sending to ${messages.length} recipient(s)`, {
+      senderid,
+      url,
+      hasVasKey: !!env.MOOLRE_API_VASKEY?.trim(),
+      hasApiKey: !!env.MOOLRE_API_KEY?.trim(),
+      recipients: messages.map((m) => m.recipient),
+    });
+
+    const response = await axios.post(url, body, { headers, timeout: 20000 });
 
     const code = String(response.data?.code ?? '');
     const msg = String(response.data?.message ?? '');
@@ -65,17 +69,54 @@ export const sendSMS = async (options: SMSOptions): Promise<boolean> => {
       response.data?.status === 1 ||
       code === 'SMS01' ||
       (response.data?.success === true && /success/i.test(msg));
+
     if (ok) {
-      logger.info(`📱 SMS sent to ${messages.length} recipient(s)`, { code: response.data?.code });
+      logger.info(`📱 SMS sent successfully to ${messages.length} recipient(s)`, {
+        code: response.data?.code,
+        message: response.data?.message,
+      });
       return true;
     }
 
-    logger.error('SMS send failed:', response.data);
+    logger.error('📱 SMS send failed — Moolre response:', {
+      status: response.data?.status,
+      code: response.data?.code,
+      message: response.data?.message,
+      fullResponse: JSON.stringify(response.data).substring(0, 500),
+    });
     return false;
   } catch (error: any) {
-    logger.error('SMS service error:', error.response?.data || error.message);
+    logger.error('📱 SMS service error:', {
+      responseData: error.response?.data,
+      responseStatus: error.response?.status,
+      errorMessage: error.message,
+    });
     return false;
   }
+};
+
+/**
+ * Test SMS — sends a diagnostic message. Use from admin endpoint to verify config.
+ */
+export const testSMS = async (phone: string): Promise<{ success: boolean; details: string }> => {
+  if (!isMoolreSmsConfigured()) {
+    return {
+      success: false,
+      details: `SMS not configured. MOOLRE_API_USER=${env.MOOLRE_API_USER ? '✅ set' : '❌ missing'}, MOOLRE_API_PUBKEY=${env.MOOLRE_API_PUBKEY ? '✅ set' : '❌ missing'}, MOOLRE_API_VASKEY=${env.MOOLRE_API_VASKEY ? '✅ set' : '❌ missing'}. The VAS key should be a JWT token from the Moolre "Getting Started" page.`,
+    };
+  }
+
+  const ok = await sendSMS({
+    to: phone,
+    message: `Metro Plus test SMS — if you see this, SMS is working! Sent at ${new Date().toISOString()}`,
+  });
+
+  return {
+    success: ok,
+    details: ok
+      ? `SMS sent to ${phone} successfully. Check your phone.`
+      : `SMS failed. Check server logs for Moolre API response. Current config: SMS_SENDER_ID="${env.SMS_SENDER_ID}", VASKEY length=${env.MOOLRE_API_VASKEY?.length ?? 0} chars.`,
+  };
 };
 
 /**

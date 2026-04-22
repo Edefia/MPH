@@ -79,7 +79,7 @@ export default function MenuShowcase() {
                 <div className="showcase-list-header">
                   <h3 className="showcase-list-name">{item.name}</h3>
                   <div className="showcase-list-dots"></div>
-                  <a href="#call-to-order" className="showcase-list-order">Order Now</a>
+                  <a href="/menu" className="showcase-list-order">Order Now</a>
                 </div>
                 <p className="showcase-list-desc">{item.description}</p>
               </div>

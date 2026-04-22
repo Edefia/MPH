@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -34,6 +34,8 @@ export default function OrderConfirmation() {
   const payRef = searchParams.get('payRef') || '';
   const [otpCode, setOtpCode] = useState('');
   const [otpError, setOtpError] = useState('');
+  const [manualCheckMsg, setManualCheckMsg] = useState('');
+  const [isManualChecking, setIsManualChecking] = useState(false);
 
   const moolreMode = !!payRef;
 
@@ -179,6 +181,60 @@ export default function OrderConfirmation() {
                   <span className="confirmation-card__value confirmation-card__value--highlight">{payRef}</span>
                 </div>
               </div>
+
+              {/* ── "I Have Paid" + "Cancel" buttons ── */}
+              {payment?.status === 'processing' && (
+                <div className="confirmation-payment-actions">
+                  <button
+                    type="button"
+                    className="confirmation-payment-actions__btn confirmation-payment-actions__btn--check"
+                    disabled={isManualChecking}
+                    onClick={async () => {
+                      setIsManualChecking(true);
+                      setManualCheckMsg('');
+                      try {
+                        await queryClient.invalidateQueries({ queryKey: ['moolre-checkout', payRef] });
+                        // Wait a tick for the refetch to run
+                        await new Promise(r => setTimeout(r, 1500));
+                        const cached = queryClient.getQueryData<{ payment?: { status: string }; order?: unknown }>(['moolre-checkout', payRef]);
+                        if (cached?.payment?.status === 'completed' || cached?.order) {
+                          setManualCheckMsg('✅ Payment confirmed! Preparing your order…');
+                        } else if (cached?.payment?.status === 'failed') {
+                          setManualCheckMsg('❌ Payment was not successful.');
+                        } else {
+                          setManualCheckMsg('⏳ Still waiting for confirmation. Please make sure you approved the prompt on your phone.');
+                        }
+                      } catch {
+                        setManualCheckMsg('Could not check status. Please try again.');
+                      } finally {
+                        setIsManualChecking(false);
+                      }
+                    }}
+                  >
+                    {isManualChecking ? (
+                      <><span className="confirmation-payment-actions__spinner" /> Checking…</>
+                    ) : (
+                      'I Have Paid'
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="confirmation-payment-actions__btn confirmation-payment-actions__btn--cancel"
+                    onClick={() => {
+                      if (window.confirm('Cancel this payment and go back to checkout? You will not be charged if the MoMo prompt was not approved.')) {
+                        navigate('/checkout');
+                      }
+                    }}
+                  >
+                    ✕ Cancel Payment
+                  </button>
+
+                  {manualCheckMsg && (
+                    <p className="confirmation-payment-actions__feedback">{manualCheckMsg}</p>
+                  )}
+                </div>
+              )}
             </>
           )}
 

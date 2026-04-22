@@ -47,4 +47,18 @@ router.get('/kitchen/queue', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), 
 router.get('/admin/reservations', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN, UserRole.STAFF_RECEPTION), (req, res, next) => venueController.getReservations(req, res, next));
 router.patch('/admin/reservations/:id/status', authorize(UserRole.ADMIN, UserRole.STAFF_RECEPTION), (req, res, next) => venueController.updateReservationStatus(req, res, next));
 
+// ─── SMS Test (Admin) ─────────────────────────────────────
+router.post('/admin/test-sms', authorize(UserRole.ADMIN), async (req, res, next) => {
+  try {
+    const { testSMS } = await import('../../shared/utils/smsService.js');
+    const phone = req.body.phone as string;
+    if (!phone || phone.length < 10) {
+      res.status(400).json({ success: false, message: 'Provide a valid phone number in the body: { "phone": "0241234567" }' });
+      return;
+    }
+    const result = await testSMS(phone);
+    res.json({ success: result.success, message: result.details });
+  } catch (e) { next(e); }
+});
+
 export default router;

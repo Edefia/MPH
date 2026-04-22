@@ -1,4 +1,6 @@
-const API_BASE = '/api/v1/captive';
+const API_BASE = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL}/api/v1/captive`
+  : '/api/v1/captive';
 
 interface ApiResponse<T = unknown> {
   success: boolean;

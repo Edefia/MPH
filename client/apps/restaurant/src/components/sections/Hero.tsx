@@ -26,7 +26,7 @@ export default function Hero({ name, tagline, heroImage }: HeroProps) {
           <a href="#call-to-order" className="hero__cta" aria-label="Call to Order">
             CALL TO ORDER
           </a>
-          <a href="#menu" className="hero__cta hero__cta--outline" aria-label="View Menu">
+          <a href="/menu" className="hero__cta hero__cta--outline" aria-label="View Menu">
             VIEW MENU
           </a>
         </div>

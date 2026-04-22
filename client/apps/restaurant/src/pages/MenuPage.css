@@ -23,8 +23,8 @@
 /* Hero */
 .menu-hero {
   position: relative;
-  height: 50vh;
-  min-height: 360px;
+  height: 55vh;
+  min-height: 400px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -38,13 +38,15 @@
 .menu-hero__content {
   position: relative; z-index: 1;
   text-align: center; color: var(--color-white);
-  padding: 0 24px;
+  padding: 20px 24px 0;
 }
 .menu-hero__subtitle {
   font-family: var(--font-sans);
-  font-size: 11px; letter-spacing: 4px;
+  font-size: 11px; 
+  letter-spacing: 4px;
   color: var(--color-gold);
-  margin-bottom: 16px; font-weight: 500;
+  margin-bottom: 16px; 
+  font-weight: 500;
   text-transform: uppercase;
 }
 .menu-hero__title {
@@ -430,7 +432,7 @@
   
   .menu-hero {
     height: 40vh;
-    min-height: 280px;
+    min-height: 300px;
   }
 
   .menu-nav {

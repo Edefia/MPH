@@ -551,7 +551,21 @@ class RestaurantService {
   async verifyOrderPayment(orderId: string) {
     const order = await Order.findById(orderId);
     if (!order) throw NotFoundError('Order');
-    if (!order.paymentReference) throw BadRequestError('No payment initiated for this order');
+
+    // Cash orders have no payment reference — return order data as-is
+    if (!order.paymentReference) {
+      return {
+        order,
+        payment: {
+          success: order.paymentMethod === 'cash',
+          reference: '',
+          status: order.paymentMethod === 'cash' ? 'cash' : 'unpaid',
+          message: order.paymentMethod === 'cash'
+            ? 'Pay on pickup or delivery'
+            : 'No payment initiated for this order',
+        },
+      };
+    }
 
     const result = await verifyPaymentStatus(order.paymentReference);
 
