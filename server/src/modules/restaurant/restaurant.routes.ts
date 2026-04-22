@@ -43,6 +43,12 @@ router.put('/orders/:id/status', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHE
 // ─── Kitchen ──────────────────────────────────────────────
 router.get('/kitchen/queue', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), (req, res, next) => restaurantController.getKitchenQueue(req, res, next));
 
+// ─── Customers ────────────────────────────────────────────
+router.get('/admin/customers', authorize(UserRole.ADMIN, UserRole.STAFF_RECEPTION), (req, res, next) => restaurantController.getCustomers(req, res, next));
+
+// ─── Top Selling Items ───────────────────────────────────
+router.get('/admin/top-selling', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), (req, res, next) => restaurantController.getTopSellingItems(req, res, next));
+
 // ─── Reservations (Admin) ─────────────────────────────────
 router.get('/admin/reservations', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN, UserRole.STAFF_RECEPTION), (req, res, next) => venueController.getReservations(req, res, next));
 router.patch('/admin/reservations/:id/status', authorize(UserRole.ADMIN, UserRole.STAFF_RECEPTION), (req, res, next) => venueController.updateReservationStatus(req, res, next));

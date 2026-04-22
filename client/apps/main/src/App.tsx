@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
@@ -16,7 +16,14 @@ import RegisterPage from './features/auth/pages/RegisterPage';
 // Feature Pages
 import DashboardPage from './features/dashboard/DashboardPage';
 import WifiDashboard from './features/wifi/WifiDashboard';
-import AdminRestaurant from './features/restaurant/AdminRestaurant';
+
+// Restaurant Pages (lazy-loaded)
+const RestaurantDashboardPage = React.lazy(() => import('./features/restaurant/pages/RestaurantDashboardPage'));
+const MenuManagementPage = React.lazy(() => import('./features/restaurant/pages/MenuManagementPage'));
+const OrdersPage = React.lazy(() => import('./features/restaurant/pages/OrdersPage'));
+const KitchenQueuePage = React.lazy(() => import('./features/restaurant/pages/KitchenQueuePage'));
+const ReservationsPage = React.lazy(() => import('./features/restaurant/pages/ReservationsPage'));
+const CustomersPage = React.lazy(() => import('./features/restaurant/pages/CustomersPage'));
 
 // Landing Page
 import LandingPage from './pages/landing/LandingPage';
@@ -178,9 +185,13 @@ const App: React.FC = () => {
             <Route path="/invoices" element={<ComingSoon title="Invoices" description="Generate and manage invoices for rent, utilities, and services." />} />
 
             {/* Restaurant Module */}
-            <Route path="/menu" element={<ComingSoon title="Menu Management" description="Curate menu items, categories, and pricing for the restaurant." />} />
-            <Route path="/orders" element={<ComingSoon title="Orders" description="Real-time order tracking and management for restaurant operations." />} />
-            <Route path="/restaurant/*" element={<AdminRestaurant />} />
+            <Route path="/restaurant" element={<Navigate to="/restaurant/dashboard" replace />} />
+            <Route path="/restaurant/dashboard" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><RestaurantDashboardPage /></Suspense>} />
+            <Route path="/restaurant/menu" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><MenuManagementPage /></Suspense>} />
+            <Route path="/restaurant/orders" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><OrdersPage /></Suspense>} />
+            <Route path="/restaurant/kitchen" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><KitchenQueuePage /></Suspense>} />
+            <Route path="/restaurant/reservations" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><ReservationsPage /></Suspense>} />
+            <Route path="/restaurant/customers" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><CustomersPage /></Suspense>} />
 
             {/* Portal Module */}
             <Route path="/notifications" element={<ComingSoon title="Notifications" description="Broadcast announcements and alerts to residents and staff." />} />

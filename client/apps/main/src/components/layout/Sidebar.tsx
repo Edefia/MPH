@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Wrench,
   ClipboardList,
+  ChefHat,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useThemeStore } from '../../stores/themeStore';
@@ -60,7 +61,12 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   {
     title: 'Restaurant',
     items: [
-      { label: 'Admin', icon: <UtensilsCrossed size={18} />, path: '/restaurant', roles: ['admin', 'staff_kitchen'] },
+      { label: 'Dashboard', icon: <UtensilsCrossed size={18} />, path: '/restaurant/dashboard', roles: ['admin', 'staff_kitchen'] },
+      { label: 'Menu', icon: <UtensilsCrossed size={18} />, path: '/restaurant/menu', roles: ['admin', 'staff_kitchen'] },
+      { label: 'Orders', icon: <ClipboardList size={18} />, path: '/restaurant/orders', roles: ['admin', 'staff_kitchen', 'staff_reception'] },
+      { label: 'Kitchen', icon: <ChefHat size={18} />, path: '/restaurant/kitchen', roles: ['admin', 'staff_kitchen'] },
+      { label: 'Reservations', icon: <Calendar size={18} />, path: '/restaurant/reservations', roles: ['admin', 'staff_reception'] },
+      { label: 'Customers', icon: <Users size={18} />, path: '/restaurant/customers', roles: ['admin', 'staff_reception'] },
     ],
   },
   {

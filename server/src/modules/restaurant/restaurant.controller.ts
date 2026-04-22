@@ -107,6 +107,21 @@ class RestaurantController {
   async getDashboard(_req: Request, res: Response, next: NextFunction) {
     try { const dashboard = await restaurantService.getDashboardData(); apiResponse({ res, message: 'Dashboard data', data: { dashboard } }); } catch (e) { next(e); }
   }
+  async getCustomers(req: Request, res: Response, next: NextFunction) {
+    try {
+      const pagination = parsePagination(req);
+      const search = req.query.search as string | undefined;
+      const result = await restaurantService.getCustomers(pagination, search);
+      apiResponse({ res, message: 'Customers retrieved', data: { customers: result.customers }, meta: result.meta });
+    } catch (e) { next(e); }
+  }
+  async getTopSellingItems(req: Request, res: Response, next: NextFunction) {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      const items = await restaurantService.getTopSellingItems(limit);
+      apiResponse({ res, message: 'Top selling items', data: { items } });
+    } catch (e) { next(e); }
+  }
 
   // ─── Payment ────────────────────────────────────────────
   async initiatePayment(req: Request, res: Response, next: NextFunction) {

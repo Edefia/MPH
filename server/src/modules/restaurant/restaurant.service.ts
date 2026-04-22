@@ -737,6 +737,72 @@ class RestaurantService {
     return { stats, recentOrders, popularItems, kitchenQueue };
   }
 
+  // ─── Customers ──────────────────────────────────────────
+  async getCustomers(pagination: PaginationQuery, search?: string) {
+    const matchStage: any = {};
+    if (search) {
+      matchStage.$or = [
+        { guestName: { $regex: search, $options: 'i' } },
+        { guestPhone: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    const pipeline: any[] = [
+      { $match: matchStage },
+      {
+        $group: {
+          _id: {
+            $cond: [
+              { $and: [{ $ne: ['$guestPhone', ''] }, { $ne: ['$guestPhone', null] }] },
+              '$guestPhone',
+              { $toString: '$customer' },
+            ],
+          },
+          name: { $last: { $ifNull: ['$guestName', 'Registered User'] } },
+          phone: { $last: { $ifNull: ['$guestPhone', ''] } },
+          email: { $last: { $ifNull: ['$guestEmail', ''] } },
+          totalOrders: { $sum: 1 },
+          totalSpent: { $sum: '$total' },
+          lastOrderDate: { $max: '$createdAt' },
+          firstOrderDate: { $min: '$createdAt' },
+        },
+      },
+      { $sort: { lastOrderDate: -1 } },
+    ];
+
+    const countPipeline = [...pipeline, { $count: 'total' }];
+    const dataPipeline = [
+      ...pipeline,
+      { $skip: pagination.skip },
+      { $limit: pagination.limit },
+    ];
+
+    const [countResult, customers] = await Promise.all([
+      Order.aggregate(countPipeline),
+      Order.aggregate(dataPipeline),
+    ]);
+
+    const total = countResult[0]?.total || 0;
+    return { customers, meta: paginationMeta(pagination.page, pagination.limit, total) };
+  }
+
+  async getTopSellingItems(limit = 10) {
+    return Order.aggregate([
+      { $unwind: '$items' },
+      {
+        $group: {
+          _id: '$items.menuItem',
+          name: { $first: '$items.name' },
+          totalQuantity: { $sum: '$items.quantity' },
+          totalRevenue: { $sum: '$items.total' },
+          orderCount: { $sum: 1 },
+        },
+      },
+      { $sort: { totalQuantity: -1 } },
+      { $limit: limit },
+    ]);
+  }
+
   // ─── SMS / email notifications ─────────────────────────────────
   private async notifyNewOrder(order: any) {
     const itemsSummary = order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ');
