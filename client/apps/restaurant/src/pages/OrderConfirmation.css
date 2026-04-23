@@ -162,7 +162,7 @@
 /* Timeline */
 .confirmation-timeline {
   background: var(--color-white);
-  border-radius: 16px; padding: 32px;
+  border-radius: 0; padding: 32px;
   border: 1px solid rgba(0,0,0,0.04);
   margin-bottom: 32px;
 }
@@ -229,7 +229,7 @@
 /* Items */
 .confirmation-items {
   background: var(--color-white);
-  border-radius: 16px; padding: 32px;
+  border-radius: 0; padding: 32px;
   border: 1px solid rgba(0,0,0,0.04);
   margin-bottom: 32px;
 }

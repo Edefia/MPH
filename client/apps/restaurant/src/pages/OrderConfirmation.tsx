@@ -6,6 +6,7 @@ import {
   useSubmitPaymentOtp,
   useMoolreCheckoutStatus,
   useSubmitMoolreCheckoutOtp,
+  useTrackOrder,
 } from '@/hooks/useOrders';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -32,21 +33,33 @@ export default function OrderConfirmation() {
   const orderNumber = searchParams.get('number') || '';
   const legacyPaymentRef = searchParams.get('ref') || '';
   const payRef = searchParams.get('payRef') || '';
+  const trackPhone = searchParams.get('phone') || '';
   const [otpCode, setOtpCode] = useState('');
   const [otpError, setOtpError] = useState('');
   const [manualCheckMsg, setManualCheckMsg] = useState('');
   const [isManualChecking, setIsManualChecking] = useState(false);
 
-  const moolreMode = !!payRef;
+  const isTracking = id === 'track';
+  const moolreMode = !!payRef && !isTracking;
 
-  const cashData = useVerifyPayment(!moolreMode && id ? id : null);
-  const moolreData = useMoolreCheckoutStatus(moolreMode ? payRef : null);
+  const trackData = useTrackOrder(isTracking ? orderNumber : null, isTracking ? trackPhone : null);
+  const cashData = useVerifyPayment(!isTracking && !moolreMode && id ? id : null);
+  const moolreData = useMoolreCheckoutStatus(!isTracking && moolreMode ? payRef : null);
 
   const submitLegacyOtp = useSubmitPaymentOtp();
   const submitMoolreOtp = useSubmitMoolreCheckoutOtp();
 
-  const isLoading = moolreMode ? moolreData.isLoading : cashData.isLoading;
-  const order = moolreMode ? moolreData.data?.order ?? undefined : cashData.data?.order;
+  const isLoading = isTracking 
+    ? trackData.isLoading 
+    : (moolreMode ? moolreData.isLoading : cashData.isLoading);
+
+  const order = isTracking 
+    ? (trackData.data as any)
+    : (moolreMode ? moolreData.data?.order ?? undefined : cashData.data?.order);
+
+  const payment = isTracking 
+    ? null
+    : (moolreMode ? moolreData.data?.payment : cashData.data?.payment);
 
   const handleLegacyOtpSubmit = async () => {
     if (!id) return;
@@ -90,7 +103,6 @@ export default function OrderConfirmation() {
     }
   };
 
-  const payment = moolreMode ? moolreData.data?.payment : cashData.data?.payment;
   const currentStep = order ? getStepIndex(order.status) : 0;
 
   const moolreWaitingForFunds =
@@ -392,12 +404,22 @@ export default function OrderConfirmation() {
             </>
           )}
 
-          {!isLoading && !moolreMode && !order && id && (
+          {!isLoading && !isTracking && !moolreMode && !order && id && (
             <div className="confirmation-error">
               <h2>Order not found</h2>
               <p>We couldn&apos;t find this order. Please try tracking it with your order number.</p>
               <button className="confirmation-actions__btn confirmation-actions__btn--primary" onClick={() => navigate('/track')}>
                 Track Order
+              </button>
+            </div>
+          )}
+
+          {!isLoading && isTracking && !order && (
+            <div className="confirmation-error">
+              <h2>Order not found</h2>
+              <p>We couldn&apos;t find an order matching that number and phone number.</p>
+              <button className="confirmation-actions__btn confirmation-actions__btn--primary" onClick={() => navigate('/track')}>
+                Try Again
               </button>
             </div>
           )}
