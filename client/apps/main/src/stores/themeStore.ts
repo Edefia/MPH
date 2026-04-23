@@ -12,7 +12,7 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
-  theme: (localStorage.getItem('metro-theme') as 'dark' | 'light') || 'dark',
+  theme: (localStorage.getItem('metro-theme') as 'dark' | 'light') || 'light',
   sidebarCollapsed: localStorage.getItem('metro-sidebar') === 'collapsed',
   sidebarMobileOpen: false,
 

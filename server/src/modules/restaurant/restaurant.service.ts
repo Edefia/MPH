@@ -909,23 +909,13 @@ class RestaurantService {
           itemsSummary,
           order.total.toFixed(2),
           orderType,
-          customerName
+          customerName,
+          guestPhone || 'N/A'
         ),
       }).catch((err) => logger.error('Kitchen SMS error:', err));
     }
 
-    // Notify admin
-    if (adminRecipients.length > 0) {
-      sendSMSWithRetry({
-        to: adminRecipients,
-        message: smsTemplates.adminNewOrder(
-          order.orderNumber,
-          order.total.toFixed(2),
-          orderType,
-          order.paymentMethod
-        ),
-      }).catch((err) => logger.error('Admin SMS error:', err));
-    }
+    // Admin order SMS removed — admin is notified via email only
   }
 }
 

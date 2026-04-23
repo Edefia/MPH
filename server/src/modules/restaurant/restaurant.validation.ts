@@ -30,14 +30,30 @@ export const updateMenuItemSchema = createMenuItemSchema.partial();
 
 // ─── Guest Order (No Auth Required) ─────────────────────────
 
+/** Reusable variant / addon sub-schemas (client sends name only; server looks up price from DB) */
+const selectedVariantSchema = z.object({
+  name: z.string().min(1).trim(),
+  price: z.number().optional(), // accepted but never trusted — DB price wins
+}).optional();
+
+const selectedAddonSchema = z.object({
+  name: z.string().min(1).trim(),
+  price: z.number().optional(), // accepted but never trusted — DB price wins
+});
+
 export const guestOrderSchema = z.object({
   guestName: z.string().min(2).max(100).trim(),
   guestPhone: z.string().min(10).max(15).trim(),
-  guestEmail: z.string().email().optional().default(''),
+  guestEmail: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+    z.string().email().optional(),
+  ).transform((val) => val ?? ''),
   items: z.array(z.object({
     menuItemId: z.string().min(1),
     quantity: z.coerce.number().int().min(1).max(50),
     notes: z.string().optional().default(''),
+    selectedVariant: selectedVariantSchema,
+    selectedAddons: z.array(selectedAddonSchema).optional().default([]),
   })).min(1, 'At least one item required'),
   orderType: z.enum(['dine_in', 'takeaway', 'room_delivery']).optional().default('dine_in'),
   deliveryRoom: z.string().optional().default(''),
@@ -65,6 +81,8 @@ export const createOrderSchema = z.object({
     menuItemId: z.string().min(1),
     quantity: z.coerce.number().int().min(1).max(50),
     notes: z.string().optional().default(''),
+    selectedVariant: selectedVariantSchema,
+    selectedAddons: z.array(selectedAddonSchema).optional().default([]),
   })).min(1, 'At least one item required'),
   orderType: z.enum(['dine_in', 'takeaway', 'room_delivery']).optional().default('dine_in'),
   deliveryRoom: z.string().optional().default(''),

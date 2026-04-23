@@ -6,7 +6,7 @@ import { getMoolreSmsHeaders, MOOLRE_ENDPOINTS, formatMoolrePayerPhone } from '.
 /**
  * Moolre SMS — POST /open/sms/send (type 1, senderid, messages[])
  * Auth: X-API-USER, X-API-PUBKEY, X-API-VASKEY (see Moolre Getting Started)
- */
+*/
 
 interface SMSOptions {
   to: string | string[];
@@ -178,8 +178,8 @@ export const smsTemplates = {
   // ─── Restaurant Order Templates ─────────────────────────
 
   /** Sent to kitchen staff when a new order comes in */
-  kitchenNewOrder: (orderNumber: string, items: string, total: string, orderType: string, customerName: string) =>
-    `🔔 NEW ORDER #${orderNumber}\nItems: ${items}\nTotal: GHS ${total}\nType: ${orderType}\nCustomer: ${customerName}\n— Metro Kitchen`,
+  kitchenNewOrder: (orderNumber: string, items: string, total: string, orderType: string, customerName: string, customerPhone: string) =>
+    `🔔 NEW ORDER #${orderNumber}\nItems: ${items}\nTotal: GHS ${total}\nType: ${orderType}\nCustomer: ${customerName}\nPhone: ${customerPhone}\n— Metro Kitchen`,
 
   /** Sent to admin when a new order comes in */
   adminNewOrder: (orderNumber: string, total: string, orderType: string, paymentMethod: string) =>

@@ -16,7 +16,7 @@
 
 .tracker-card {
   background: var(--color-white);
-  border-radius: 16px;
+  border-radius: 0;
   padding: 40px;
   border: 1px solid rgba(0,0,0,0.04);
   box-shadow: 0 16px 48px rgba(26,35,50,0.06);
@@ -58,7 +58,7 @@
   width: 100%;
   padding: 14px 16px;
   border: 1px solid var(--color-cream-dark);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--color-white);
   font-size: 15px;
   color: var(--color-charcoal);
@@ -77,7 +77,7 @@
   background: var(--color-navy);
   color: var(--color-gold);
   border: none;
-  border-radius: 12px;
+  border-radius: 0;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 1px;

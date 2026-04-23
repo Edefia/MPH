@@ -50,7 +50,7 @@
 /* Card */
 .confirmation-card {
   background: var(--color-white);
-  border-radius: 16px;
+  border-radius: 0;
   padding: 32px;
   border: 1px solid rgba(0,0,0,0.04);
   box-shadow: 0 8px 24px rgba(26,35,50,0.03);
@@ -79,7 +79,7 @@
   font-family: monospace;
   font-size: 16px;
   background: var(--color-cream-dark);
-  padding: 4px 12px; border-radius: 6px;
+  padding: 4px 12px; border-radius: 0;
   letter-spacing: 1px;
 }
 
@@ -102,7 +102,7 @@
   padding: 24px 28px;
   background: var(--color-white);
   border: 1px solid rgba(0,0,0,0.06);
-  border-radius: 16px;
+  border-radius: 0;
   box-shadow: 0 8px 24px rgba(26,35,50,0.04);
 }
 .confirmation-otp__label {
@@ -128,7 +128,7 @@
   font-family: ui-monospace, monospace;
   text-align: center;
   border: 1px solid var(--color-cream-dark);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--color-cream);
 }
 .confirmation-otp__btn {
@@ -136,7 +136,7 @@
   background: var(--color-navy);
   color: var(--color-gold);
   border: none;
-  border-radius: 100px;
+  border-radius: 0;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -264,7 +264,7 @@
 }
 .confirmation-actions__btn {
   padding: 14px 32px;
-  border-radius: 100px;
+  border-radius: 0;
   font-size: 14px; font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;

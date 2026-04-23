@@ -9,12 +9,14 @@ import OrderConfirmation from '@/pages/OrderConfirmation';
 import OrderTracker from '@/pages/OrderTracker';
 import CartDrawer from '@/components/ui/CartDrawer';
 import { Toaster } from 'react-hot-toast';
+import ScrollToTop from '@/components/utils/ScrollToTop';
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <CartProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <Toaster 
             position="bottom-center"
             toastOptions={{

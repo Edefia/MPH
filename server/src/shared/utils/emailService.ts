@@ -63,19 +63,24 @@ export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
 
 export const emailTemplates = {
   welcome: (name: string) => ({
-    subject: 'Welcome to Metro Plus Hostel! 🏠',
+    subject: 'Welcome to Metro Plus Hostel',
     html: `
-      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
-        <h1 style="color: #818CF8; margin-bottom: 16px;">Welcome, ${name}! 👋</h1>
-        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">
-          Your account has been created at Metro Plus Hostel. You can now access all our services including room management, payments, and more.
-        </p>
-        <a href="${env.CLIENT_URL}/login" style="display: inline-block; background: #6366F1; color: white; padding: 12px 32px; border-radius: 8px; text-decoration: none; margin-top: 24px; font-weight: 600;">
-          Log In Now
-        </a>
-        <p style="color: #475569; font-size: 12px; margin-top: 32px;">
-          Metro Plus Hostel — Your Home Away From Home
-        </p>
+      <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
+        <div style="background: #1A2332; padding: 32px 40px;">
+          <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO PLUS HOSTEL</h1>
+        </div>
+        <div style="padding: 40px;">
+          <h2 style="color: #1A2332; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 16px;">Welcome, ${name}</h2>
+          <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
+            Your account has been created at Metro Plus Hostel. You can now access all our services including room management, payments, and more.
+          </p>
+          <a href="${env.CLIENT_URL}/login" style="display: inline-block; background: #C5A47E; color: #FFFFFF; padding: 14px 36px; text-decoration: none; font-weight: 600; font-size: 14px; letter-spacing: 1px; text-transform: uppercase;">
+            Log In Now
+          </a>
+        </div>
+        <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
+          <p style="color: #9A9A9A; font-size: 12px; margin: 0; letter-spacing: 0.5px;">Metro Plus Hostel — Your Home Away From Home</p>
+        </div>
       </div>
     `,
   }),
@@ -83,17 +88,25 @@ export const emailTemplates = {
   passwordReset: (name: string, resetUrl: string) => ({
     subject: 'Reset Your Password — Metro Plus Hostel',
     html: `
-      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
-        <h1 style="color: #818CF8; margin-bottom: 16px;">Password Reset 🔐</h1>
-        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">
-          Hi ${name}, we received a request to reset your password. Click the button below to create a new password.
-        </p>
-        <a href="${resetUrl}" style="display: inline-block; background: #6366F1; color: white; padding: 12px 32px; border-radius: 8px; text-decoration: none; margin-top: 24px; font-weight: 600;">
-          Reset Password
-        </a>
-        <p style="color: #475569; font-size: 14px; margin-top: 24px;">
-          This link expires in 1 hour. If you didn't request this, please ignore this email.
-        </p>
+      <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
+        <div style="background: #1A2332; padding: 32px 40px;">
+          <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO PLUS HOSTEL</h1>
+        </div>
+        <div style="padding: 40px;">
+          <h2 style="color: #1A2332; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 16px;">Password Reset</h2>
+          <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
+            Hi ${name}, we received a request to reset your password. Click the button below to create a new password.
+          </p>
+          <a href="${resetUrl}" style="display: inline-block; background: #C5A47E; color: #FFFFFF; padding: 14px 36px; text-decoration: none; font-weight: 600; font-size: 14px; letter-spacing: 1px; text-transform: uppercase;">
+            Reset Password
+          </a>
+          <p style="color: #9A9A9A; font-size: 13px; margin: 24px 0 0; line-height: 1.6;">
+            This link expires in 1 hour. If you didn't request this, please ignore this email.
+          </p>
+        </div>
+        <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
+          <p style="color: #9A9A9A; font-size: 12px; margin: 0;">Metro Plus Hostel</p>
+        </div>
       </div>
     `,
   }),
@@ -101,13 +114,21 @@ export const emailTemplates = {
   paymentConfirmation: (name: string, amount: string, reference: string) => ({
     subject: `Payment Confirmed — ${reference}`,
     html: `
-      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
-        <h1 style="color: #10B981; margin-bottom: 16px;">Payment Successful ✅</h1>
-        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">
-          Hi ${name}, your payment of <strong style="color: #F8FAFC;">${amount}</strong> has been confirmed.
-        </p>
-        <div style="background: #1E293B; padding: 16px; border-radius: 8px; margin: 24px 0;">
-          <p style="color: #94A3B8; margin: 0;">Reference: <strong style="color: #F8FAFC;">${reference}</strong></p>
+      <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
+        <div style="background: #1A2332; padding: 32px 40px;">
+          <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO PLUS HOSTEL</h1>
+        </div>
+        <div style="padding: 40px;">
+          <h2 style="color: #1A2332; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 16px;">Payment Successful</h2>
+          <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
+            Hi ${name}, your payment of <strong style="color: #1A2332;">${amount}</strong> has been confirmed.
+          </p>
+          <div style="background: #FFFFFF; padding: 20px 24px; border: 1px solid #E8E3DC;">
+            <p style="color: #6B6B6B; margin: 0; font-size: 14px;">Reference: <strong style="color: #1A2332;">${reference}</strong></p>
+          </div>
+        </div>
+        <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
+          <p style="color: #9A9A9A; font-size: 12px; margin: 0;">Metro Plus Hostel</p>
         </div>
       </div>
     `,
@@ -116,34 +137,50 @@ export const emailTemplates = {
   reservationRequest: (name: string, venue: string, date: string, time: string, guests: number) => ({
     subject: `Reservation Request Received — ${venue}`,
     html: `
-      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
-        <h1 style="color: #818CF8; margin-bottom: 16px;">Reservation Received! 🍽️</h1>
-        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">
-          Hi ${name}, we've received your table request at <strong>${venue}</strong>. Our team is currently verifying availability.
-        </p>
-        <div style="background: #1E293B; padding: 24px; border-radius: 12px; margin: 24px 0;">
-          <p style="margin: 0 0 12px; color: #94A3B8;">Date: <strong style="color: #F8FAFC;">${date}</strong></p>
-          <p style="margin: 0 0 12px; color: #94A3B8;">Time: <strong style="color: #F8FAFC;">${time}</strong></p>
-          <p style="margin: 0; color: #94A3B8;">Guests: <strong style="color: #F8FAFC;">${guests} people</strong></p>
+      <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
+        <div style="background: #1A2332; padding: 32px 40px;">
+          <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO KITCHEN</h1>
         </div>
-        <p style="color: #475569; font-size: 14px;">We will send you another confirmation once your table is ready.</p>
+        <div style="padding: 40px;">
+          <h2 style="color: #1A2332; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 16px;">Reservation Received</h2>
+          <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
+            Hi ${name}, we've received your table request at <strong>${venue}</strong>. Our team is currently verifying availability.
+          </p>
+          <div style="background: #FFFFFF; padding: 24px; border: 1px solid #E8E3DC;">
+            <p style="margin: 0 0 12px; color: #6B6B6B; font-size: 14px;">Date: <strong style="color: #1A2332;">${date}</strong></p>
+            <p style="margin: 0 0 12px; color: #6B6B6B; font-size: 14px;">Time: <strong style="color: #1A2332;">${time}</strong></p>
+            <p style="margin: 0; color: #6B6B6B; font-size: 14px;">Guests: <strong style="color: #1A2332;">${guests} people</strong></p>
+          </div>
+          <p style="color: #9A9A9A; font-size: 13px; margin-top: 24px;">We will send you another confirmation once your table is ready.</p>
+        </div>
+        <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
+          <p style="color: #9A9A9A; font-size: 12px; margin: 0;">METRO Kitchen — Metro Plus Hostel</p>
+        </div>
       </div>
     `,
   }),
 
   reservationConfirmed: (name: string, venue: string, date: string, time: string) => ({
-    subject: `Reservation Confirmed — ${venue} ✅`,
+    subject: `Reservation Confirmed — ${venue}`,
     html: `
-      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
-        <h1 style="color: #10B981; margin-bottom: 16px;">Table Confirmed! 🎉</h1>
-        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">
-          Hi ${name}, your table at <strong>${venue}</strong> is confirmed. We look forward to serving you!
-        </p>
-        <div style="background: #064E3B; padding: 24px; border-radius: 12px; margin: 24px 0; border: 1px solid #059669;">
-          <p style="margin: 0 0 12px; color: #D1FAE5;">When: <strong style="color: #F8FAFC;">${date} at ${time}</strong></p>
-          <p style="margin: 0; color: #D1FAE5;">Location: <strong style="color: #F8FAFC;">${venue}</strong></p>
+      <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
+        <div style="background: #1A2332; padding: 32px 40px;">
+          <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO KITCHEN</h1>
         </div>
-        <p style="color: #475569; font-size: 14px;">If you need to change or cancel, please contact us at +233 242 436 011.</p>
+        <div style="padding: 40px;">
+          <h2 style="color: #1A2332; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 16px;">Table Confirmed</h2>
+          <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
+            Hi ${name}, your table at <strong>${venue}</strong> is confirmed. We look forward to serving you!
+          </p>
+          <div style="background: #FFFFFF; padding: 24px; border: 1px solid #E8E3DC;">
+            <p style="margin: 0 0 12px; color: #6B6B6B; font-size: 14px;">When: <strong style="color: #1A2332;">${date} at ${time}</strong></p>
+            <p style="margin: 0; color: #6B6B6B; font-size: 14px;">Location: <strong style="color: #1A2332;">${venue}</strong></p>
+          </div>
+          <p style="color: #9A9A9A; font-size: 13px; margin-top: 24px;">If you need to change or cancel, please contact us at +233 242 436 011.</p>
+        </div>
+        <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
+          <p style="color: #9A9A9A; font-size: 12px; margin: 0;">METRO Kitchen — Metro Plus Hostel</p>
+        </div>
       </div>
     `,
   }),
@@ -159,16 +196,23 @@ export const emailTemplates = {
   ) => ({
     subject: `Order ${orderNumber} received — Metro Kitchen`,
     html: `
-      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
-        <h1 style="color: #818CF8; margin-bottom: 16px;">Thanks, ${name}! 🍽️</h1>
-        <p style="color: #94A3B8; font-size: 16px; line-height: 1.6;">We received your order <strong style="color: #F8FAFC;">#${orderNumber}</strong>.</p>
-        <div style="background: #1E293B; padding: 20px; border-radius: 12px; margin: 24px 0;">
-          <p style="margin: 0 0 8px; color: #94A3B8;">Items: <span style="color: #E2E8F0;">${itemsSummary}</span></p>
-          <p style="margin: 0 0 8px; color: #94A3B8;">Total: <strong style="color: #F8FAFC;">GHS ${total}</strong></p>
-          <p style="margin: 0 0 8px; color: #94A3B8;">Type: <strong style="color: #F8FAFC;">${orderType}</strong></p>
-          <p style="margin: 0; color: #94A3B8;">${paymentLine}</p>
+      <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
+        <div style="background: #1A2332; padding: 32px 40px;">
+          <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO KITCHEN</h1>
         </div>
-        <p style="color: #475569; font-size: 14px;">Metro Kitchen — Metro Plus Hostel</p>
+        <div style="padding: 40px;">
+          <h2 style="color: #1A2332; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 16px;">Thanks, ${name}!</h2>
+          <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">We received your order <strong style="color: #1A2332;">#${orderNumber}</strong>.</p>
+          <div style="background: #FFFFFF; padding: 24px; border: 1px solid #E8E3DC;">
+            <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Items: <span style="color: #2C2C2C;">${itemsSummary}</span></p>
+            <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Total: <strong style="color: #1A2332;">GHS ${total}</strong></p>
+            <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Type: <strong style="color: #1A2332;">${orderType}</strong></p>
+            <p style="margin: 0; color: #6B6B6B; font-size: 14px;">${paymentLine}</p>
+          </div>
+        </div>
+        <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
+          <p style="color: #9A9A9A; font-size: 12px; margin: 0;">METRO Kitchen — Metro Plus Hostel</p>
+        </div>
       </div>
     `,
   }),
@@ -186,14 +230,22 @@ export const emailTemplates = {
   ) => ({
     subject: `New order #${orderNumber} — Metro Kitchen`,
     html: `
-      <div style="font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background: #0F172A; color: #F8FAFC; padding: 40px; border-radius: 16px;">
-        <h1 style="color: #FBBF24; margin-bottom: 16px;">New order #${orderNumber}</h1>
-        <p style="color: #94A3B8; font-size: 16px;">Customer: <strong style="color: #F8FAFC;">${customerName}</strong></p>
-        <p style="color: #94A3B8; font-size: 14px;">${contactLine}</p>
-        <div style="background: #1E293B; padding: 20px; border-radius: 12px; margin: 24px 0;">
-          <p style="margin: 0 0 8px; color: #94A3B8;">Items: <span style="color: #E2E8F0;">${itemsSummary}</span></p>
-          <p style="margin: 0 0 8px; color: #94A3B8;">Total: <strong style="color: #F8FAFC;">GHS ${total}</strong> · ${orderType}</p>
-          <p style="margin: 0; color: #94A3B8;">Payment: <strong>${paymentMethod}</strong> (${paymentStatus})</p>
+      <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
+        <div style="background: #1A2332; padding: 32px 40px;">
+          <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO KITCHEN — STAFF</h1>
+        </div>
+        <div style="padding: 40px;">
+          <h2 style="color: #C5A47E; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 8px;">New order #${orderNumber}</h2>
+          <p style="color: #6B6B6B; font-size: 15px; margin: 0 0 4px;">Customer: <strong style="color: #1A2332;">${customerName}</strong></p>
+          <p style="color: #9A9A9A; font-size: 13px; margin: 0 0 24px;">${contactLine}</p>
+          <div style="background: #FFFFFF; padding: 24px; border: 1px solid #E8E3DC;">
+            <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Items: <span style="color: #2C2C2C;">${itemsSummary}</span></p>
+            <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Total: <strong style="color: #1A2332;">GHS ${total}</strong> · ${orderType}</p>
+            <p style="margin: 0; color: #6B6B6B; font-size: 14px;">Payment: <strong>${paymentMethod}</strong> (${paymentStatus})</p>
+          </div>
+        </div>
+        <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
+          <p style="color: #9A9A9A; font-size: 12px; margin: 0;">METRO Kitchen — Staff Notification</p>
         </div>
       </div>
     `,
