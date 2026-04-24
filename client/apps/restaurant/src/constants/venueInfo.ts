@@ -21,7 +21,7 @@ Embrace a unique dining experience where every meal is special.`,
     email: 'kitchen@metroplushotel.com',
   },
   images: {
-    hero: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776796023/hero_wwl56t.jpg',
+    hero: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776990288/hero1_r22xer.jpg',
     gallery: [
       'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303796/metro-plus/restaurant/assets/lwzpogjoijcmxjvy9zil.jpg',
       'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303758/metro-plus/restaurant/assets/chfwejnoknfaxryte2ub.jpg',
