@@ -76,7 +76,7 @@ export default function KitchenQueuePage() {
                       <OrderTimer createdAt={order.createdAt} />
                     </div>
                     <div className="rp-ticket-type">
-                      {order.orderType?.replace('_', ' ').toUpperCase()}{order.deliveryRoom ? ` — Room ${order.deliveryRoom}` : ''}
+                      {order.orderType === 'dine_in' ? 'EAT IN' : order.orderType === 'takeaway' ? 'PICKUP' : order.orderType === 'room_delivery' ? 'DELIVERY' : order.orderType?.replace('_', ' ').toUpperCase()}{order.deliveryRoom ? ` — Loc: ${order.deliveryRoom}` : ''}
                     </div>
                   </div>
                   <div className="rp-ticket-body">
@@ -123,7 +123,7 @@ export default function KitchenQueuePage() {
                       <OrderTimer createdAt={order.createdAt} />
                     </div>
                     <div className="rp-ticket-type">
-                      {order.orderType?.replace('_', ' ').toUpperCase()}{order.deliveryRoom ? ` — Room ${order.deliveryRoom}` : ''}
+                      {order.orderType === 'dine_in' ? 'EAT IN' : order.orderType === 'takeaway' ? 'PICKUP' : order.orderType === 'room_delivery' ? 'DELIVERY' : order.orderType?.replace('_', ' ').toUpperCase()}{order.deliveryRoom ? ` — Loc: ${order.deliveryRoom}` : ''}
                     </div>
                   </div>
                   <div className="rp-ticket-body">

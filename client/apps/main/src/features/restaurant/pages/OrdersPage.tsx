@@ -86,7 +86,7 @@ export default function OrdersPage() {
                   </td>
                   <td>
                     <span className="rp-item-name">{o.customer ? `${o.customer.firstName} ${o.customer.lastName}` : o.guestName || 'Guest'}</span>
-                    <div className="rp-item-meta">{o.orderType?.replace('_', ' ').toUpperCase()}{o.deliveryRoom ? ` — Room ${o.deliveryRoom}` : ''}</div>
+                    <div className="rp-item-meta">{o.orderType === 'dine_in' ? 'EAT IN' : o.orderType === 'takeaway' ? 'PICKUP' : o.orderType === 'room_delivery' ? 'DELIVERY' : o.orderType?.replace('_', ' ').toUpperCase()}{o.deliveryRoom ? ` — Loc: ${o.deliveryRoom}` : ''}</div>
                   </td>
                   <td>
                     <div className="rp-order-items-preview">
@@ -142,7 +142,7 @@ export default function OrdersPage() {
               <div className="rp-detail-grid">
                 <div className="rp-detail-item"><span className="rp-detail-label">Customer</span><span>{selectedOrder.customer ? `${selectedOrder.customer.firstName} ${selectedOrder.customer.lastName}` : selectedOrder.guestName || 'Guest'}</span></div>
                 <div className="rp-detail-item"><span className="rp-detail-label">Phone</span><span>{selectedOrder.guestPhone || '—'}</span></div>
-                <div className="rp-detail-item"><span className="rp-detail-label">Type</span><span>{selectedOrder.orderType?.replace('_', ' ')}</span></div>
+                <div className="rp-detail-item"><span className="rp-detail-label">Type</span><span>{selectedOrder.orderType === 'dine_in' ? 'Eat In' : selectedOrder.orderType === 'takeaway' ? 'Pickup' : selectedOrder.orderType === 'room_delivery' ? 'Delivery' : selectedOrder.orderType?.replace('_', ' ')}</span></div>
                 <div className="rp-detail-item"><span className="rp-detail-label">Status</span><span className={`rp-tag ${STATUS_CLASS[selectedOrder.status]}`}>{selectedOrder.status}</span></div>
                 <div className="rp-detail-item"><span className="rp-detail-label">Payment</span><span className={`rp-tag ${selectedOrder.paymentStatus === 'paid' ? 'rp-tag--confirmed' : 'rp-tag--pending'}`}>{selectedOrder.paymentStatus}</span></div>
                 <div className="rp-detail-item"><span className="rp-detail-label">Total</span><span className="rp-text-gold rp-text-bold">GHS {selectedOrder.total?.toFixed(2)}</span></div>

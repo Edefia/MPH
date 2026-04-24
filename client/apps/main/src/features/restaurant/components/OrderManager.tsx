@@ -98,7 +98,7 @@ export default function OrderManager() {
                   </td>
                   <td>
                     <div className="rest-item-title">{order.customer?.firstName ? `${order.customer.firstName} ${order.customer.lastName}` : order.guestName || 'Guest'}</div>
-                    <div className="rest-item-sub">{order.orderType?.replace('_', ' ').toUpperCase()} {order.deliveryRoom ? `- Room ${order.deliveryRoom}` : ''}</div>
+                    <div className="rest-item-sub">{order.orderType === 'dine_in' ? 'EAT IN' : order.orderType === 'takeaway' ? 'PICKUP' : order.orderType === 'room_delivery' ? 'DELIVERY' : order.orderType?.replace('_', ' ').toUpperCase()} {order.deliveryRoom ? `- Loc: ${order.deliveryRoom}` : ''}</div>
                   </td>
                   <td>
                     <div className="max-w-[250px] truncate" title={order.items.map((i: any) => `${i.quantity}x ${i.name}${i.selectedVariant ? ` (${i.selectedVariant.name})` : ''}${i.selectedAddons?.length ? ` + ${i.selectedAddons.map((a: any) => a.name).join(', ')}` : ''}`).join(', ')}>

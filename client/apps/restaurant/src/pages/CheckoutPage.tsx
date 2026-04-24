@@ -58,7 +58,7 @@ export default function CheckoutPage() {
 
     if (!guestName.trim()) { setError('Please enter your name'); return; }
     if (!guestPhone.trim() || guestPhone.length < 10) { setError('Please enter a valid phone number'); return; }
-    if (orderType === 'room_delivery' && !deliveryRoom.trim()) { setError('Please enter your room number'); return; }
+    if (orderType === 'room_delivery' && !deliveryRoom.trim()) { setError('Please enter your delivery location'); return; }
 
     try {
       if (paymentMethod === 'moolre') {
@@ -236,9 +236,9 @@ export default function CheckoutPage() {
                     <h3 className="checkout-section__title">Order Type</h3>
                     <div className="checkout-order-types">
                       {[
-                        { value: 'dine_in' as OrderType, label: 'Dine In', icon: '🍽️', desc: 'Eat at the restaurant' },
-                        { value: 'takeaway' as OrderType, label: 'Takeaway', icon: '🥡', desc: 'Pick up your order' },
-                        { value: 'room_delivery' as OrderType, label: 'Room Delivery', icon: '🚪', desc: 'Deliver to your room' },
+                        { value: 'dine_in' as OrderType, label: 'Eat at Restaurant', icon: '🍽️', desc: 'Dine at Metro Kitchen' },
+                        { value: 'takeaway' as OrderType, label: 'Pickup Order', icon: '🛍️', desc: 'Collect your order yourself' },
+                        { value: 'room_delivery' as OrderType, label: 'Delivery', icon: '🚚', desc: 'We bring it to your location' },
                       ].map(opt => (
                         <button
                           key={opt.value}
@@ -254,8 +254,8 @@ export default function CheckoutPage() {
                     </div>
                     {orderType === 'room_delivery' && (
                       <div className="checkout-field" style={{ marginTop: 16 }}>
-                        <label htmlFor="room-number">Room Number *</label>
-                        <input id="room-number" type="text" value={deliveryRoom} onChange={e => setDeliveryRoom(e.target.value)} placeholder="e.g. A203" />
+                        <label htmlFor="room-number">Delivery Location *</label>
+                        <input id="room-number" type="text" value={deliveryRoom} onChange={e => setDeliveryRoom(e.target.value)} placeholder="e.g. Exousia Hostel or Metro Hostel etc" />
                       </div>
                     )}
                   </section>

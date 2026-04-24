@@ -51,7 +51,7 @@ export default function Navbar({ onBookClick }: NavbarProps) {
         </a>
 
         <div className="navbar__links">
-          <a href="http://localhost:5173" className="navbar__link">Experience</a>
+          <a href="https://metroplus-hostel.vercel.app" className="navbar__link">Experience</a>
           <a href="/menu" className="navbar__link">Menu</a>
           <a href="/track" className="navbar__link">Track Order</a>
         </div>
