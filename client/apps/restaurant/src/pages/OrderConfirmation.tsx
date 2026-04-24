@@ -378,7 +378,7 @@ export default function OrderConfirmation() {
 
               <div className="confirmation-items">
                 <h3 className="confirmation-items__title">Order Items</h3>
-                {order.items.map((item, i) => (
+                {order.items.map((item: any, i: number) => (
                   <div key={i} className="confirmation-item">
                     <span className="confirmation-item__qty">{item.quantity}×</span>
                     <span className="confirmation-item__name">{item.name}</span>
