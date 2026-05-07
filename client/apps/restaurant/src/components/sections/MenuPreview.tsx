@@ -4,6 +4,7 @@ import { useCart } from '@/hooks/useCart';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, ArrowRight } from 'lucide-react';
 import ProductModal from '@/components/ui/ProductModal';
+import LazyImage from '@/components/ui/LazyImage';
 import type { PublicMenuItem } from '@/types/restaurant';
 import './MenuPreview.css';
 
@@ -71,19 +72,12 @@ export default function MenuPreview() {
             {itemsToShow.map(item => (
               <div key={item.id} className="preview-card">
                 <div className="preview-card__image-wrap" onClick={() => navigate('/menu')}>
-                  {item.image ? (
-                    <img 
-                      src={item.image} 
-                      alt={item.name} 
-                      className="preview-card__image" 
-                      loading="lazy"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg';
-                      }}
-                    />
-                  ) : (
-                    <div className="preview-card__image-placeholder" />
-                  )}
+                  <LazyImage
+                    src={item.image || ''}
+                    alt={item.name}
+                    className="preview-card__image"
+                    wrapClassName="preview-card__lazy-wrap"
+                  />
                   <div className="preview-card__overlay">
                     <span className="preview-card__view-text">View Details</span>
                   </div>

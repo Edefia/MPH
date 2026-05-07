@@ -1,0 +1,49 @@
+/* ─── Lazy Image with Shimmer Loader ───────────────────── */
+
+.lazy-img {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-cream-dark);
+}
+
+/* Shimmer placeholder */
+.lazy-img__placeholder {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    var(--color-cream-dark) 0%,
+    var(--color-cream-dark) 30%,
+    var(--color-cream) 50%,
+    var(--color-cream-dark) 70%,
+    var(--color-cream-dark) 100%
+  );
+  background-size: 300% 100%;
+  animation: lazyShimmer 1.8s ease-in-out infinite;
+  z-index: 2;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.lazy-img__placeholder--hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@keyframes lazyShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Actual image */
+.lazy-img__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.lazy-img__image--loaded {
+  opacity: 1;
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '@/hooks/useCart';
 import { useCreateGuestOrder, useStartMoolreCheckout, useSubmitMoolreCheckoutOtp } from '@/hooks/useOrders';
@@ -18,6 +18,19 @@ export default function CheckoutPage() {
 
   const [step, setStep] = useState<'details' | 'payment' | 'otp'>('details');
   const [error, setError] = useState('');
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  // Scroll to top whenever the step changes (details → payment → otp)
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [step]);
+
+  // Scroll to error message when it appears
+  useEffect(() => {
+    if (error && errorRef.current) {
+      errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [error]);
 
   // Form state
   const [guestName, setGuestName] = useState('');
@@ -56,9 +69,9 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async () => {
     setError('');
 
-    if (!guestName.trim()) { setError('Please enter your name'); return; }
-    if (!guestPhone.trim() || guestPhone.length < 10) { setError('Please enter a valid phone number'); return; }
-    if (orderType === 'room_delivery' && !deliveryRoom.trim()) { setError('Please enter your delivery location'); return; }
+    if (!guestName.trim()) { setError('Please enter your full name so we know who the order is for.'); return; }
+    if (!guestPhone.trim() || guestPhone.length < 10) { setError('Please enter a valid phone number (at least 10 digits) so we can reach you about your order.'); return; }
+    if (orderType === 'room_delivery' && !deliveryRoom.trim()) { setError('Please enter your delivery location so we know where to bring your food.'); return; }
 
     try {
       if (paymentMethod === 'moolre') {
@@ -87,8 +100,13 @@ export default function CheckoutPage() {
       _setOrderId(order.id);
       clearCart();
       navigate(`/order/${order.id}?number=${order.orderNumber}`);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to place order. Please try again.');
+    } catch (_err: any) {
+      const msg = _err?.response?.data?.message;
+      setError(
+        msg && !msg.includes('Error') && !msg.includes('error')
+          ? msg
+          : 'Something went wrong while placing your order. Please check your details and try again.'
+      );
     }
   };
 
@@ -96,7 +114,7 @@ export default function CheckoutPage() {
     setError('');
 
     if (!paymentPhone.trim() || paymentPhone.length < 10) {
-      setError('Please enter a valid phone number for payment');
+      setError('Please enter a valid Mobile Money phone number (at least 10 digits) to receive the payment prompt.');
       return;
     }
 
@@ -136,10 +154,15 @@ export default function CheckoutPage() {
           : `payRef=${encodeURIComponent(result.payment.reference)}`;
         navigate(`/order/confirm?${q}`);
       } else {
-        setError(result.payment.message || 'Payment failed. Please try again.');
+        setError(result.payment.message || 'Payment could not be completed. Please try again or use a different number.');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Payment failed. Please try again.');
+    } catch (_err: any) {
+      const msg = _err?.response?.data?.message;
+      setError(
+        msg && !msg.includes('Error') && !msg.includes('error')
+          ? msg
+          : 'Payment could not be completed. Please try again or use a different number.'
+      );
     }
   };
 
@@ -147,7 +170,7 @@ export default function CheckoutPage() {
     setError('');
     const code = otpCode.replace(/\s/g, '');
     if (code.length < 4) {
-      setError('Enter the verification code sent to your phone.');
+      setError('Please enter the verification code that was sent to your phone via SMS.');
       return;
     }
 
@@ -164,10 +187,15 @@ export default function CheckoutPage() {
           : `/order/confirm?payRef=${encodeURIComponent(moolrePaymentRef)}`;
         navigate(successUrl);
       } else {
-        setError(result.payment.message || 'Could not verify the code. Try again.');
+        setError(result.payment.message || 'The code you entered is incorrect. Please check and try again.');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Verification failed. Please try again.');
+    } catch (_err: any) {
+      const msg = _err?.response?.data?.message;
+      setError(
+        msg && !msg.includes('Error') && !msg.includes('error')
+          ? msg
+          : 'We could not verify your code. Please try again or go back and restart the payment.'
+      );
     }
   };
 
@@ -205,7 +233,7 @@ export default function CheckoutPage() {
           </div>
 
           {error && (
-            <div className="checkout-error">
+            <div className="checkout-error" ref={errorRef}>
               <p>{error}</p>
               <button onClick={() => setError('')}>×</button>
             </div>
@@ -243,7 +271,13 @@ export default function CheckoutPage() {
                         <button
                           key={opt.value}
                           className={`checkout-order-type ${orderType === opt.value ? 'checkout-order-type--active' : ''}`}
-                          onClick={() => setOrderType(opt.value)}
+                          onClick={() => {
+                            setOrderType(opt.value);
+                            // Auto-switch to Mobile Money if selecting Delivery while Cash is selected
+                            if (opt.value === 'room_delivery' && paymentMethod === 'cash') {
+                              setPaymentMethod('moolre');
+                            }
+                          }}
                           type="button"
                         >
                           <span className="checkout-order-type__icon">{opt.icon}</span>
@@ -284,13 +318,20 @@ export default function CheckoutPage() {
                         <span className="checkout-payment-method__desc">MTN, Telecel, AT</span>
                       </button>
                       <button
-                        className={`checkout-payment-method ${paymentMethod === 'cash' ? 'checkout-payment-method--active' : ''}`}
-                        onClick={() => setPaymentMethod('cash')}
+                        className={`checkout-payment-method ${paymentMethod === 'cash' ? 'checkout-payment-method--active' : ''} ${orderType === 'room_delivery' ? 'checkout-payment-method--disabled' : ''}`}
+                        onClick={() => {
+                          if (orderType !== 'room_delivery') {
+                            setPaymentMethod('cash');
+                          }
+                        }}
                         type="button"
+                        disabled={orderType === 'room_delivery'}
                       >
                         <span className="checkout-payment-method__icon">💵</span>
                         <span className="checkout-payment-method__label">Cash</span>
-                        <span className="checkout-payment-method__desc">Pay on delivery</span>
+                        <span className="checkout-payment-method__desc">
+                          {orderType === 'room_delivery' ? 'Not available for delivery' : 'Pay on pickup / dine-in'}
+                        </span>
                       </button>
                     </div>
                   </section>

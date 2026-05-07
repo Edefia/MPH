@@ -25,6 +25,9 @@ const KitchenQueuePage = React.lazy(() => import('./features/restaurant/pages/Ki
 const ReservationsPage = React.lazy(() => import('./features/restaurant/pages/ReservationsPage'));
 const CustomersPage = React.lazy(() => import('./features/restaurant/pages/CustomersPage'));
 
+// Admin Pages (lazy-loaded)
+const UserManagementPage = React.lazy(() => import('./features/admin/pages/UserManagementPage'));
+
 // Landing Page
 import LandingPage from './pages/landing/LandingPage';
 
@@ -129,6 +132,15 @@ const ComingSoon: React.FC<{ title: string; description?: string }> = ({ title, 
 const App: React.FC = () => {
   const theme = useThemeStore((s) => s.theme);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const userRole = useAuthStore((s) => s.user?.role);
+
+  // Determine where to redirect authenticated users based on role
+  const getDefaultRoute = () => {
+    if (userRole === 'admin' || userRole === 'staff_kitchen' || userRole === 'staff_reception') {
+      return '/restaurant/dashboard';
+    }
+    return '/dashboard';
+  };
 
   // Apply theme on mount
   useEffect(() => {
@@ -154,13 +166,13 @@ const App: React.FC = () => {
           <Route
             path="/login"
             element={
-              isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />
+              isAuthenticated ? <Navigate to={getDefaultRoute()} replace /> : <LoginPage />
             }
           />
           <Route
             path="/register"
             element={
-              isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterPage />
+              isAuthenticated ? <Navigate to={getDefaultRoute()} replace /> : <RegisterPage />
             }
           />
 
@@ -198,7 +210,8 @@ const App: React.FC = () => {
             <Route path="/events" element={<ComingSoon title="Events" description="Schedule and manage community events and activities." />} />
 
             {/* Admin Module */}
-            <Route path="/admin" element={<ComingSoon title="Admin Panel" description="System administration, user management, and access control." />} />
+            <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
+            <Route path="/admin/users" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><UserManagementPage /></Suspense>} />
             <Route path="/analytics" element={<ComingSoon title="Analytics" description="Business intelligence dashboards with occupancy, revenue, and operational insights." />} />
             <Route path="/wifi" element={<WifiDashboard />} />
             <Route path="/settings" element={<ComingSoon title="Settings" description="Configure system preferences, integrations, and organizational details." />} />

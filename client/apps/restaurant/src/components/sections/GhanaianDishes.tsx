@@ -1,3 +1,4 @@
+import LazyImage from '@/components/ui/LazyImage';
 import './GhanaianDishes.css';
 
 const GALLERY_IMAGES = [
@@ -75,7 +76,7 @@ export default function GhanaianDishes() {
               className={`gallery-item gallery-item--${item.span} fade-in`}
               style={{ animationDelay: `${index * 0.1}s` }}
             >
-              <img src={item.img} alt={item.name} loading="lazy" />
+              <LazyImage src={item.img} alt={item.name} wrapClassName="gallery-item__lazy" />
               <div className="gallery-item-overlay">
                 <h3>{item.name}</h3>
                 <a href="#call-to-order" className="gallery-order-btn">Order Now</a>

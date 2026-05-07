@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { Clock, RefreshCcw, X, ShoppingBag } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Clock, RefreshCcw, X, ShoppingBag, ChevronLeft, ChevronRight } from 'lucide-react';
 import '../RestaurantPages.css';
 
 const STATUS_CLASS: Record<string, string> = {
@@ -9,27 +10,44 @@ const STATUS_CLASS: Record<string, string> = {
   ready: 'rp-tag--ready', delivered: 'rp-tag--delivered', cancelled: 'rp-tag--cancelled',
 };
 
+const ORDER_TYPE_LABELS: Record<string, string> = {
+  dine_in: 'Eat In', takeaway: 'Pickup', room_delivery: 'Delivery',
+};
+
 export default function OrdersPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<'active' | 'completed' | 'cancelled'>('active');
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [page, setPage] = useState(1);
+  const limit = 10;
 
-  const statusQuery = tab === 'active' ? '?status=pending,confirmed,preparing,ready'
-    : tab === 'completed' ? '?status=delivered' : '?status=cancelled';
+  const statusQuery = tab === 'active' ? 'pending,confirmed,preparing,ready'
+    : tab === 'completed' ? 'delivered' : 'cancelled';
 
-  const { data: orders, isLoading, isFetching } = useQuery({
-    queryKey: ['admin-orders', tab],
-    queryFn: async () => (await api.get(`/restaurant/orders${statusQuery}`)).data.data.orders,
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey: ['admin-orders', tab, page],
+    queryFn: async () => {
+      const res = await api.get(`/restaurant/orders?status=${statusQuery}&page=${page}&limit=${limit}`);
+      return res.data;
+    },
     refetchInterval: 15000,
   });
+
+  const orders = data?.data?.orders || [];
+  const meta = data?.meta || { page: 1, totalPages: 1, total: 0 };
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       await api.put(`/restaurant/orders/${id}/status`, { status });
     },
     onSuccess: () => {
+      toast.success('Order status updated');
       qc.invalidateQueries({ queryKey: ['admin-orders'] });
       qc.invalidateQueries({ queryKey: ['restaurant-stats'] });
+      qc.invalidateQueries({ queryKey: ['restaurant-dashboard'] });
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.message || 'Failed to update order status');
     },
   });
 
@@ -39,6 +57,18 @@ export default function OrdersPage() {
     { key: 'cancelled', label: 'Cancelled' },
   ] as const;
 
+  const handleTabChange = (key: typeof tab) => {
+    setTab(key);
+    setPage(1);
+  };
+
+  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>, orderId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const newStatus = e.target.value;
+    updateStatus.mutate({ id: orderId, status: newStatus });
+  };
+
   return (
     <div className="rp-page">
       <div className="rp-page-header">
@@ -46,13 +76,18 @@ export default function OrdersPage() {
           <h1 className="rp-page-title">Orders</h1>
           <p className="rp-page-subtitle">Manage and track all restaurant orders</p>
         </div>
-        {isFetching && <RefreshCcw size={18} className="animate-spin rp-icon-gold" />}
+        <div className="rp-header-actions">
+          {isFetching && <RefreshCcw size={16} className="animate-spin rp-icon-gold" />}
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>
+            {meta.total || 0} order{(meta.total || 0) !== 1 ? 's' : ''}
+          </span>
+        </div>
       </div>
 
       {/* Tabs */}
       <div className="rp-tabs">
         {tabs.map((t) => (
-          <button key={t.key} className={`rp-tab ${tab === t.key ? 'rp-tab--active' : ''}`} onClick={() => setTab(t.key)}>
+          <button key={t.key} className={`rp-tab ${tab === t.key ? 'rp-tab--active' : ''}`} onClick={() => handleTabChange(t.key)}>
             {t.label}
           </button>
         ))}
@@ -66,7 +101,7 @@ export default function OrdersPage() {
               <tr>
                 <th>Order #</th>
                 <th>Customer</th>
-                <th>Items</th>
+                <th>Type</th>
                 <th>Total</th>
                 <th>Payment</th>
                 <th>Status</th>
@@ -79,22 +114,19 @@ export default function OrdersPage() {
               ) : !orders?.length ? (
                 <tr><td colSpan={7} className="rp-text-center rp-py-8">No orders found.</td></tr>
               ) : orders.map((o: any) => (
-                <tr key={o._id} className="rp-clickable-row" onClick={() => setSelectedOrder(o)}>
-                  <td>
+                <tr key={o.id}>
+                  <td style={{ cursor: 'pointer' }} onClick={() => setSelectedOrder(o)}>
                     <span className="rp-mono rp-text-bold">{o.orderNumber}</span>
                     <div className="rp-item-meta"><Clock size={12} /> {new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
                   </td>
-                  <td>
+                  <td onClick={() => setSelectedOrder(o)} style={{ cursor: 'pointer' }}>
                     <span className="rp-item-name">{o.customer ? `${o.customer.firstName} ${o.customer.lastName}` : o.guestName || 'Guest'}</span>
-                    <div className="rp-item-meta">{o.orderType === 'dine_in' ? 'EAT IN' : o.orderType === 'takeaway' ? 'PICKUP' : o.orderType === 'room_delivery' ? 'DELIVERY' : o.orderType?.replace('_', ' ').toUpperCase()}{o.deliveryRoom ? ` — Loc: ${o.deliveryRoom}` : ''}</div>
                   </td>
                   <td>
-                    <div className="rp-order-items-preview">
-                      {o.items.slice(0, 3).map((i: any, idx: number) => (
-                        <span key={idx}>{i.quantity}× {i.name}{i.selectedVariant ? ` (${i.selectedVariant.name})` : ''}</span>
-                      ))}
-                      {o.items.length > 3 && <span className="rp-more">+{o.items.length - 3} more</span>}
-                    </div>
+                    <span style={{ fontSize: '0.78rem' }}>
+                      {ORDER_TYPE_LABELS[o.orderType] || o.orderType?.replace('_', ' ')}
+                    </span>
+                    {o.deliveryRoom && <div className="rp-item-meta">Loc: {o.deliveryRoom}</div>}
                   </td>
                   <td><span className="rp-text-gold rp-text-bold">GHS {o.total?.toFixed(2)}</span></td>
                   <td>
@@ -104,11 +136,13 @@ export default function OrdersPage() {
                   </td>
                   <td><span className={`rp-tag ${STATUS_CLASS[o.status] || ''}`}>{o.status}</span></td>
                   {tab === 'active' && (
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td>
                       <select
                         className="rp-select rp-select--sm"
                         value={o.status}
-                        onChange={(e) => updateStatus.mutate({ id: o._id, status: e.target.value })}
+                        onClick={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onChange={(e) => handleStatusChange(e, o.id)}
                         disabled={updateStatus.isPending}
                       >
                         <option value="pending">Pending</option>
@@ -125,6 +159,29 @@ export default function OrdersPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination */}
+        {meta.totalPages > 1 && (
+          <div className="rp-pagination">
+            <button
+              className="rp-btn rp-btn--outline rp-btn--sm"
+              disabled={page <= 1}
+              onClick={() => setPage(p => p - 1)}
+            >
+              <ChevronLeft size={14} /> Prev
+            </button>
+            <span className="rp-pagination-info">
+              Page {meta.page} of {meta.totalPages}
+            </span>
+            <button
+              className="rp-btn rp-btn--outline rp-btn--sm"
+              disabled={page >= meta.totalPages}
+              onClick={() => setPage(p => p + 1)}
+            >
+              Next <ChevronRight size={14} />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Order Detail Modal */}
@@ -142,7 +199,7 @@ export default function OrdersPage() {
               <div className="rp-detail-grid">
                 <div className="rp-detail-item"><span className="rp-detail-label">Customer</span><span>{selectedOrder.customer ? `${selectedOrder.customer.firstName} ${selectedOrder.customer.lastName}` : selectedOrder.guestName || 'Guest'}</span></div>
                 <div className="rp-detail-item"><span className="rp-detail-label">Phone</span><span>{selectedOrder.guestPhone || '—'}</span></div>
-                <div className="rp-detail-item"><span className="rp-detail-label">Type</span><span>{selectedOrder.orderType === 'dine_in' ? 'Eat In' : selectedOrder.orderType === 'takeaway' ? 'Pickup' : selectedOrder.orderType === 'room_delivery' ? 'Delivery' : selectedOrder.orderType?.replace('_', ' ')}</span></div>
+                <div className="rp-detail-item"><span className="rp-detail-label">Type</span><span>{ORDER_TYPE_LABELS[selectedOrder.orderType] || selectedOrder.orderType?.replace('_', ' ')}</span></div>
                 <div className="rp-detail-item"><span className="rp-detail-label">Status</span><span className={`rp-tag ${STATUS_CLASS[selectedOrder.status]}`}>{selectedOrder.status}</span></div>
                 <div className="rp-detail-item"><span className="rp-detail-label">Payment</span><span className={`rp-tag ${selectedOrder.paymentStatus === 'paid' ? 'rp-tag--confirmed' : 'rp-tag--pending'}`}>{selectedOrder.paymentStatus}</span></div>
                 <div className="rp-detail-item"><span className="rp-detail-label">Total</span><span className="rp-text-gold rp-text-bold">GHS {selectedOrder.total?.toFixed(2)}</span></div>

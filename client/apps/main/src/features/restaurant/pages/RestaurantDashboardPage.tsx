@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
+import toast from 'react-hot-toast';
 import {
   TrendingUp,
   ShoppingBag,
@@ -8,13 +9,28 @@ import {
   ChefHat,
   Plus,
   UtensilsCrossed,
-  Flame,
+  ClipboardList,
+  Users,
+  Calendar,
+  RefreshCcw,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/stores/authStore';
 import '../RestaurantPages.css';
+
+const STATUS_CLASS: Record<string, string> = {
+  pending: 'rp-tag--pending', confirmed: 'rp-tag--confirmed', preparing: 'rp-tag--preparing',
+  ready: 'rp-tag--ready', delivered: 'rp-tag--delivered', cancelled: 'rp-tag--cancelled',
+};
+
+const ORDER_TYPE_LABELS: Record<string, string> = {
+  dine_in: 'Eat In', takeaway: 'Pickup', room_delivery: 'Delivery',
+};
 
 export default function RestaurantDashboardPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
+  const userRole = useAuthStore((s) => s.user?.role);
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['restaurant-stats'],
@@ -22,24 +38,31 @@ export default function RestaurantDashboardPage() {
       const res = await api.get('/restaurant/stats');
       return res.data.data.stats;
     },
-    refetchInterval: 60000,
+    refetchInterval: 30000,
   });
 
-  const { data: topItems } = useQuery({
-    queryKey: ['restaurant-top-selling'],
-    queryFn: async () => {
-      const res = await api.get('/restaurant/admin/top-selling?limit=5');
-      return res.data.data.items;
-    },
-  });
-
-  const { data: dashboardData } = useQuery({
+  const { data: dashboardData, isFetching: dashFetching } = useQuery({
     queryKey: ['restaurant-dashboard'],
     queryFn: async () => {
       const res = await api.get('/restaurant/dashboard');
       return res.data.data.dashboard;
     },
-    refetchInterval: 30000,
+    refetchInterval: 15000, // Live updates every 15s
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      await api.put(`/restaurant/orders/${id}/status`, { status });
+    },
+    onSuccess: () => {
+      toast.success('Order status updated');
+      qc.invalidateQueries({ queryKey: ['restaurant-dashboard'] });
+      qc.invalidateQueries({ queryKey: ['restaurant-stats'] });
+      qc.invalidateQueries({ queryKey: ['admin-orders'] });
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.message || 'Failed to update status');
+    },
   });
 
   const statCards = [
@@ -69,6 +92,19 @@ export default function RestaurantDashboardPage() {
     },
   ];
 
+  // Quick actions based on role
+  const quickActions = [
+    { label: 'Manage Menu', icon: UtensilsCrossed, path: '/restaurant/menu', roles: ['admin', 'staff_kitchen'] },
+    { label: 'View Orders', icon: ClipboardList, path: '/restaurant/orders', roles: ['admin', 'staff_kitchen', 'staff_reception'] },
+    { label: 'Kitchen Queue', icon: ChefHat, path: '/restaurant/kitchen', roles: ['admin', 'staff_kitchen'] },
+    { label: 'Reservations', icon: Calendar, path: '/restaurant/reservations', roles: ['admin', 'staff_reception'] },
+    { label: 'Customers', icon: Users, path: '/restaurant/customers', roles: ['admin', 'staff_reception'] },
+    { label: 'Add Menu Item', icon: Plus, path: '/restaurant/menu', roles: ['admin', 'staff_kitchen'] },
+  ].filter(a => !a.roles || a.roles.includes(userRole || ''));
+
+  const recentOrders = (dashboardData?.recentOrders || []).slice(0, 5);
+  const kitchenQueue = dashboardData?.kitchenQueue || [];
+
   return (
     <div className="rp-page">
       <div className="rp-page-header">
@@ -77,14 +113,7 @@ export default function RestaurantDashboardPage() {
           <p className="rp-page-subtitle">Real-time overview of restaurant operations</p>
         </div>
         <div className="rp-header-actions">
-          <button className="rp-btn rp-btn--primary" onClick={() => navigate('/restaurant/menu')}>
-            <Plus size={16} />
-            Add Menu Item
-          </button>
-          <button className="rp-btn rp-btn--outline" onClick={() => navigate('/restaurant/orders')}>
-            <ShoppingBag size={16} />
-            View Orders
-          </button>
+          {dashFetching && <RefreshCcw size={16} className="animate-spin rp-icon-gold" />}
         </div>
       </div>
 
@@ -107,100 +136,121 @@ export default function RestaurantDashboardPage() {
             ))}
       </div>
 
-      {/* Two-column layout: Top Selling + Recent Orders */}
-      <div className="rp-dashboard-grid">
-        {/* Top Selling Items */}
-        <div className="rp-card">
-          <div className="rp-card-header">
-            <h2 className="rp-card-title">
-              <Flame size={18} className="rp-icon-gold" />
-              Top Selling Items
-            </h2>
-          </div>
-          <div className="rp-card-body">
-            {topItems && topItems.length > 0 ? (
-              <div className="rp-top-items">
-                {topItems.map((item: any, idx: number) => (
-                  <div key={item._id} className="rp-top-item">
-                    <span className="rp-top-rank">#{idx + 1}</span>
-                    <div className="rp-top-item-info">
-                      <span className="rp-top-item-name">{item.name}</span>
-                      <span className="rp-top-item-meta">
-                        {item.totalQuantity} sold · GHS {item.totalRevenue?.toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rp-empty-small">
-                <UtensilsCrossed size={20} />
-                <span>No sales data yet</span>
-              </div>
-            )}
-          </div>
+      {/* Quick Actions */}
+      <div className="rp-card" style={{ marginBottom: '24px' }}>
+        <div className="rp-card-header">
+          <h2 className="rp-card-title">
+            <ChefHat size={18} className="rp-icon-gold" />
+            Quick Actions
+          </h2>
         </div>
-
-        {/* Recent Orders */}
-        <div className="rp-card">
-          <div className="rp-card-header">
-            <h2 className="rp-card-title">
-              <ShoppingBag size={18} className="rp-icon-gold" />
-              Recent Orders
-            </h2>
-            <button className="rp-btn rp-btn--ghost rp-btn--sm" onClick={() => navigate('/restaurant/orders')}>
-              View All
-            </button>
-          </div>
-          <div className="rp-card-body rp-card-body--flush">
-            {dashboardData?.recentOrders && dashboardData.recentOrders.length > 0 ? (
-              <table className="rp-table">
-                <thead>
-                  <tr>
-                    <th>Order</th>
-                    <th>Customer</th>
-                    <th>Total</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {dashboardData.recentOrders.slice(0, 7).map((order: any) => (
-                    <tr key={order._id}>
-                      <td>
-                        <span className="rp-mono">{order.orderNumber}</span>
-                      </td>
-                      <td>
-                        {order.customer
-                          ? `${order.customer.firstName} ${order.customer.lastName}`
-                          : order.guestName || 'Guest'}
-                      </td>
-                      <td className="rp-text-gold">GHS {order.total?.toFixed(2)}</td>
-                      <td>
-                        <span className={`rp-tag rp-tag--${order.status}`}>
-                          {order.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <div className="rp-empty-small">
-                <ShoppingBag size={20} />
-                <span>No recent orders</span>
-              </div>
-            )}
+        <div className="rp-card-body">
+          <div className="rp-quick-actions">
+            {quickActions.map((action) => (
+              <button
+                key={action.label}
+                className="rp-quick-action"
+                onClick={() => navigate(action.path)}
+              >
+                <div className="rp-quick-action-icon">
+                  <action.icon size={20} />
+                </div>
+                <span className="rp-quick-action-label">{action.label}</span>
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
+      {/* Recent Orders — Live, with inline status update */}
+      <div className="rp-card">
+        <div className="rp-card-header">
+          <h2 className="rp-card-title">
+            <ShoppingBag size={18} className="rp-icon-gold" />
+            Recent Orders
+            {dashFetching && <RefreshCcw size={14} className="animate-spin" style={{ marginLeft: '8px', color: 'var(--gold)' }} />}
+          </h2>
+          <button className="rp-btn rp-btn--ghost rp-btn--sm" onClick={() => navigate('/restaurant/orders')}>
+            View All
+          </button>
+        </div>
+        <div className="rp-card-body rp-card-body--flush">
+          {recentOrders.length > 0 ? (
+            <table className="rp-table">
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Type</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentOrders.map((order: any) => (
+                  <tr key={order.id}>
+                    <td>
+                      <span className="rp-mono rp-text-bold">{order.orderNumber}</span>
+                      <div className="rp-item-meta">
+                        <Clock size={11} /> {new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                    </td>
+                    <td>
+                      <span className="rp-item-name">
+                        {order.customer
+                          ? `${order.customer.firstName} ${order.customer.lastName}`
+                          : order.guestName || 'Guest'}
+                      </span>
+                    </td>
+                    <td>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>
+                        {ORDER_TYPE_LABELS[order.orderType] || order.orderType}
+                      </span>
+                    </td>
+                    <td><span className="rp-text-gold rp-text-bold">GHS {order.total?.toFixed(2)}</span></td>
+                    <td><span className={`rp-tag ${STATUS_CLASS[order.status] || ''}`}>{order.status}</span></td>
+                    <td>
+                      {['pending', 'confirmed', 'preparing', 'ready'].includes(order.status) ? (
+                        <select
+                          className="rp-select rp-select--sm"
+                          value={order.status}
+                          onClick={(e) => e.stopPropagation()}
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onChange={(e) => { e.stopPropagation(); updateStatus.mutate({ id: order.id, status: e.target.value }); }}
+                          disabled={updateStatus.isPending}
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="confirmed">Confirmed</option>
+                          <option value="preparing">Preparing</option>
+                          <option value="ready">Ready</option>
+                          <option value="delivered">Delivered</option>
+                          <option value="cancelled">Cancelled</option>
+                        </select>
+                      ) : (
+                        <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="rp-empty-small">
+              <ShoppingBag size={20} />
+              <span>No recent orders</span>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Kitchen Queue Summary */}
-      {dashboardData?.kitchenQueue && dashboardData.kitchenQueue.length > 0 && (
-        <div className="rp-card">
+      {kitchenQueue.length > 0 && (
+        <div className="rp-card" style={{ marginTop: '24px' }}>
           <div className="rp-card-header">
             <h2 className="rp-card-title">
               <ChefHat size={18} className="rp-icon-gold" />
-              Kitchen Queue — {dashboardData.kitchenQueue.length} active
+              Kitchen Queue — {kitchenQueue.length} active
             </h2>
             <button className="rp-btn rp-btn--ghost rp-btn--sm" onClick={() => navigate('/restaurant/kitchen')}>
               Open Kitchen
@@ -208,15 +258,15 @@ export default function RestaurantDashboardPage() {
           </div>
           <div className="rp-card-body">
             <div className="rp-kitchen-summary">
-              {dashboardData.kitchenQueue.slice(0, 5).map((order: any) => (
+              {kitchenQueue.slice(0, 5).map((order: any) => (
                 <div key={order._id} className="rp-kitchen-chip">
                   <span className="rp-kitchen-chip-num">#{order.orderNumber}</span>
                   <span className={`rp-tag rp-tag--${order.status}`}>{order.status}</span>
                 </div>
               ))}
-              {dashboardData.kitchenQueue.length > 5 && (
+              {kitchenQueue.length > 5 && (
                 <span className="rp-kitchen-more">
-                  +{dashboardData.kitchenQueue.length - 5} more
+                  +{kitchenQueue.length - 5} more
                 </span>
               )}
             </div>

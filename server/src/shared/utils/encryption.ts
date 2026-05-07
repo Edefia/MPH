@@ -25,9 +25,8 @@ export const generateToken = (bytes: number = 40): string => {
  * Generate a short reference code (for invoices, transactions, etc.)
  */
 export const generateRefCode = (prefix: string = 'MPH'): string => {
-  const timestamp = Date.now().toString(36).toUpperCase();
-  const random = crypto.randomBytes(4).toString('hex').toUpperCase();
-  return `${prefix}-${timestamp}-${random}`;
+  const random = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `${prefix}-${random}`;
 };
 
 /**

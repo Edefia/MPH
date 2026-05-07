@@ -66,7 +66,11 @@ const RegisterPage: React.FC = () => {
       const { user, accessToken } = res.data.data;
       login(user, accessToken);
       toast.success('Account created successfully!');
-      navigate('/dashboard');
+      if (user.role === 'admin' || user.role === 'staff_kitchen' || user.role === 'staff_reception') {
+        navigate('/restaurant/dashboard');
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
       const message = error.response?.data?.message || 'Registration failed.';

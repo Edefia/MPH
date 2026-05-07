@@ -1,4 +1,5 @@
 import { Phone, Mail } from 'lucide-react';
+import LazyImage from '@/components/ui/LazyImage';
 import './Signature.css';
 
 interface SignatureProps {
@@ -26,11 +27,11 @@ export default function Signature({
         <div className="signature__grid">
           {/* Image */}
           <div className="signature__image-wrap">
-            <img
+            <LazyImage
               src={image}
               alt="Signature dining experience"
               className="signature__image"
-              loading="lazy"
+              wrapClassName="signature__lazy-wrap"
             />
           </div>
 

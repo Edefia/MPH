@@ -201,6 +201,19 @@
   font-size: 11px; color: var(--color-gray-text);
 }
 
+.checkout-payment-method--disabled,
+.checkout-payment-method--disabled:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+  border-color: var(--color-cream-dark);
+  background: var(--color-cream);
+}
+
+.checkout-payment-method--disabled .checkout-payment-method__desc {
+  color: #dc2626;
+  font-weight: 500;
+}
+
 /* Networks */
 .checkout-networks {
   display: grid; grid-template-columns: repeat(3, 1fr);

@@ -14,8 +14,11 @@ router.get('/dashboard', (req, res, next) => adminController.getDashboard(req, r
 // Users
 router.get('/users', (req, res, next) => adminController.getUsers(req, res, next));
 router.get('/users/:id', (req, res, next) => adminController.getUserById(req, res, next));
+router.post('/users', audit('create_user', 'users'), (req, res, next) => adminController.createUser(req, res, next));
+router.put('/users/:id', audit('update_user', 'users'), (req, res, next) => adminController.updateUser(req, res, next));
 router.put('/users/:id/role', audit('change_role', 'users'), (req, res, next) => adminController.updateUserRole(req, res, next));
 router.put('/users/:id/toggle-active', audit('toggle_active', 'users'), (req, res, next) => adminController.toggleUserActive(req, res, next));
+router.delete('/users/:id', audit('delete_user', 'users'), (req, res, next) => adminController.deleteUser(req, res, next));
 
 // Audit Logs
 router.get('/audit-logs', (req, res, next) => adminController.getAuditLogs(req, res, next));

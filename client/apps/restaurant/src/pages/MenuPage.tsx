@@ -3,6 +3,7 @@ import { usePublicMenu } from '@/hooks/useMenu';
 import { useCart } from '@/hooks/useCart';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import LazyImage from '@/components/ui/LazyImage';
 import { Check, Plus } from 'lucide-react';
 import type { PublicMenuItem } from '@/types/restaurant';
 import './MenuPage.css';
@@ -204,14 +205,11 @@ export default function MenuPage() {
                   <article key={item.id} className="menu-card" id={`menu-item-${item.id}`}>
                     {item.image && (
                       <div className="menu-card__image-wrap">
-                        <img 
-                          src={item.image} 
-                          alt={item.name} 
-                          className="menu-card__image" 
-                          loading="lazy" 
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg';
-                          }}
+                        <LazyImage
+                          src={item.image}
+                          alt={item.name}
+                          wrapClassName="menu-card__lazy-wrap"
+                          className="menu-card__image"
                         />
                         {item.discountPercent > 0 && (
                           <span className="menu-card__badge menu-card__badge--discount">

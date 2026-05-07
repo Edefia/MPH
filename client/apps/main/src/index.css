@@ -414,10 +414,14 @@ a:hover {
 @media (max-width: 768px) {
   .app-main {
     margin-left: 0 !important;
+    overflow-x: hidden;
+    max-width: 100vw;
   }
 
   .app-content {
     padding: var(--space-4);
+    overflow-x: hidden;
+    max-width: 100%;
   }
 
   h1 { font-size: var(--text-2xl); }

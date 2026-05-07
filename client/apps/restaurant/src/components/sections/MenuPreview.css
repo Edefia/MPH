@@ -91,6 +91,10 @@
   width: 100%; height: 100%;
   background: var(--color-cream-dark);
 }
+.preview-card__lazy-wrap {
+  width: 100%;
+  height: 100%;
+}
 .preview-card__badge {
   position: absolute; top: 12px; right: 12px;
   background: var(--color-gold); color: white;

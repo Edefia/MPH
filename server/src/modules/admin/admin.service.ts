@@ -93,6 +93,65 @@ class AdminService {
     return user;
   }
 
+  async createUser(data: { firstName: string; lastName: string; email: string; phone: string; password: string; role: UserRole }, adminId: string) {
+    const existing = await User.findOne({ $or: [{ email: data.email.toLowerCase() }, { phone: data.phone }] });
+    if (existing) throw BadRequestError('A user with this email or phone number already exists');
+
+    // Hash password using argon2
+    const argon2 = await import('argon2');
+    const hashedPassword = await argon2.hash(data.password);
+
+    const user = await User.create({
+      firstName: data.firstName,
+      lastName: data.lastName,
+      email: data.email.toLowerCase(),
+      phone: data.phone,
+      password: hashedPassword,
+      role: data.role,
+      isActive: true,
+      isEmailVerified: true, // Admin-created users are pre-verified
+    });
+
+    await createAuditLog({ userId: adminId, action: 'admin.create_user', resource: 'users', resourceId: user._id.toString(), details: { role: data.role, email: data.email } });
+    return user;
+  }
+
+  async updateUser(userId: string, data: { firstName?: string; lastName?: string; email?: string; phone?: string; role?: UserRole; isActive?: boolean }, adminId: string) {
+    const user = await User.findById(userId);
+    if (!user) throw NotFoundError('User');
+
+    // Check uniqueness if email or phone changed
+    if (data.email && data.email.toLowerCase() !== user.email) {
+      const existing = await User.findOne({ email: data.email.toLowerCase(), _id: { $ne: userId } });
+      if (existing) throw BadRequestError('A user with this email already exists');
+    }
+    if (data.phone && data.phone !== user.phone) {
+      const existing = await User.findOne({ phone: data.phone, _id: { $ne: userId } });
+      if (existing) throw BadRequestError('A user with this phone number already exists');
+    }
+
+    if (data.firstName) user.firstName = data.firstName;
+    if (data.lastName) user.lastName = data.lastName;
+    if (data.email) user.email = data.email.toLowerCase();
+    if (data.phone) user.phone = data.phone;
+    if (data.role) user.role = data.role;
+    if (data.isActive !== undefined) user.isActive = data.isActive;
+
+    await user.save();
+    await createAuditLog({ userId: adminId, action: 'admin.update_user', resource: 'users', resourceId: userId, details: data });
+    return user;
+  }
+
+  async deleteUser(userId: string, adminId: string) {
+    const user = await User.findById(userId);
+    if (!user) throw NotFoundError('User');
+    if (user.role === UserRole.ADMIN) throw BadRequestError('Cannot delete an admin account');
+
+    await User.findByIdAndDelete(userId);
+    await createAuditLog({ userId: adminId, action: 'admin.delete_user', resource: 'users', resourceId: userId, details: { email: user.email, role: user.role } });
+    return { message: 'User permanently deleted' };
+  }
+
   // ─── Audit Logs ─────────────────────────────────────────
   async getAuditLogs(pagination: PaginationQuery, filters: Record<string, any> = {}) {
     const query: any = {};

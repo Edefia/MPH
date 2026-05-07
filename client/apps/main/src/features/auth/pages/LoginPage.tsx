@@ -39,7 +39,11 @@ const LoginPage: React.FC = () => {
       const { user, accessToken } = res.data.data;
       login(user, accessToken);
       toast.success(`Welcome back, ${user.firstName}!`);
-      navigate('/dashboard');
+      if (user.role === 'admin' || user.role === 'staff_kitchen' || user.role === 'staff_reception') {
+        navigate('/restaurant/dashboard');
+      } else {
+        navigate('/');
+      }
     } catch (err: unknown) {
       const error = err as { response?: { data?: { message?: string } } };
       const message = error.response?.data?.message || 'Login failed. Please try again.';

@@ -208,6 +208,10 @@
 .menu-card:hover .menu-card__image {
   transform: scale(1.05);
 }
+.menu-card__lazy-wrap {
+  width: 100%;
+  height: 100%;
+}
 .menu-card__badge {
   position: absolute;
   padding: 6px 14px;

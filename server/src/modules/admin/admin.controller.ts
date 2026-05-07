@@ -26,6 +26,15 @@ class AdminController {
   async getSystemHealth(_req: Request, res: Response, next: NextFunction) {
     try { const health = await adminService.getSystemHealth(); apiResponse({ res, message: 'System health', data: { health } }); } catch (e) { next(e); }
   }
+  async createUser(req: Request, res: Response, next: NextFunction) {
+    try { const user = await adminService.createUser(req.body, req.user!.userId); apiResponse({ res, statusCode: 201, message: 'User created', data: { user } }); } catch (e) { next(e); }
+  }
+  async updateUser(req: Request, res: Response, next: NextFunction) {
+    try { const user = await adminService.updateUser(req.params.id as string, req.body, req.user!.userId); apiResponse({ res, message: 'User updated', data: { user } }); } catch (e) { next(e); }
+  }
+  async deleteUser(req: Request, res: Response, next: NextFunction) {
+    try { const result = await adminService.deleteUser(req.params.id as string, req.user!.userId); apiResponse({ res, message: result.message }); } catch (e) { next(e); }
+  }
 }
 
 export const adminController = new AdminController();

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { usePublicMenu } from '@/hooks/useMenu';
+import LazyImage from '@/components/ui/LazyImage';
 import './MenuShowcase.css';
 
 export default function MenuShowcase() {
@@ -69,10 +70,10 @@ export default function MenuShowcase() {
               style={{ animationDelay: `${index * 0.05}s` }}
             >
               <div className="showcase-list-img">
-                <img 
-                  src={item.image || 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg'} 
-                  alt={item.name} 
-                  loading="lazy" 
+                <LazyImage
+                  src={item.image || ''}
+                  alt={item.name}
+                  wrapClassName="showcase-list-img__lazy"
                 />
               </div>
               <div className="showcase-list-content">

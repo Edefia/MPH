@@ -24,6 +24,11 @@
   border-radius: 0;
 }
 
+.signature__lazy-wrap {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+}
+
 .signature__info {
   padding-top: 10px;
 }

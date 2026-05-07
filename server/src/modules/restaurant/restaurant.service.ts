@@ -620,7 +620,10 @@ class RestaurantService {
   async getOrders(pagination: PaginationQuery, filters: Record<string, any> = {}, customerId?: string) {
     const query: any = {};
     if (customerId) query.customer = customerId;
-    if (filters.status) query.status = filters.status;
+    if (filters.status) {
+      const statuses = (filters.status as string).split(',').map(s => s.trim()).filter(Boolean);
+      query.status = statuses.length === 1 ? statuses[0] : { $in: statuses };
+    }
     if (filters.paymentStatus) query.paymentStatus = filters.paymentStatus;
     if (filters.orderType) query.orderType = filters.orderType;
     if (filters.today === 'true') {

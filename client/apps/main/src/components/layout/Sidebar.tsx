@@ -36,10 +36,22 @@ interface NavItem {
 }
 
 const navGroups: { title: string; items: NavItem[] }[] = [
+  // {
+  //   title: 'Overview',
+  //   items: [
+  //     { label: 'Dashboard', icon: <LayoutDashboard size={18} />, path: '/dashboard' },
+  //   ],
+  // },
   {
-    title: 'Overview',
+    title: 'Restaurant',
     items: [
-      { label: 'Dashboard', icon: <LayoutDashboard size={18} />, path: '/dashboard' },
+      { label: 'Dashboard', icon: <UtensilsCrossed size={18} />, path: '/restaurant/dashboard', roles: ['admin', 'staff_kitchen'] },
+      { label: 'Users', icon: <Shield size={18} />, path: '/admin/users', roles: ['admin'] },
+      { label: 'Menu', icon: <UtensilsCrossed size={18} />, path: '/restaurant/menu', roles: ['admin', 'staff_kitchen'] },
+      { label: 'Orders', icon: <ClipboardList size={18} />, path: '/restaurant/orders', roles: ['admin', 'staff_kitchen', 'staff_reception'] },
+      { label: 'Kitchen', icon: <ChefHat size={18} />, path: '/restaurant/kitchen', roles: ['admin', 'staff_kitchen'] },
+      { label: 'Reservations', icon: <Calendar size={18} />, path: '/restaurant/reservations', roles: ['admin', 'staff_reception'] },
+      { label: 'Customers', icon: <Users size={18} />, path: '/restaurant/customers', roles: ['admin', 'staff_reception'] },
     ],
   },
   {
@@ -59,17 +71,6 @@ const navGroups: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: 'Restaurant',
-    items: [
-      { label: 'Dashboard', icon: <UtensilsCrossed size={18} />, path: '/restaurant/dashboard', roles: ['admin', 'staff_kitchen'] },
-      { label: 'Menu', icon: <UtensilsCrossed size={18} />, path: '/restaurant/menu', roles: ['admin', 'staff_kitchen'] },
-      { label: 'Orders', icon: <ClipboardList size={18} />, path: '/restaurant/orders', roles: ['admin', 'staff_kitchen', 'staff_reception'] },
-      { label: 'Kitchen', icon: <ChefHat size={18} />, path: '/restaurant/kitchen', roles: ['admin', 'staff_kitchen'] },
-      { label: 'Reservations', icon: <Calendar size={18} />, path: '/restaurant/reservations', roles: ['admin', 'staff_reception'] },
-      { label: 'Customers', icon: <Users size={18} />, path: '/restaurant/customers', roles: ['admin', 'staff_reception'] },
-    ],
-  },
-  {
     title: 'Portal',
     items: [
       { label: 'Notifications', icon: <Bell size={18} />, path: '/notifications' },
@@ -79,7 +80,6 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   {
     title: 'Administration',
     items: [
-      { label: 'Admin Panel', icon: <Shield size={18} />, path: '/admin', roles: ['admin'] },
       { label: 'Analytics', icon: <BarChart3 size={18} />, path: '/analytics', roles: ['admin'] },
       { label: 'WiFi Control', icon: <Wifi size={18} />, path: '/wifi', roles: ['admin', 'staff_security'] },
       { label: 'Settings', icon: <Settings size={18} />, path: '/settings', roles: ['admin'] },

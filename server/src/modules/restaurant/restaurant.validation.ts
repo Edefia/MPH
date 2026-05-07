@@ -110,7 +110,7 @@ export type SubmitPaymentOtpInput = z.infer<typeof submitPaymentOtpSchema>;
 // ─── Order Status Update ────────────────────────────────────
 
 export const updateOrderStatusSchema = z.object({
-  status: z.enum(['confirmed', 'preparing', 'ready', 'delivered', 'cancelled']),
+  status: z.enum(['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled']),
 });
 
 // ─── Track Order ────────────────────────────────────────────
