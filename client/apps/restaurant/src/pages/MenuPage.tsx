@@ -26,7 +26,7 @@ export default function MenuPage() {
       menu.forEach(cat => {
         cat.items.forEach(item => {
           if (item.variants && item.variants.length > 0) {
-            initial[item.id] = { variant: null, addons: [] };
+            initial[item.id] = { addons: [] };
           } else {
             initial[item.id] = { addons: [] };
           }
