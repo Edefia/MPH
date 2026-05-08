@@ -1,9 +1,16 @@
+import SEO, { ABOUT_PAGE_SCHEMA, BREADCRUMB_SCHEMA } from '@/components/seo/SEO';
 import './AboutPage.css';
 
 export default function AboutPage() {
   return (
     <div className="about-page">
-      <header className="page-header">
+      <SEO
+        title="About Us — Our Story & Mission"
+        description="Learn about Metro Plus Hostel — a luxury student hostel near UCC, Amamoma. Discover our mission to redefine student living with premium amenities, 24/7 security, and academic-focused design."
+        canonical="/about"
+        keywords="about Metro Plus Hostel, UCC hostel history, student hostel Cape Coast, luxury student accommodation Ghana, Metro Plus story"
+        jsonLd={[ABOUT_PAGE_SCHEMA, BREADCRUMB_SCHEMA([{ name: 'Home', url: '/' }, { name: 'About', url: '/about' }])]}
+      />      <header className="page-header">
         <span className="page-header__label">OUR STORY</span>
         <h1 className="page-header__title">Built With You In Mind</h1>
         <p className="page-header__desc">

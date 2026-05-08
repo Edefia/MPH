@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import {
   Wallet, TrendingUp, AlertTriangle, CheckCircle, Search,
   RefreshCcw, Download, ChevronLeft, ChevronRight, Clock,
-  ShieldCheck, BarChart3, CreditCard, XCircle,
+  ShieldCheck, BarChart3, CreditCard,
 } from 'lucide-react';
 import '../RestaurantPages.css';
 import './PaymentManagementPage.css';

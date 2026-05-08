@@ -4,6 +4,7 @@ import { useCart } from '@/hooks/useCart';
 import { useCreateGuestOrder, useStartMoolreCheckout, useSubmitMoolreCheckoutOtp } from '@/hooks/useOrders';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
 import './CheckoutPage.css';
 
 type OrderType = 'dine_in' | 'takeaway' | 'delivery';
@@ -201,6 +202,11 @@ export default function CheckoutPage() {
 
   return (
     <>
+      <SEO
+        title="Checkout"
+        description="Complete your Metro Kitchen order — secure checkout with Mobile Money or cash payment."
+        noIndex={true}
+      />
       <Navbar onBookClick={openCart} />
 
       <main className="checkout-page">

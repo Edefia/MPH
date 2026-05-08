@@ -1,12 +1,14 @@
 {
-  "name": "Metro Plus Hostel",
-  "short_name": "MetroPlus",
-  "description": "Metro Plus Hostel Digital Management System — Rooms, Payments, Restaurant, WiFi & More",
+  "name": "Metro Plus Hostel — Premium Student Accommodation",
+  "short_name": "Metro Plus",
+  "description": "Metro Plus Hostel is a luxury student hostel near UCC, Amamoma, Cape Coast. Premium rooms, 24/7 security, high-speed Wi-Fi, study lounges, and an on-site restaurant.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0F172A",
-  "theme_color": "#6366F1",
+  "theme_color": "#1A2332",
   "orientation": "any",
-  "categories": ["business", "productivity"],
+  "categories": ["business", "lifestyle", "education"],
+  "lang": "en-GH",
+  "dir": "ltr",
   "icons": []
 }

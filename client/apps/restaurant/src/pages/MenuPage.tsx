@@ -4,6 +4,7 @@ import { useCart } from '@/hooks/useCart';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import LazyImage from '@/components/ui/LazyImage';
+import SEO, { MENU_PAGE_SCHEMA, BREADCRUMB_SCHEMA } from '@/components/seo/SEO';
 import { Check, Plus } from 'lucide-react';
 import type { PublicMenuItem } from '@/types/restaurant';
 import './MenuPage.css';
@@ -128,6 +129,13 @@ export default function MenuPage() {
 
   return (
     <>
+      <SEO
+        title="Menu — Ghanaian Dishes & Prices"
+        description="Browse Metro Kitchen's full menu — Smoky Jollof Rice, Waakye, Fufu, Banku & Tilapia, and more. View prices, customize your order, and order online for delivery or pickup at UCC Amamoma."
+        canonical="/menu"
+        keywords="Metro Kitchen menu, Ghanaian food menu, Jollof rice price, Waakye price, UCC food menu, Amamoma restaurant menu, order food UCC, affordable Ghanaian food"
+        jsonLd={[MENU_PAGE_SCHEMA, BREADCRUMB_SCHEMA([{ name: 'Home', url: '/' }, { name: 'Menu', url: '/menu' }])]}
+      />
       <Navbar onBookClick={openCart} />
 
       <main className="menu-page">

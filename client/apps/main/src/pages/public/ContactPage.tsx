@@ -1,6 +1,15 @@
+import SEO, { CONTACT_PAGE_SCHEMA, BREADCRUMB_SCHEMA } from '@/components/seo/SEO';
+
 export default function ContactPage() {
   return (
     <div className="contact-page" style={{ paddingBottom: '4rem' }}>
+      <SEO
+        title="Contact Us"
+        description="Get in touch with Metro Plus Hostel — room bookings, inquiries, and support. Email info@metroplushostel.com or call +233 (0) 55 123 4567. Located near UCC, Amamoma, Cape Coast."
+        canonical="/contact"
+        keywords="contact Metro Plus Hostel, UCC hostel phone number, Metro Plus email, book hostel Cape Coast, student hostel inquiries"
+        jsonLd={[CONTACT_PAGE_SCHEMA, BREADCRUMB_SCHEMA([{ name: 'Home', url: '/' }, { name: 'Contact', url: '/contact' }])]}
+      />
       <header className="page-header" style={{ textAlign: 'center', padding: '6rem 2rem 3rem' }}>
         <span className="page-header__label" style={{ display: 'block', fontSize: '0.75rem', letterSpacing: '0.2em', color: 'var(--gold, #B89C57)', marginBottom: '1rem', fontWeight: 600 }}>GET IN TOUCH</span>
         <h1 className="page-header__title" style={{ fontFamily: 'var(--font-serif, serif)', fontSize: 'clamp(2.5rem, 5vw, 4rem)', fontWeight: 400, color: 'var(--text-primary)', margin: 0, lineHeight: 1.1 }}>Contact Us</h1>

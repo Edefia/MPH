@@ -10,6 +10,7 @@ import {
 } from '@/hooks/useOrders';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO from '@/components/seo/SEO';
 import './OrderConfirmation.css';
 
 const STATUS_STEPS = [
@@ -116,6 +117,11 @@ export default function OrderConfirmation() {
 
   return (
     <>
+      <SEO
+        title="Order Confirmation"
+        description="View your Metro Kitchen order status and payment confirmation."
+        noIndex={true}
+      />
       <Navbar onBookClick={() => navigate('/menu')} />
 
       <main className="confirmation-page">

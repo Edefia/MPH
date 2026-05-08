@@ -1,4 +1,5 @@
 import { VENUE_INFO } from '@/constants/venueInfo';
+import SEO, { RESTAURANT_SCHEMA } from '@/components/seo/SEO';
 
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -23,6 +24,11 @@ export default function HomePage() {
 
   return (
     <>
+      <SEO
+        canonical="/"
+        ogType="restaurant"
+        jsonLd={RESTAURANT_SCHEMA}
+      />
       <Navbar />
 
       <main>

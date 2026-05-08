@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import {
-  Search, Plus, Edit2, Trash2, Shield, ShieldOff, X, Users, UserCheck, UserX, RefreshCcw,
+  Search, Plus, Edit2, Trash2, Shield, ShieldOff, X, Users, RefreshCcw,
 } from 'lucide-react';
 import '../AdminPages.css';
 

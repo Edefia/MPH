@@ -1,6 +1,15 @@
+import SEO, { BREADCRUMB_SCHEMA } from '@/components/seo/SEO';
+
 export default function RoomsPage() {
   return (
     <div className="rooms-page" style={{ paddingBottom: '4rem' }}>
+      <SEO
+        title="Rooms & Accommodation"
+        description="Browse Metro Plus Hostel room types — Executive Single and Premium Double Shared suites near UCC, Amamoma. En-suite bathrooms, study desks, and premium furnishings included."
+        canonical="/rooms"
+        keywords="Metro Plus Hostel rooms, UCC hostel room types, executive single room, shared room UCC, student accommodation Cape Coast, hostel room prices"
+        jsonLd={BREADCRUMB_SCHEMA([{ name: 'Home', url: '/' }, { name: 'Rooms', url: '/rooms' }])}
+      />
       <header className="page-header" style={{ textAlign: 'center', padding: '6rem 2rem 3rem' }}>
         <span className="page-header__label" style={{ display: 'block', fontSize: '0.75rem', letterSpacing: '0.2em', color: 'var(--gold, #B89C57)', marginBottom: '1rem', fontWeight: 600 }}>ACCOMMODATION</span>
         <h1 className="page-header__title" style={{ fontFamily: 'var(--font-serif, serif)', fontSize: 'clamp(2.5rem, 5vw, 4rem)', fontWeight: 400, color: 'var(--text-primary)', margin: 0, lineHeight: 1.1 }}>Our Rooms</h1>

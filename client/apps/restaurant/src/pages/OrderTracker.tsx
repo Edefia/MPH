@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import SEO, { BREADCRUMB_SCHEMA } from '@/components/seo/SEO';
 import './OrderTracker.css';
 
 export default function OrderTracker() {
@@ -17,6 +18,13 @@ export default function OrderTracker() {
 
   return (
     <>
+      <SEO
+        title="Track Your Order"
+        description="Track your Metro Kitchen food order in real-time. Enter your order number and phone to see live status updates."
+        canonical="/track"
+        keywords="track order Metro Kitchen, order status, food delivery tracking UCC, Metro Kitchen order"
+        jsonLd={BREADCRUMB_SCHEMA([{ name: 'Home', url: '/' }, { name: 'Track Order', url: '/track' }])}
+      />
       <Navbar onBookClick={() => navigate('/menu')} />
 
       <main className="tracker-page">

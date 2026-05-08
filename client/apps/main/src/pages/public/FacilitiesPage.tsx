@@ -1,6 +1,15 @@
+import SEO, { BREADCRUMB_SCHEMA } from '@/components/seo/SEO';
+
 export default function FacilitiesPage() {
   return (
     <div className="facilities-page" style={{ paddingBottom: '4rem' }}>
+      <SEO
+        title="Facilities & Amenities"
+        description="Explore Metro Plus Hostel's world-class amenities — high-speed Wi-Fi, 24/7 security, study lounges, fitness center, and on-site restaurant. Designed for UCC students' academic and personal success."
+        canonical="/facilities"
+        keywords="Metro Plus Hostel facilities, UCC hostel amenities, student hostel Wi-Fi, study lounges Cape Coast, hostel gym Ghana, 24/7 security hostel"
+        jsonLd={BREADCRUMB_SCHEMA([{ name: 'Home', url: '/' }, { name: 'Facilities', url: '/facilities' }])}
+      />
       <header className="page-header" style={{ textAlign: 'center', padding: '6rem 2rem 3rem' }}>
         <span className="page-header__label" style={{ display: 'block', fontSize: '0.75rem', letterSpacing: '0.2em', color: 'var(--gold, #B89C57)', marginBottom: '1rem', fontWeight: 600 }}>AMENITIES</span>
         <h1 className="page-header__title" style={{ fontFamily: 'var(--font-serif, serif)', fontSize: 'clamp(2.5rem, 5vw, 4rem)', fontWeight: 400, color: 'var(--text-primary)', margin: 0, lineHeight: 1.1 }}>Our Facilities</h1>

@@ -63,6 +63,8 @@ const parseAllowedOrigins = (): string[] => {
     'https://metro-kitchen.vercel.app',
     'https://metro-hostel.vercel.app',
     'https://mph-hrwp.onrender.com',
+    'https://metroplushostel.com',
+    'https://hostel.metropluskitchen.com',
   ];
   // Add production origins from env
   if (env.ALLOWED_ORIGINS) {

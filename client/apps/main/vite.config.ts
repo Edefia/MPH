@@ -1,9 +1,20 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import Sitemap from 'vite-plugin-sitemap'
 import path from 'path'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    Sitemap({
+      hostname: 'https://metroplushostel.com',
+      dynamicRoutes: ['/', '/about', '/facilities', '/rooms', '/gallery', '/contact'],
+      exclude: ['/login', '/register', '/dashboard', '/restaurant/*', '/admin/*', '/agreement'],
+      changefreq: 'weekly',
+      priority: 0.8,
+      lastmod: new Date(),
+    }),
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

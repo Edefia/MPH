@@ -1,6 +1,14 @@
+import SEO from '@/components/seo/SEO';
+
 export default function AgreementPage() {
   return (
     <div className="agreement-page" style={{ paddingBottom: '4rem' }}>
+      <SEO
+        title="User Agreement & Terms"
+        description="Terms, conditions, and policies for residents at Metro Plus Hostel near UCC, Amamoma."
+        canonical="/agreement"
+        noIndex={true}
+      />
       <header className="page-header" style={{ textAlign: 'center', padding: '6rem 2rem 3rem' }}>
         <span className="page-header__label" style={{ display: 'block', fontSize: '0.75rem', letterSpacing: '0.2em', color: 'var(--gold, #B89C57)', marginBottom: '1rem', fontWeight: 600 }}>LEGAL</span>
         <h1 className="page-header__title" style={{ fontFamily: 'var(--font-serif, serif)', fontSize: 'clamp(2.5rem, 5vw, 4rem)', fontWeight: 400, color: 'var(--text-primary)', margin: 0, lineHeight: 1.1 }}>User Agreement</h1>
