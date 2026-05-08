@@ -194,6 +194,54 @@ class RestaurantController {
       apiResponse({ res, message: 'Order tracked', data: { order: result } });
     } catch (e) { next(e); }
   }
+
+  // ─── Payment Management ────────────────────────────────
+  async getPaymentDashboard(req: Request, res: Response, next: NextFunction) {
+    try {
+      const period = (req.query.period as 'today' | 'week' | 'month') || 'today';
+      const dashboard = await restaurantService.getPaymentDashboard(period);
+      apiResponse({ res, message: 'Payment dashboard', data: { dashboard } });
+    } catch (e) { next(e); }
+  }
+  async getPaymentTransactions(req: Request, res: Response, next: NextFunction) {
+    try {
+      const pagination = parsePagination(req);
+      const filters = {
+        status: req.query.status as string | undefined,
+        method: req.query.method as string | undefined,
+        startDate: req.query.startDate as string | undefined,
+        endDate: req.query.endDate as string | undefined,
+        search: req.query.search as string | undefined,
+      };
+      const result = await restaurantService.getPaymentTransactions(pagination, filters);
+      apiResponse({ res, message: 'Transactions retrieved', data: { transactions: result.transactions }, meta: result.meta });
+    } catch (e) { next(e); }
+  }
+  async getFailedPayments(_req: Request, res: Response, next: NextFunction) {
+    try {
+      const failed = await restaurantService.getFailedPayments();
+      apiResponse({ res, message: 'Failed payments', data: { payments: failed } });
+    } catch (e) { next(e); }
+  }
+  async logRecoveryAttempt(req: Request, res: Response, next: NextFunction) {
+    try {
+      const order = await restaurantService.logRecoveryAttempt(req.params.id as string);
+      apiResponse({ res, message: 'Recovery attempt logged', data: { order } });
+    } catch (e) { next(e); }
+  }
+  async markPaymentVerified(req: Request, res: Response, next: NextFunction) {
+    try {
+      const order = await restaurantService.markPaymentManuallyVerified(req.params.id as string, req.user!.userId);
+      apiResponse({ res, message: 'Payment manually verified', data: { order } });
+    } catch (e) { next(e); }
+  }
+  async getPaymentAnalytics(req: Request, res: Response, next: NextFunction) {
+    try {
+      const days = parseInt(req.query.days as string) || 7;
+      const analytics = await restaurantService.getPaymentAnalytics(days);
+      apiResponse({ res, message: 'Payment analytics', data: { analytics } });
+    } catch (e) { next(e); }
+  }
 }
 
 export const restaurantController = new RestaurantController();

@@ -495,7 +495,7 @@ class RestaurantService {
       network: paymentInput.network,
       module: 'restaurant',
       moduleRef: order._id.toString(),
-      description: `ASANA Kitchen - Order #${order.orderNumber}`,
+      description: `METRO Kitchen - Order #${order.orderNumber}`,
       guestName: order.guestName,
       guestEmail: order.guestEmail,
     });
@@ -513,15 +513,18 @@ class RestaurantService {
       if (result.status === 'completed') {
         order.status = 'confirmed';
         const phone = order.guestPhone || paymentInput.phoneNumber;
+        const items = (order.items || []).map((i: any) => ({ quantity: i.quantity, name: i.name }));
         if (phone) {
           sendSMS({
             to: phone,
-            message: smsTemplates.orderPaymentSuccess(
+            message: smsTemplates.orderPaymentSuccess({
               customerName,
-              order.orderNumber,
-              order.total.toFixed(2),
-              result.reference
-            ),
+              orderNumber: order.orderNumber,
+              amount: order.total.toFixed(2),
+              ref: result.reference,
+              items,
+              orderType: order.orderType || 'dine_in',
+            }),
           }).catch(err => logger.error('Payment SMS error:', err));
         }
       }
@@ -671,30 +674,57 @@ class RestaurantService {
     const order = await Order.findByIdAndUpdate(id, update, { new: true });
     if (!order) throw NotFoundError('Order');
 
-    // Send SMS on status changes
+    // Send context-aware SMS on all status changes
     const phone = order.guestPhone;
     const name = order.guestName || 'Customer';
+    const items = (order.items || []).map((i: any) => ({ quantity: i.quantity, name: i.name }));
+    const oType = order.orderType || 'dine_in';
+    const deliveryRoom = order.deliveryRoom || '';
 
-    if (status === 'confirmed' && phone) {
-      sendSMS({
-        to: phone,
-        message: smsTemplates.orderConfirmation(
-          name,
-          order.orderNumber,
-          order.total.toFixed(2),
-          `${Math.ceil((order.estimatedReadyTime!.getTime() - Date.now()) / 60000)} mins`
-        ),
-      }).catch(err => logger.error('Status SMS error:', err));
+    if (phone) {
+      let smsMsg = '';
+      switch (status) {
+        case 'confirmed': {
+          const estMins = order.estimatedReadyTime
+            ? `${Math.max(1, Math.ceil((order.estimatedReadyTime.getTime() - Date.now()) / 60000))} mins`
+            : '15-20 mins';
+          smsMsg = smsTemplates.orderConfirmation({
+            customerName: name, orderNumber: order.orderNumber, total: order.total.toFixed(2),
+            estimatedTime: estMins, items, orderType: oType, deliveryRoom,
+          });
+          break;
+        }
+        case 'preparing':
+          smsMsg = smsTemplates.orderPreparing({
+            customerName: name, orderNumber: order.orderNumber, items, orderType: oType,
+          });
+          break;
+        case 'ready':
+          smsMsg = smsTemplates.orderReady({
+            customerName: name, orderNumber: order.orderNumber, orderType: oType,
+            deliveryRoom, items,
+          });
+          break;
+        case 'delivered':
+          smsMsg = smsTemplates.orderDelivered({
+            customerName: name, orderNumber: order.orderNumber, orderType: oType, items,
+          });
+          break;
+        case 'cancelled':
+          smsMsg = smsTemplates.orderCancelled({
+            customerName: name, orderNumber: order.orderNumber, items,
+          });
+          break;
+      }
+      if (smsMsg) {
+        sendSMS({ to: phone, message: smsMsg }).catch(err => logger.error(`${status} SMS error:`, err));
+      }
     }
 
-    if (status === 'ready' && phone) {
-      sendSMS({
-        to: phone,
-        message: smsTemplates.orderReady(name, order.orderNumber),
-      }).catch(err => logger.error('Ready SMS error:', err));
-    }
-
-    const event = status === 'ready' ? SystemEvents.ORDER_READY : status === 'delivered' ? SystemEvents.ORDER_DELIVERED : null;
+    const event = status === 'ready' ? SystemEvents.ORDER_READY
+      : status === 'delivered' ? SystemEvents.ORDER_DELIVERED
+      : status === 'cancelled' ? SystemEvents.ORDER_CANCELLED
+      : null;
     if (event) eventBus.publish(event, { orderId: id, customerId: order.customer, orderNumber: order.orderNumber });
     return order;
   }
@@ -805,14 +835,233 @@ class RestaurantService {
       { $limit: limit },
     ]);
   }
+  // ─── Payment Management Dashboard ──────────────────────────────
+
+  /** Aggregated payment stats for the admin dashboard */
+  async getPaymentDashboard(period: 'today' | 'week' | 'month' = 'today') {
+    const now = new Date();
+    let start: Date;
+    switch (period) {
+      case 'week':
+        start = new Date(now); start.setDate(now.getDate() - 7); start.setHours(0, 0, 0, 0); break;
+      case 'month':
+        start = new Date(now.getFullYear(), now.getMonth(), 1); break;
+      default:
+        start = new Date(now); start.setHours(0, 0, 0, 0);
+    }
+
+    const [stats] = await Order.aggregate([
+      { $match: { createdAt: { $gte: start } } },
+      {
+        $group: {
+          _id: null,
+          totalRevenue: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$total', 0] } },
+          totalOrders: { $sum: 1 },
+          paidCount: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, 1, 0] } },
+          paidAmount: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$total', 0] } },
+          pendingCount: { $sum: { $cond: [{ $in: ['$paymentStatus', ['pending', 'awaiting_otp']] }, 1, 0] } },
+          pendingAmount: { $sum: { $cond: [{ $in: ['$paymentStatus', ['pending', 'awaiting_otp']] }, '$total', 0] } },
+          unpaidCount: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'unpaid'] }, 1, 0] } },
+          unpaidAmount: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'unpaid'] }, '$total', 0] } },
+          refundedCount: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'refunded'] }, 1, 0] } },
+          refundedAmount: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'refunded'] }, '$total', 0] } },
+          cashCount: { $sum: { $cond: [{ $eq: ['$paymentMethod', 'cash'] }, 1, 0] } },
+          momoCount: { $sum: { $cond: [{ $in: ['$paymentMethod', ['mobile_money', 'moolre']] }, 1, 0] } },
+          cancelledCount: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
+        },
+      },
+    ]);
+
+    const s = stats || { totalRevenue: 0, totalOrders: 0, paidCount: 0, paidAmount: 0, pendingCount: 0, pendingAmount: 0, unpaidCount: 0, unpaidAmount: 0, refundedCount: 0, refundedAmount: 0, cashCount: 0, momoCount: 0, cancelledCount: 0 };
+    const avgOrderValue = s.paidCount > 0 ? s.paidAmount / s.paidCount : 0;
+    const conversionRate = s.totalOrders > 0 ? ((s.paidCount / s.totalOrders) * 100) : 0;
+
+    return {
+      period,
+      totalRevenue: s.totalRevenue,
+      totalOrders: s.totalOrders,
+      paidCount: s.paidCount,
+      paidAmount: s.paidAmount,
+      pendingCount: s.pendingCount,
+      pendingAmount: s.pendingAmount,
+      unpaidCount: s.unpaidCount,
+      unpaidAmount: s.unpaidAmount,
+      refundedCount: s.refundedCount,
+      refundedAmount: s.refundedAmount,
+      cashCount: s.cashCount,
+      momoCount: s.momoCount,
+      cancelledCount: s.cancelledCount,
+      avgOrderValue,
+      conversionRate,
+    };
+  }
+
+  /** Paginated payment transactions with filters */
+  async getPaymentTransactions(
+    pagination: { page: number; limit: number; skip: number },
+    filters: { status?: string; method?: string; startDate?: string; endDate?: string; search?: string }
+  ) {
+    const query: any = {};
+
+    if (filters.status) {
+      const statuses = filters.status.split(',');
+      query.paymentStatus = { $in: statuses };
+    }
+    if (filters.method) {
+      query.paymentMethod = filters.method === 'momo' ? { $in: ['mobile_money', 'moolre'] } : filters.method;
+    }
+    if (filters.startDate || filters.endDate) {
+      query.createdAt = {};
+      if (filters.startDate) query.createdAt.$gte = new Date(filters.startDate);
+      if (filters.endDate) query.createdAt.$lte = new Date(filters.endDate);
+    }
+    if (filters.search) {
+      const s = filters.search.trim();
+      query.$or = [
+        { orderNumber: { $regex: s, $options: 'i' } },
+        { guestName: { $regex: s, $options: 'i' } },
+        { guestPhone: { $regex: s, $options: 'i' } },
+        { paymentReference: { $regex: s, $options: 'i' } },
+      ];
+    }
+
+    const [total, transactions] = await Promise.all([
+      Order.countDocuments(query),
+      Order.find(query)
+        .select('orderNumber guestName guestPhone guestEmail items total paymentStatus paymentMethod paymentReference orderType deliveryRoom status createdAt recoveryAttempts recoveryLastSentAt')
+        .sort({ createdAt: -1 })
+        .skip(pagination.skip)
+        .limit(pagination.limit)
+        .lean(),
+    ]);
+
+    return { transactions, meta: paginationMeta(pagination.page, pagination.limit, total) };
+  }
+
+  /** Get failed/stuck payments for recovery dashboard */
+  async getFailedPayments() {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000); // Last 24h
+    return Order.find({
+      paymentStatus: { $in: ['pending', 'awaiting_otp', 'unpaid'] },
+      paymentMethod: { $in: ['mobile_money', 'moolre'] },
+      status: { $ne: 'cancelled' },
+      createdAt: { $gte: cutoff },
+    })
+      .select('orderNumber guestName guestPhone guestEmail items total paymentStatus paymentMethod paymentReference orderType deliveryRoom createdAt recoveryAttempts recoveryLastSentAt')
+      .sort({ createdAt: -1 })
+      .lean();
+  }
+
+  /** Log a recovery attempt (admin-triggered, no customer SMS) */
+  async logRecoveryAttempt(orderId: string) {
+    const order = await Order.findById(orderId);
+    if (!order) throw NotFoundError('Order');
+    if (order.paymentStatus === 'paid') throw BadRequestError('Order is already paid');
+
+    order.recoveryAttempts = (order.recoveryAttempts || 0) + 1;
+    order.recoveryLastSentAt = new Date();
+    await order.save();
+
+    logger.info(`[payment-recovery] Recovery logged for order #${order.orderNumber} (attempt ${order.recoveryAttempts})`);
+    return order;
+  }
+
+  /** Mark a cash/external payment as manually verified by admin */
+  async markPaymentManuallyVerified(orderId: string, staffId: string) {
+    const order = await Order.findById(orderId);
+    if (!order) throw NotFoundError('Order');
+    if (order.paymentStatus === 'paid') throw BadRequestError('Order is already paid');
+
+    order.paymentStatus = 'paid';
+    if (!order.paymentReference) {
+      order.paymentReference = `MANUAL-${Date.now()}`;
+    }
+    await order.save();
+
+    logger.info(`[payment] Order #${order.orderNumber} manually verified as paid by staff ${staffId}`);
+    return order;
+  }
+
+  /** Payment analytics: revenue by method, hourly distribution */
+  async getPaymentAnalytics(days = 7) {
+    const start = new Date();
+    start.setDate(start.getDate() - days);
+    start.setHours(0, 0, 0, 0);
+
+    // Revenue by day
+    const dailyRevenue = await Order.aggregate([
+      { $match: { paymentStatus: 'paid', createdAt: { $gte: start } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          revenue: { $sum: '$total' },
+          orders: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+
+    // Revenue by payment method
+    const byMethod = await Order.aggregate([
+      { $match: { paymentStatus: 'paid', createdAt: { $gte: start } } },
+      {
+        $group: {
+          _id: '$paymentMethod',
+          total: { $sum: '$total' },
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    // Hourly distribution
+    const hourly = await Order.aggregate([
+      { $match: { createdAt: { $gte: start } } },
+      {
+        $group: {
+          _id: { $hour: '$createdAt' },
+          orders: { $sum: 1 },
+          revenue: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$total', 0] } },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+
+    // Payment conversion funnel
+    const funnel = await Order.aggregate([
+      { $match: { createdAt: { $gte: start } } },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          paid: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, 1, 0] } },
+          pending: { $sum: { $cond: [{ $in: ['$paymentStatus', ['pending', 'awaiting_otp']] }, 1, 0] } },
+          unpaid: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'unpaid'] }, 1, 0] } },
+          refunded: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'refunded'] }, 1, 0] } },
+        },
+      },
+    ]);
+
+    return {
+      dailyRevenue,
+      byMethod,
+      hourly,
+      funnel: funnel[0] || { total: 0, paid: 0, pending: 0, unpaid: 0, refunded: 0 },
+    };
+  }
 
   // ─── SMS / email notifications ─────────────────────────────────
   private async notifyNewOrder(order: any) {
-    const itemsSummary = order.items.map((i: any) => `${i.quantity}x ${i.name}`).join(', ');
+    const items: { quantity: number; name: string }[] = (order.items || []).map((i: any) => ({ quantity: i.quantity, name: i.name }));
+    const itemsSummary = items.map(i => `${i.quantity}x ${i.name}`).join(', ');
     const customerName = order.guestName || 'Registered User';
-    const orderType = String(order.orderType || '').replace(/_/g, ' ').toUpperCase();
+    const oType = String(order.orderType || 'dine_in');
+    const deliveryRoom = order.deliveryRoom || '';
     const paid = order.paymentStatus === 'paid';
     const payRef = order.paymentReference ? String(order.paymentReference) : '';
+    const orderTime = order.createdAt ? new Date(order.createdAt) : new Date();
+
+    // ── Friendly order type label for emails ──
+    const orderTypeLabel = oType === 'dine_in' ? 'Dine-In' : oType === 'takeaway' ? 'Pickup' : oType === 'delivery' ? 'Delivery' : oType.replace(/_/g, ' ');
 
     // Get configurable phone numbers
     const kitchenPhones = await getSetting<string[]>(SETTING_KEYS.KITCHEN_PHONES, []);
@@ -839,43 +1088,53 @@ class RestaurantService {
     const staffEmails = env.STAFF_ORDER_EMAILS.split(',')
       .map((s) => s.trim())
       .filter((s) => /\S+@\S+\.\S+/.test(s));
+
     // Guest SMS (single path — avoids duplicate with finalize)
     const guestPhone = order.guestPhone ? String(order.guestPhone) : '';
     if (guestPhone) {
       const guestMsg =
-        paid && payRef
-          ? smsTemplates.orderPaymentSuccess(
+        paid
+          ? smsTemplates.orderPaymentSuccess({
               customerName,
-              order.orderNumber,
-              order.total.toFixed(2),
-              payRef
-            )
-          : paid
-            ? smsTemplates.orderPaymentSuccess(
-                customerName,
-                order.orderNumber,
-                order.total.toFixed(2),
-                'paid'
-              )
-            : smsTemplates.guestOrderPlacedCash(customerName, order.orderNumber, order.total.toFixed(2));
+              orderNumber: order.orderNumber,
+              amount: order.total.toFixed(2),
+              ref: payRef || 'paid',
+              items,
+              orderType: oType,
+            })
+          : smsTemplates.guestOrderPlacedCash({
+              customerName,
+              orderNumber: order.orderNumber,
+              total: order.total.toFixed(2),
+              items,
+              orderType: oType,
+              deliveryRoom,
+            });
       sendSMS({ to: guestPhone, message: guestMsg }).catch((err) => logger.error('Guest SMS error:', err));
     }
 
     // Guest email
     const guestEmail = order.guestEmail ? String(order.guestEmail).trim() : '';
     if (guestEmail && /\S+@\S+\.\S+/.test(guestEmail)) {
-      const paymentLine = paid
-        ? payRef
-          ? `Payment received (ref: ${payRef}).`
-          : 'Payment recorded as paid.'
-        : 'Pay on pickup or when your order is delivered.';
+      let paymentLine = '';
+      if (paid) {
+        paymentLine = payRef ? `Payment received (ref: ${payRef}).` : 'Payment recorded as paid.';
+      } else {
+        switch (oType) {
+          case 'dine_in': paymentLine = 'Please pay at the counter.'; break;
+          case 'takeaway': paymentLine = 'Pay when you pick up your order.'; break;
+          case 'delivery': paymentLine = `Pay when your order arrives${deliveryRoom ? ` at ${deliveryRoom}` : ''}.`; break;
+          default: paymentLine = 'Pay on pickup or delivery.';
+        }
+      }
       const t = emailTemplates.restaurantGuestOrder(
         customerName,
         order.orderNumber,
         itemsSummary,
         order.total.toFixed(2),
-        orderType,
-        paymentLine
+        orderTypeLabel,
+        paymentLine,
+        deliveryRoom,
       );
       sendEmail({ to: guestEmail, subject: t.subject, html: t.html }).catch((err) =>
         logger.error('Guest order email error:', err)
@@ -893,32 +1152,51 @@ class RestaurantService {
         customerName,
         itemsSummary,
         order.total.toFixed(2),
-        orderType,
+        orderTypeLabel,
         String(order.paymentMethod ?? ''),
         String(order.paymentStatus ?? ''),
-        contactLine
+        contactLine,
+        deliveryRoom,
+        orderTime,
       );
       sendEmail({ to: staffEmails, subject: st.subject, html: st.html }).catch((err) =>
         logger.error('Staff order email error:', err)
       );
     }
 
-    // Notify kitchen
+    // Notify kitchen SMS
     if (kitchenRecipients.length > 0) {
       sendSMSWithRetry({
         to: kitchenRecipients,
-        message: smsTemplates.kitchenNewOrder(
-          order.orderNumber,
-          itemsSummary,
-          order.total.toFixed(2),
-          orderType,
+        message: smsTemplates.kitchenNewOrder({
+          orderNumber: order.orderNumber,
+          items,
+          total: order.total.toFixed(2),
+          orderType: oType,
           customerName,
-          guestPhone || 'N/A'
-        ),
+          customerPhone: guestPhone || 'N/A',
+          deliveryRoom,
+          time: orderTime,
+        }),
       }).catch((err) => logger.error('Kitchen SMS error:', err));
     }
 
-    // Admin order SMS removed — admin is notified via email only
+    // Admin SMS
+    if (adminRecipients.length > 0) {
+      sendSMS({
+        to: adminRecipients,
+        message: smsTemplates.adminNewOrder({
+          orderNumber: order.orderNumber,
+          total: order.total.toFixed(2),
+          orderType: oType,
+          paymentMethod: String(order.paymentMethod ?? ''),
+          paymentStatus: String(order.paymentStatus ?? ''),
+          customerName,
+          deliveryRoom,
+          time: orderTime,
+        }),
+      }).catch((err) => logger.error('Admin SMS error:', err));
+    }
   }
 }
 

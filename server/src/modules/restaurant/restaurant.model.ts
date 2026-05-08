@@ -98,12 +98,14 @@ export interface IOrder extends Document {
   paymentStatus: 'unpaid' | 'pending' | 'awaiting_otp' | 'paid' | 'refunded';
   paymentMethod: 'cash' | 'mobile_money' | 'moolre';
   paymentReference: string;
-  orderType: 'dine_in' | 'takeaway' | 'room_delivery';
+  orderType: 'dine_in' | 'takeaway' | 'delivery';
   deliveryRoom: string;
   notes: string;
   preparedBy: mongoose.Types.ObjectId | null;
   completedAt: Date | null;
   estimatedReadyTime: Date | null;
+  recoveryAttempts: number;
+  recoveryLastSentAt: Date | null;
 }
 
 const orderSchema = new Schema<IOrder>({
@@ -135,12 +137,14 @@ const orderSchema = new Schema<IOrder>({
   paymentStatus: { type: String, enum: ['unpaid', 'pending', 'awaiting_otp', 'paid', 'refunded'], default: 'unpaid' },
   paymentMethod: { type: String, enum: ['cash', 'mobile_money', 'moolre'], default: 'moolre' },
   paymentReference: { type: String, default: '' },
-  orderType: { type: String, enum: ['dine_in', 'takeaway', 'room_delivery'], default: 'dine_in' },
+  orderType: { type: String, enum: ['dine_in', 'takeaway', 'delivery'], default: 'dine_in' },
   deliveryRoom: { type: String, default: '' },
   notes: { type: String, default: '' },
   preparedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   completedAt: { type: Date, default: null },
   estimatedReadyTime: { type: Date, default: null },
+  recoveryAttempts: { type: Number, default: 0 },
+  recoveryLastSentAt: { type: Date, default: null },
 }, { timestamps: true, toJSON: { transform: (_d, ret: any) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
 
 

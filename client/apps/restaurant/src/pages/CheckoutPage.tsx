@@ -6,7 +6,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import './CheckoutPage.css';
 
-type OrderType = 'dine_in' | 'takeaway' | 'room_delivery';
+type OrderType = 'dine_in' | 'takeaway' | 'delivery';
 type Network = 'mtn' | 'telecel' | 'at';
 
 export default function CheckoutPage() {
@@ -71,7 +71,7 @@ export default function CheckoutPage() {
 
     if (!guestName.trim()) { setError('Please enter your full name so we know who the order is for.'); return; }
     if (!guestPhone.trim() || guestPhone.length < 10) { setError('Please enter a valid phone number (at least 10 digits) so we can reach you about your order.'); return; }
-    if (orderType === 'room_delivery' && !deliveryRoom.trim()) { setError('Please enter your delivery location so we know where to bring your food.'); return; }
+    if (orderType === 'delivery' && !deliveryRoom.trim()) { setError('Please enter your delivery location so we know where to bring your food.'); return; }
 
     try {
       if (paymentMethod === 'moolre') {
@@ -266,7 +266,7 @@ export default function CheckoutPage() {
                       {[
                         { value: 'dine_in' as OrderType, label: 'Eat at Restaurant', icon: '🍽️', desc: 'Dine at Metro Kitchen' },
                         { value: 'takeaway' as OrderType, label: 'Pickup Order', icon: '🛍️', desc: 'Collect your order yourself' },
-                        { value: 'room_delivery' as OrderType, label: 'Delivery', icon: '🚚', desc: 'We bring it to your location' },
+                        { value: 'delivery' as OrderType, label: 'Delivery', icon: '🚚', desc: 'We bring it to your location' },
                       ].map(opt => (
                         <button
                           key={opt.value}
@@ -274,7 +274,7 @@ export default function CheckoutPage() {
                           onClick={() => {
                             setOrderType(opt.value);
                             // Auto-switch to Mobile Money if selecting Delivery while Cash is selected
-                            if (opt.value === 'room_delivery' && paymentMethod === 'cash') {
+                            if (opt.value === 'delivery' && paymentMethod === 'cash') {
                               setPaymentMethod('moolre');
                             }
                           }}
@@ -286,7 +286,7 @@ export default function CheckoutPage() {
                         </button>
                       ))}
                     </div>
-                    {orderType === 'room_delivery' && (
+                    {orderType === 'delivery' && (
                       <div className="checkout-field" style={{ marginTop: 16 }}>
                         <label htmlFor="room-number">Delivery Location *</label>
                         <input id="room-number" type="text" value={deliveryRoom} onChange={e => setDeliveryRoom(e.target.value)} placeholder="e.g. Exousia Hostel or Metro Hostel etc" />
@@ -318,19 +318,19 @@ export default function CheckoutPage() {
                         <span className="checkout-payment-method__desc">MTN, Telecel, AT</span>
                       </button>
                       <button
-                        className={`checkout-payment-method ${paymentMethod === 'cash' ? 'checkout-payment-method--active' : ''} ${orderType === 'room_delivery' ? 'checkout-payment-method--disabled' : ''}`}
+                        className={`checkout-payment-method ${paymentMethod === 'cash' ? 'checkout-payment-method--active' : ''} ${orderType === 'delivery' ? 'checkout-payment-method--disabled' : ''}`}
                         onClick={() => {
-                          if (orderType !== 'room_delivery') {
+                          if (orderType !== 'delivery') {
                             setPaymentMethod('cash');
                           }
                         }}
                         type="button"
-                        disabled={orderType === 'room_delivery'}
+                        disabled={orderType === 'delivery'}
                       >
                         <span className="checkout-payment-method__icon">💵</span>
                         <span className="checkout-payment-method__label">Cash</span>
                         <span className="checkout-payment-method__desc">
-                          {orderType === 'room_delivery' ? 'Not available for delivery' : 'Pay on pickup / dine-in'}
+                          {orderType === 'delivery' ? 'Not available for delivery' : 'Pay on pickup / dine-in'}
                         </span>
                       </button>
                     </div>

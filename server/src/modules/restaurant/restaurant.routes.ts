@@ -53,6 +53,14 @@ router.get('/admin/top-selling', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHE
 router.get('/admin/reservations', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN, UserRole.STAFF_RECEPTION), (req, res, next) => venueController.getReservations(req, res, next));
 router.patch('/admin/reservations/:id/status', authorize(UserRole.ADMIN, UserRole.STAFF_RECEPTION), (req, res, next) => venueController.updateReservationStatus(req, res, next));
 
+// ─── Payment Management (Admin) ───────────────────────────
+router.get('/admin/payments/dashboard', authorize(UserRole.ADMIN), (req, res, next) => restaurantController.getPaymentDashboard(req, res, next));
+router.get('/admin/payments/transactions', authorize(UserRole.ADMIN), (req, res, next) => restaurantController.getPaymentTransactions(req, res, next));
+router.get('/admin/payments/failed', authorize(UserRole.ADMIN), (req, res, next) => restaurantController.getFailedPayments(req, res, next));
+router.post('/admin/payments/recover/:id', authorize(UserRole.ADMIN), audit('recover', 'payments'), (req, res, next) => restaurantController.logRecoveryAttempt(req, res, next));
+router.post('/admin/payments/verify/:id', authorize(UserRole.ADMIN), audit('verify', 'payments'), (req, res, next) => restaurantController.markPaymentVerified(req, res, next));
+router.get('/admin/payments/analytics', authorize(UserRole.ADMIN), (req, res, next) => restaurantController.getPaymentAnalytics(req, res, next));
+
 // ─── SMS Test (Admin) ─────────────────────────────────────
 router.post('/admin/test-sms', authorize(UserRole.ADMIN), async (req, res, next) => {
   try {

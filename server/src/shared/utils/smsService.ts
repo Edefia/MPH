@@ -152,6 +152,30 @@ export const sendSMSWithRetry = async (options: SMSOptions, maxRetries = 2): Pro
 
 // ─── SMS Templates ──────────────────────────────────────────
 
+/** Helper: format current time as HH:MM AM/PM */
+const formatTime = (date?: Date) => {
+  const d = date || new Date();
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+};
+
+/** Helper: summarize items list — first 2 items + "& X more" */
+const summarizeItems = (items: { quantity: number; name: string }[], maxShow = 2): string => {
+  if (!items?.length) return 'your items';
+  const shown = items.slice(0, maxShow).map(i => `${i.quantity}x ${i.name}`);
+  const remaining = items.length - maxShow;
+  return remaining > 0 ? `${shown.join(', ')} & ${remaining} more` : shown.join(', ');
+};
+
+/** Helper: human-friendly order type label */
+const orderTypeLabel = (type: string): string => {
+  switch (type) {
+    case 'dine_in': return 'Dine-In';
+    case 'takeaway': return 'Pickup';
+    case 'delivery': return 'Delivery';
+    default: return type.replace(/_/g, ' ');
+  }
+};
+
 export const smsTemplates = {
   welcome: (name: string) =>
     `Welcome to Metro Plus Hostel, ${name}! Your account is now active. Log in at ${env.CLIENT_URL}`,
@@ -178,28 +202,139 @@ export const smsTemplates = {
   // ─── Restaurant Order Templates ─────────────────────────
 
   /** Sent to kitchen staff when a new order comes in */
-  kitchenNewOrder: (orderNumber: string, items: string, total: string, orderType: string, customerName: string, customerPhone: string) =>
-    `🔔 NEW ORDER #${orderNumber}\nItems: ${items}\nTotal: GHS ${total}\nType: ${orderType}\nCustomer: ${customerName}\nPhone: ${customerPhone}\n— Metro Kitchen`,
+  kitchenNewOrder: (opts: {
+    orderNumber: string; items: { quantity: number; name: string }[]; total: string;
+    orderType: string; customerName: string; customerPhone: string; deliveryRoom?: string;
+    time?: Date;
+  }) => {
+    const itemList = opts.items.map(i => `${i.quantity}x ${i.name}`).join(', ');
+    const typeLine = orderTypeLabel(opts.orderType);
+    const locLine = opts.orderType === 'delivery' && opts.deliveryRoom ? `\nDeliver to: ${opts.deliveryRoom}` : '';
+    return `🔔 NEW ORDER #${opts.orderNumber}\n⏰ ${formatTime(opts.time)}\nItems: ${itemList}\nTotal: GHS ${opts.total}\nType: ${typeLine}${locLine}\nCustomer: ${opts.customerName}\nPhone: ${opts.customerPhone}\n— Metro Kitchen`;
+  },
 
   /** Sent to admin when a new order comes in */
-  adminNewOrder: (orderNumber: string, total: string, orderType: string, paymentMethod: string) =>
-    `📋 New Order #${orderNumber}\nTotal: GHS ${total}\nType: ${orderType}\nPayment: ${paymentMethod}\n— Metro Kitchen`,
+  adminNewOrder: (opts: {
+    orderNumber: string; total: string; orderType: string; paymentMethod: string;
+    paymentStatus: string; customerName: string; deliveryRoom?: string; time?: Date;
+  }) => {
+    const locLine = opts.orderType === 'delivery' && opts.deliveryRoom ? `\nDeliver to: ${opts.deliveryRoom}` : '';
+    return `📋 New Order #${opts.orderNumber}\n⏰ ${formatTime(opts.time)}\nTotal: GHS ${opts.total}\nType: ${orderTypeLabel(opts.orderType)}${locLine}\nCustomer: ${opts.customerName}\nPayment: ${opts.paymentMethod} (${opts.paymentStatus})\n— Metro Kitchen`;
+  },
 
-  /** Sent to customer when order is confirmed */
-  orderConfirmation: (customerName: string, orderNumber: string, total: string, estimatedTime: string) =>
-    `Hi ${customerName}, your order #${orderNumber} has been confirmed! Total: GHS ${total}. Estimated time: ${estimatedTime}. — Metro Kitchen`,
+  /** Sent to customer when order is confirmed — context-aware */
+  orderConfirmation: (opts: {
+    customerName: string; orderNumber: string; total: string; estimatedTime: string;
+    items: { quantity: number; name: string }[]; orderType: string; deliveryRoom?: string;
+  }) => {
+    const summary = summarizeItems(opts.items);
+    let action = '';
+    switch (opts.orderType) {
+      case 'dine_in':
+        action = `Your dine-in order (${summary}) is confirmed and being prepared. Est. time: ${opts.estimatedTime}.`;
+        break;
+      case 'takeaway':
+        action = `Your pickup order (${summary}) is confirmed! We'll notify you when it's ready. Est. wait: ${opts.estimatedTime}.`;
+        break;
+      case 'delivery':
+        action = `Your delivery order (${summary}) is confirmed and being prepared for delivery${opts.deliveryRoom ? ` to ${opts.deliveryRoom}` : ''}. Est. time: ${opts.estimatedTime}.`;
+        break;
+      default:
+        action = `Your order (${summary}) is confirmed! Est. time: ${opts.estimatedTime}.`;
+    }
+    return `Hi ${opts.customerName}, ${action} Total: GHS ${opts.total}. Order #${opts.orderNumber}. — METRO Kitchen`;
+  },
 
-  /** Sent to customer when order is ready */
-  orderReady: (customerName: string, orderNumber: string) =>
-    `Hi ${customerName}, your order #${orderNumber} is ready! Please come pick it up. — Metro Kitchen`,
+  /** Sent to customer when kitchen starts preparing — context-aware */
+  orderPreparing: (opts: {
+    customerName: string; orderNumber: string;
+    items: { quantity: number; name: string }[]; orderType: string;
+  }) => {
+    const summary = summarizeItems(opts.items);
+    const action = opts.orderType === 'delivery'
+      ? `We're now preparing your delivery (${summary}).`
+      : opts.orderType === 'takeaway'
+        ? `We're now preparing your pickup order (${summary}). We'll text you when ready!`
+        : `We're now preparing your order (${summary}).`;
+    return `Hi ${opts.customerName}, ${action} Order #${opts.orderNumber}. — METRO Kitchen`;
+  },
+
+  /** Sent to customer when order is ready — context-aware */
+  orderReady: (opts: {
+    customerName: string; orderNumber: string; orderType: string; deliveryRoom?: string;
+    items: { quantity: number; name: string }[];
+  }) => {
+    const summary = summarizeItems(opts.items);
+    let action = '';
+    switch (opts.orderType) {
+      case 'dine_in':
+        action = `Your order (${summary}) is ready and being served to your table!`;
+        break;
+      case 'takeaway':
+        action = `Your order (${summary}) is ready for pickup! Please come to the counter to collect it.`;
+        break;
+      case 'delivery':
+        action = `Your order (${summary}) is ready and on its way${opts.deliveryRoom ? ` to ${opts.deliveryRoom}` : ''}!`;
+        break;
+      default:
+        action = `Your order (${summary}) is ready!`;
+    }
+    return `Hi ${opts.customerName}, ${action} Order #${opts.orderNumber}. — METRO Kitchen`;
+  },
+
+  /** Sent to customer when order is delivered/completed — context-aware */
+  orderDelivered: (opts: {
+    customerName: string; orderNumber: string; orderType: string;
+    items: { quantity: number; name: string }[];
+  }) => {
+    const summary = summarizeItems(opts.items);
+    const action = opts.orderType === 'delivery'
+      ? `Your delivery (${summary}) has been completed. Enjoy your meal!`
+      : `Your order (${summary}) has been completed. Thank you for dining with us!`;
+    return `Hi ${opts.customerName}, ${action} Order #${opts.orderNumber}. — METRO Kitchen`;
+  },
+
+  /** Sent to customer when order is cancelled */
+  orderCancelled: (opts: {
+    customerName: string; orderNumber: string;
+    items: { quantity: number; name: string }[];
+  }) => {
+    const summary = summarizeItems(opts.items);
+    return `Hi ${opts.customerName}, your order (${summary}) has been cancelled. If you paid, a refund will be processed. Order #${opts.orderNumber}. — METRO Kitchen`;
+  },
 
   /** Sent to customer on payment success */
-  orderPaymentSuccess: (customerName: string, orderNumber: string, amount: string, ref: string) =>
-    `Hi ${customerName}, payment of GHS ${amount} for order #${orderNumber} confirmed (Ref: ${ref}). — Metro Kitchen`,
+  orderPaymentSuccess: (opts: {
+    customerName: string; orderNumber: string; amount: string; ref: string;
+    items: { quantity: number; name: string }[]; orderType: string;
+  }) => {
+    const summary = summarizeItems(opts.items);
+    const typeNote = opts.orderType === 'delivery' ? 'delivery' : opts.orderType === 'takeaway' ? 'pickup' : 'dine-in';
+    return `Hi ${opts.customerName}, payment of GHS ${opts.amount} confirmed for your ${typeNote} order (${summary}). Ref: ${opts.ref}. Order #${opts.orderNumber}. — METRO Kitchen`;
+  },
 
-  /** Cash / unpaid — order recorded, pay on pickup or delivery */
-  guestOrderPlacedCash: (customerName: string, orderNumber: string, total: string) =>
-    `Hi ${customerName}, we received order #${orderNumber} (GHS ${total}). Pay on pickup/delivery. — Metro Kitchen`,
+  /** Cash / unpaid — order recorded, context-aware payment instruction */
+  guestOrderPlacedCash: (opts: {
+    customerName: string; orderNumber: string; total: string;
+    items: { quantity: number; name: string }[]; orderType: string; deliveryRoom?: string;
+  }) => {
+    const summary = summarizeItems(opts.items);
+    let payNote = '';
+    switch (opts.orderType) {
+      case 'dine_in':
+        payNote = 'Please pay at the counter.';
+        break;
+      case 'takeaway':
+        payNote = 'Pay when you pick up your order.';
+        break;
+      case 'delivery':
+        payNote = `Pay when your order arrives${opts.deliveryRoom ? ` at ${opts.deliveryRoom}` : ''}.`;
+        break;
+      default:
+        payNote = 'Pay on pickup or delivery.';
+    }
+    return `Hi ${opts.customerName}, we received your order (${summary}), total GHS ${opts.total}. ${payNote} Order #${opts.orderNumber}. — METRO Kitchen`;
+  },
 
   // ─── Reservation Templates ──────────────────────────────
 

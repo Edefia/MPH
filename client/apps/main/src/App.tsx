@@ -24,6 +24,7 @@ const OrdersPage = React.lazy(() => import('./features/restaurant/pages/OrdersPa
 const KitchenQueuePage = React.lazy(() => import('./features/restaurant/pages/KitchenQueuePage'));
 const ReservationsPage = React.lazy(() => import('./features/restaurant/pages/ReservationsPage'));
 const CustomersPage = React.lazy(() => import('./features/restaurant/pages/CustomersPage'));
+const PaymentManagementPage = React.lazy(() => import('./features/restaurant/pages/PaymentManagementPage'));
 
 // Admin Pages (lazy-loaded)
 const UserManagementPage = React.lazy(() => import('./features/admin/pages/UserManagementPage'));
@@ -193,7 +194,7 @@ const App: React.FC = () => {
             <Route path="/complaints" element={<ComingSoon title="Complaints Management" description="Handle resident complaints with categorized tracking and resolution workflows." />} />
 
             {/* Finance Module */}
-            <Route path="/payments" element={<ComingSoon title="Payments" description="Process and track all payment transactions, receipts, and financial records." />} />
+            <Route path="/payments" element={<Navigate to="/restaurant/payments" replace />} />
             <Route path="/invoices" element={<ComingSoon title="Invoices" description="Generate and manage invoices for rent, utilities, and services." />} />
 
             {/* Restaurant Module */}
@@ -204,6 +205,7 @@ const App: React.FC = () => {
             <Route path="/restaurant/kitchen" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><KitchenQueuePage /></Suspense>} />
             <Route path="/restaurant/reservations" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><ReservationsPage /></Suspense>} />
             <Route path="/restaurant/customers" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><CustomersPage /></Suspense>} />
+            <Route path="/restaurant/payments" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><PaymentManagementPage /></Suspense>} />
 
             {/* Portal Module */}
             <Route path="/notifications" element={<ComingSoon title="Notifications" description="Broadcast announcements and alerts to residents and staff." />} />

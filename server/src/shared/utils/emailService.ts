@@ -192,30 +192,39 @@ export const emailTemplates = {
     itemsSummary: string,
     total: string,
     orderType: string,
-    paymentLine: string
-  ) => ({
-    subject: `Order ${orderNumber} received — Metro Kitchen`,
-    html: `
+    paymentLine: string,
+    deliveryRoom?: string,
+  ) => {
+    const deliveryInfo = orderType === 'Delivery' && deliveryRoom
+      ? `<p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Deliver to: <strong style="color: #1A2332;">${deliveryRoom}</strong></p>`
+      : '';
+    const typeColor = orderType === 'Delivery' ? '#C5A47E' : orderType === 'Pickup' ? '#2D8B6F' : '#4A7FB5';
+    return {
+      subject: `Your ${orderType} order received — Metro Kitchen`,
+      html: `
       <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
         <div style="background: #1A2332; padding: 32px 40px;">
           <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO KITCHEN</h1>
         </div>
         <div style="padding: 40px;">
           <h2 style="color: #1A2332; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 16px;">Thanks, ${name}!</h2>
-          <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">We received your order <strong style="color: #1A2332;">#${orderNumber}</strong>.</p>
+          <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">We received your <span style="color: ${typeColor}; font-weight: 600;">${orderType}</span> order.</p>
           <div style="background: #FFFFFF; padding: 24px; border: 1px solid #E8E3DC;">
             <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Items: <span style="color: #2C2C2C;">${itemsSummary}</span></p>
             <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Total: <strong style="color: #1A2332;">GHS ${total}</strong></p>
-            <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Type: <strong style="color: #1A2332;">${orderType}</strong></p>
+            <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Type: <strong style="color: ${typeColor};">${orderType}</strong></p>
+            ${deliveryInfo}
             <p style="margin: 0; color: #6B6B6B; font-size: 14px;">${paymentLine}</p>
           </div>
+          <p style="color: #9A9A9A; font-size: 13px; margin-top: 20px;">Order #${orderNumber}</p>
         </div>
         <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
           <p style="color: #9A9A9A; font-size: 12px; margin: 0;">METRO Kitchen — Metro Plus Hostel</p>
         </div>
       </div>
     `,
-  }),
+    };
+  },
 
   /** Staff — new restaurant order */
   restaurantStaffNewOrder: (
@@ -226,19 +235,30 @@ export const emailTemplates = {
     orderType: string,
     paymentMethod: string,
     paymentStatus: string,
-    contactLine: string
-  ) => ({
-    subject: `New order #${orderNumber} — Metro Kitchen`,
-    html: `
+    contactLine: string,
+    deliveryRoom?: string,
+    orderTime?: Date,
+  ) => {
+    const timeStr = orderTime
+      ? orderTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+      : new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+    const deliveryInfo = orderType === 'Delivery' && deliveryRoom
+      ? `<p style="margin: 0 0 10px; color: #C5A47E; font-size: 14px; font-weight: 600;">📍 Deliver to: ${deliveryRoom}</p>`
+      : '';
+    return {
+      subject: `New ${orderType} order #${orderNumber} — Metro Kitchen`,
+      html: `
       <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
         <div style="background: #1A2332; padding: 32px 40px;">
           <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO KITCHEN — STAFF</h1>
         </div>
         <div style="padding: 40px;">
-          <h2 style="color: #C5A47E; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 8px;">New order #${orderNumber}</h2>
+          <h2 style="color: #C5A47E; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 8px;">New ${orderType} order #${orderNumber}</h2>
+          <p style="color: #9A9A9A; font-size: 13px; margin: 0 0 4px;">⏰ ${timeStr}</p>
           <p style="color: #6B6B6B; font-size: 15px; margin: 0 0 4px;">Customer: <strong style="color: #1A2332;">${customerName}</strong></p>
           <p style="color: #9A9A9A; font-size: 13px; margin: 0 0 24px;">${contactLine}</p>
           <div style="background: #FFFFFF; padding: 24px; border: 1px solid #E8E3DC;">
+            ${deliveryInfo}
             <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Items: <span style="color: #2C2C2C;">${itemsSummary}</span></p>
             <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Total: <strong style="color: #1A2332;">GHS ${total}</strong> · ${orderType}</p>
             <p style="margin: 0; color: #6B6B6B; font-size: 14px;">Payment: <strong>${paymentMethod}</strong> (${paymentStatus})</p>
@@ -249,5 +269,6 @@ export const emailTemplates = {
         </div>
       </div>
     `,
-  }),
+    };
+  },
 };

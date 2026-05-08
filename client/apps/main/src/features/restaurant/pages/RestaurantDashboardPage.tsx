@@ -24,7 +24,7 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 const ORDER_TYPE_LABELS: Record<string, string> = {
-  dine_in: 'Eat In', takeaway: 'Pickup', room_delivery: 'Delivery',
+  dine_in: 'Eat In', takeaway: 'Pickup', delivery: 'Delivery',
 };
 
 export default function RestaurantDashboardPage() {

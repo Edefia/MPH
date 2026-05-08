@@ -59,7 +59,7 @@ export interface GuestOrderRequest {
     selectedVariant?: { name: string; price: number };
     selectedAddons: { name: string; price: number }[];
   }>;
-  orderType: 'dine_in' | 'takeaway' | 'room_delivery';
+  orderType: 'dine_in' | 'takeaway' | 'delivery';
   deliveryRoom: string;
   notes: string;
   paymentMethod: 'cash' | 'mobile_money' | 'moolre';

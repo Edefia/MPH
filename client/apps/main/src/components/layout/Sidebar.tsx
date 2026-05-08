@@ -52,6 +52,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
       { label: 'Kitchen', icon: <ChefHat size={18} />, path: '/restaurant/kitchen', roles: ['admin', 'staff_kitchen'] },
       { label: 'Reservations', icon: <Calendar size={18} />, path: '/restaurant/reservations', roles: ['admin', 'staff_reception'] },
       { label: 'Customers', icon: <Users size={18} />, path: '/restaurant/customers', roles: ['admin', 'staff_reception'] },
+      { label: 'Payments', icon: <Wallet size={18} />, path: '/restaurant/payments', roles: ['admin'] },
     ],
   },
   {
