@@ -39,6 +39,7 @@ import RoomsPage from './pages/public/RoomsPage';
 import GalleryPage from './pages/public/GalleryPage';
 import ContactPage from './pages/public/ContactPage';
 import AgreementPage from './pages/public/AgreementPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 // Stores
 import { useThemeStore } from './stores/themeStore';
@@ -220,7 +221,7 @@ const App: React.FC = () => {
           </Route>
 
           {/* Catch All */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
 
         {/* Toast Notifications */}

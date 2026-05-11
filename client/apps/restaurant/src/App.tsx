@@ -7,6 +7,7 @@ import MenuPage from '@/pages/MenuPage';
 import CheckoutPage from '@/pages/CheckoutPage';
 import OrderConfirmation from '@/pages/OrderConfirmation';
 import OrderTracker from '@/pages/OrderTracker';
+import { NotFoundPage } from '@/pages/NotFoundPage';
 import CartDrawer from '@/components/ui/CartDrawer';
 import { Toaster } from 'react-hot-toast';
 import ScrollToTop from '@/components/utils/ScrollToTop';
@@ -32,6 +33,7 @@ function App() {
             <Route path="/order/confirm" element={<OrderConfirmation />} />
             <Route path="/order/:id" element={<OrderConfirmation />} />
             <Route path="/track" element={<OrderTracker />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </BrowserRouter>
       </CartProvider>
