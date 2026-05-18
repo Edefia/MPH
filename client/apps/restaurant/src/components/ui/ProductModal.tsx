@@ -20,7 +20,7 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
   useEffect(() => {
     if (product) {
       setQuantity(1);
-      setSelectedVariant(product.variants?.[0]);
+      setSelectedVariant(undefined);
       setSelectedAddons([]);
     }
   }, [product]);

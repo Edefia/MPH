@@ -38,7 +38,7 @@ export default function CallToOrder() {
 
         <div className="cta-image-wrapper">
           <img
-            src="https://res.cloudinary.com/do1cb5bg0/image/upload/v1776790014/yam_chips_cin6qy.jpg"
+            src="https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129152/metro-plus/restaurant/migrated/bcf1igu4oamuklarugo1.jpg"
             alt="Delicious meal being prepared"
             className="cta-image"
             loading="lazy"

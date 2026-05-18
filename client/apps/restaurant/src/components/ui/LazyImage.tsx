@@ -13,7 +13,7 @@ interface LazyImageProps {
 }
 
 const DEFAULT_FALLBACK =
-  'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg';
+  'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129140/metro-plus/restaurant/migrated/xooatxijktallbyyrefs.jpg';
 
 export default function LazyImage({
   src,

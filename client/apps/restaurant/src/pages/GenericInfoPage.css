@@ -1,0 +1,122 @@
+.info-page {
+  background-color: var(--color-navy);
+  color: var(--color-cream);
+  min-height: 100vh;
+}
+
+.info-hero {
+  position: relative;
+  padding: 180px 24px 100px;
+  text-align: center;
+  background: var(--color-navy);
+  overflow: hidden;
+  border-bottom: 1px solid rgba(220, 192, 115, 0.1);
+}
+
+.info-hero__overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(220, 192, 115, 0.05) 0%, transparent 70%);
+}
+
+.info-hero__content {
+  position: relative;
+  z-index: 2;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.info-hero__subtitle {
+  color: var(--color-gold);
+  font-size: 0.85rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.info-hero__title {
+  font-family: var(--font-serif);
+  font-size: clamp(3rem, 6vw, 4.5rem);
+  font-weight: 400;
+  color: var(--color-cream);
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+}
+
+.info-hero__tagline {
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  color: var(--color-cream);
+  opacity: 0.8;
+  line-height: 1.6;
+}
+
+.info-content {
+  padding: 80px 24px 120px;
+}
+
+.info-content__inner {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.info-content__inner h2 {
+  font-family: var(--font-serif);
+  font-size: 2.2rem;
+  color: var(--color-gold);
+  margin-top: 3rem;
+  margin-bottom: 1.5rem;
+  font-weight: 400;
+}
+
+.info-content__inner h2:first-child {
+  margin-top: 0;
+}
+
+.info-content__inner h3 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: var(--color-cream);
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  font-weight: 400;
+}
+
+.info-content__inner p {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: rgba(246, 241, 227, 0.85);
+  margin-bottom: 1.5rem;
+}
+
+.info-content__inner ul {
+  list-style: none;
+  padding: 0;
+  margin-bottom: 2rem;
+}
+
+.info-content__inner li {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: rgba(246, 241, 227, 0.85);
+  margin-bottom: 0.75rem;
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.info-content__inner li::before {
+  content: '→';
+  position: absolute;
+  left: 0;
+  color: var(--color-gold);
+}
+
+.info-content__inner a {
+  color: var(--color-gold);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.3s ease;
+}
+
+.info-content__inner a:hover {
+  border-color: var(--color-gold);
+}

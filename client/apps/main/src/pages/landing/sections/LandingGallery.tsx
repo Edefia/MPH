@@ -7,12 +7,12 @@ interface GalleryImage {
 }
 
 const images: GalleryImage[] = [
-  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299351/mph_assets/gallery-1.jpg', caption: 'Modern Rooms', tall: true },
-  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299352/mph_assets/gallery-2.jpg', caption: 'Study Spaces' },
-  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299354/mph_assets/gallery-3.jpg', caption: 'Entertainment Lounge' },
-  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299355/mph_assets/gallery-4.jpg', caption: 'Campus Grounds' },
-  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299357/mph_assets/gallery-5.jpg', caption: 'Dining Experience', tall: true },
-  { src: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299358/mph_assets/gallery-6.jpg', caption: 'Community Living' },
+  { src: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129164/metro-plus/restaurant/migrated/beii8ogm86gsnvfonyxj.jpg', caption: 'Modern Rooms', tall: true },
+  { src: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129165/metro-plus/restaurant/migrated/zwmjat2ascmcsnxmglal.jpg', caption: 'Study Spaces' },
+  { src: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129166/metro-plus/restaurant/migrated/jj5tzhrhshvmpvrirfsp.jpg', caption: 'Entertainment Lounge' },
+  { src: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129168/metro-plus/restaurant/migrated/rppwmtitvzzgbwklnlhu.jpg', caption: 'Campus Grounds' },
+  { src: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129169/metro-plus/restaurant/migrated/dm6s15som18irfdp040a.jpg', caption: 'Dining Experience', tall: true },
+  { src: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129170/metro-plus/restaurant/migrated/mky0axjehxqv7kn5evfr.jpg', caption: 'Community Living' },
 ];
 
 export default function LandingGallery() {

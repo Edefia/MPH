@@ -6,13 +6,13 @@ const OFFERS = [
     id: 1,
     name: 'Weekend Feast',
     desc: 'Our famous smoky jollof rice served with extra wings and a chilled drink—perfect for your weekend treat.',
-    image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303758/metro-plus/restaurant/assets/chfwejnoknfaxryte2ub.jpg'
+    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129131/metro-plus/restaurant/migrated/my2mjijdzv1amthdma5e.jpg'
   },
   {
     id: 2,
     name: 'Family Pack',
     desc: 'A big bowl of fufu with lots of meat and our special soup, made to share with the people you love.',
-    image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303796/metro-plus/restaurant/assets/lwzpogjoijcmxjvy9zil.jpg'
+    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129130/metro-plus/restaurant/migrated/e8osbacy6bwfbnxumxgj.jpg'
   }
 ];
 

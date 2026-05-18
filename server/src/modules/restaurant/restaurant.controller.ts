@@ -186,6 +186,19 @@ class RestaurantController {
     } catch (e) { next(e); }
   }
 
+  // ─── Newsletter ─────────────────────────────────────────
+  async subscribeNewsletter(req: Request, res: Response, next: NextFunction) {
+    try {
+      const email = req.body.email;
+      if (!email) {
+        apiResponse({ res, statusCode: 400, message: 'Email is required', success: false });
+        return;
+      }
+      await restaurantService.subscribeNewsletter(email);
+      apiResponse({ res, message: 'Successfully subscribed to newsletter' });
+    } catch (e) { next(e); }
+  }
+
   // ─── Track Order ────────────────────────────────────────
   async trackOrder(req: Request, res: Response, next: NextFunction) {
     try {

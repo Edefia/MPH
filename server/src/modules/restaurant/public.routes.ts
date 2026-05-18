@@ -56,4 +56,7 @@ router.post('/payments/webhook', (req, res, next) => restaurantController.handle
 // Track Order
 router.get('/orders/track', (req, res, next) => restaurantController.trackOrder(req, res, next));
 
+// Newsletter
+router.post('/newsletter', (req, res, next) => restaurantController.subscribeNewsletter(req, res, next));
+
 export default router;

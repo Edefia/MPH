@@ -86,7 +86,11 @@ export function useMoolreCheckoutStatus(paymentRef: string | null) {
       const d = query.state.data;
       if (!d) return 3000;
       if (d.payment?.status === 'failed') return false;
-      if (d.order && d.payment?.status === 'completed') return false;
+      if (d.order) {
+        if (d.order.status === 'delivered' || d.order.status === 'cancelled') return false;
+        return 5000;
+      }
+      if (d.payment?.status === 'completed') return false;
       return 3000;
     },
   });
@@ -103,8 +107,9 @@ export function useVerifyPayment(orderId: string | null) {
     },
     enabled: !!orderId,
     refetchInterval: (query) => {
-      const status = query.state.data?.order?.paymentStatus;
-      if (status === 'paid' || status === 'awaiting_otp' || status === 'unpaid') return false;
+      const order = query.state.data?.order;
+      if (!order) return 5000;
+      if (order.status === 'delivered' || order.status === 'cancelled') return false;
       return 5000;
     },
   });

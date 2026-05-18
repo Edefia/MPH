@@ -406,6 +406,13 @@ export default function OrderConfirmation() {
                 >
                   Track Another Order
                 </button>
+                <button
+                  className="confirmation-actions__btn confirmation-actions__btn--secondary"
+                  onClick={() => window.location.href = 'tel:+233242771588'}
+                  // style={{ borderColor: 'var(--color-primary)', color: 'var(--color-primary)' }}
+                >
+                  Call Kitchen
+                </button>
               </div>
             </>
           )}

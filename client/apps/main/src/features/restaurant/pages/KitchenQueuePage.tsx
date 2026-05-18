@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { ChefHat, Check, Clock } from 'lucide-react';
+import { ChefHat, Check, Clock, RefreshCcw } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import '../RestaurantPages.css';
 
@@ -55,6 +55,15 @@ export default function KitchenQueuePage() {
           <h1 className="rp-page-title">Kitchen Queue</h1>
           <p className="rp-page-subtitle">{queue?.length || 0} orders in queue</p>
         </div>
+        <div className="rp-header-actions">
+          <button 
+            className="rp-icon-btn" 
+            onClick={() => qc.invalidateQueries({ queryKey: ['kitchen-queue'] })}
+            title="Refresh Queue"
+          >
+            <RefreshCcw size={16} />
+          </button>
+        </div>
       </div>
 
       {!queue?.length ? (
@@ -95,7 +104,7 @@ export default function KitchenQueuePage() {
                       ))}
                     </ul>
                     <button
-                      onClick={() => updateStatus.mutate({ id: order._id, status: 'preparing' })}
+                      onClick={() => updateStatus.mutate({ id: order._id || order.id, status: 'preparing' })}
                       disabled={updateStatus.isPending}
                       className="rp-ticket-action rp-ticket-action--start"
                     >
@@ -142,7 +151,7 @@ export default function KitchenQueuePage() {
                       ))}
                     </ul>
                     <button
-                      onClick={() => updateStatus.mutate({ id: order._id, status: 'ready' })}
+                      onClick={() => updateStatus.mutate({ id: order._id || order.id, status: 'ready' })}
                       disabled={updateStatus.isPending}
                       className="rp-ticket-action rp-ticket-action--finish"
                     >

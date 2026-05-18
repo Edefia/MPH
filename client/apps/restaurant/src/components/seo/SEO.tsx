@@ -15,7 +15,7 @@ const SITE_NAME = 'Metro Kitchen — Metro Plus Hostel';
 const DEFAULT_TITLE = 'Metro Kitchen | Best Ghanaian Food in UCC Amamoma | Order Online';
 const DEFAULT_DESCRIPTION =
   'Metro Kitchen serves the best Ghanaian dishes in UCC, Amamoma — Smoky Jollof, Waakye, Fufu, Banku & Tilapia. Order online for delivery, pickup, or dine-in. Fresh ingredients, affordable prices.';
-const DEFAULT_IMAGE = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776990288/hero1_r22xer.jpg';
+const DEFAULT_IMAGE = 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129148/metro-plus/restaurant/migrated/xp1v6mbmoaperoid8lcb.jpg';
 const BASE_URL = 'https://metrokitchen.metroplushostel.com';
 
 export default function SEO({
@@ -89,7 +89,7 @@ export const RESTAURANT_SCHEMA = {
   image: DEFAULT_IMAGE,
   url: BASE_URL,
   telephone: '+233242771588',
-  email: 'kitchen@metroplushotel.com',
+  email: 'contact@metropluskitchen.com',
   servesCuisine: ['Ghanaian', 'West African', 'African'],
   priceRange: '₵₵',
   currenciesAccepted: 'GHS',

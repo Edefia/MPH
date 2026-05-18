@@ -8,7 +8,7 @@ import Introduction from '@/components/sections/Introduction';
 import Signature from '@/components/sections/Signature';
 import Highlights from '@/components/sections/Highlights';
 import Atmosphere from '@/components/sections/Atmosphere';
-import BackNav from '@/components/sections/BackNav';
+// import BackNav from '@/components/sections/BackNav';
 import MenuPreview from '@/components/sections/MenuPreview';
 
 // New sections
@@ -73,7 +73,7 @@ export default function HomePage() {
           alt={`${venue.name} — dining atmosphere`}
         />
 
-        <BackNav />
+        {/* <BackNav /> */}
       </main>
 
       <Footer />

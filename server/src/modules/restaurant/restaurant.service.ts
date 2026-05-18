@@ -685,19 +685,11 @@ class RestaurantService {
       let smsMsg = '';
       switch (status) {
         case 'confirmed': {
-          const estMins = order.estimatedReadyTime
-            ? `${Math.max(1, Math.ceil((order.estimatedReadyTime.getTime() - Date.now()) / 60000))} mins`
-            : '15-20 mins';
-          smsMsg = smsTemplates.orderConfirmation({
-            customerName: name, orderNumber: order.orderNumber, total: order.total.toFixed(2),
-            estimatedTime: estMins, items, orderType: oType, deliveryRoom,
-          });
+          // SMS for 'confirmed' disabled by user request
           break;
         }
         case 'preparing':
-          smsMsg = smsTemplates.orderPreparing({
-            customerName: name, orderNumber: order.orderNumber, items, orderType: oType,
-          });
+          // SMS for 'preparing' disabled by user request
           break;
         case 'ready':
           smsMsg = smsTemplates.orderReady({
@@ -737,6 +729,19 @@ class RestaurantService {
   }
 
   // ─── Stats ─────────────────────────────────────────────
+  async subscribeNewsletter(email: string) {
+    const { NewsletterSubscriber } = await import('./newsletter.model.js');
+    const existing = await NewsletterSubscriber.findOne({ email: email.toLowerCase() });
+    if (existing) {
+      if (!existing.isActive) {
+        existing.isActive = true;
+        await existing.save();
+      }
+      return existing;
+    }
+    return NewsletterSubscriber.create({ email });
+  }
+
   async getStats() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);

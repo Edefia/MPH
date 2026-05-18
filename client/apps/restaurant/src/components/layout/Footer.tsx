@@ -18,9 +18,38 @@ const Twitter = ({ size = 24 }: { size?: number }) => (
   </svg>
 );
 
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
+import api from '@/lib/api';
 import './Footer.css';
 
 export default function Footer() {
+  const [email, setEmail] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    
+    setIsLoading(true);
+    try {
+      await api.post('/restaurant/newsletter', { email });
+      toast.success('Successfully subscribed to our newsletter!', {
+        icon: '✉️',
+        style: {
+          background: 'var(--navy)',
+          color: 'var(--cream)',
+          border: '1px solid var(--gold)',
+        },
+      });
+      setEmail('');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to subscribe. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
   return (
     <footer className="footer" id="contact" role="contentinfo">
       <div className="footer__inner">
@@ -28,35 +57,46 @@ export default function Footer() {
         <div className="footer__top">
           <div className="footer__col">
             <h4 className="footer__heading">Dine &amp; Stay</h4>
-            <a href="#" className="footer__link">Best Rate Guarantee</a>
-            <a href="#" className="footer__link">Shop</a>
-            <a href="#" className="footer__link">Download our App</a>
+            <Link to="/guarantee" className="footer__link">Best Rate Guarantee</Link>
+            <Link to="/shop" className="footer__link">Shop</Link>
+            <Link to="/app" className="footer__link">Download our App</Link>
           </div>
 
           <div className="footer__col">
             <h4 className="footer__heading">Explore</h4>
-            <a href="#" className="footer__link">About Us</a>
-            <a href="#" className="footer__link">Careers</a>
-            <a href="#" className="footer__link">Sustainability</a>
+            <Link to="/about" className="footer__link">About Us</Link>
+            <Link to="/careers" className="footer__link">Careers</Link>
+            <Link to="/sustainability" className="footer__link">Sustainability</Link>
           </div>
 
           <div className="footer__col">
             <h4 className="footer__heading">Support</h4>
-            <a href="#" className="footer__link">Contact Us</a>
-            <a href="#" className="footer__link">Delivery Information</a>
+            <Link to="/contact" className="footer__link">Contact Us</Link>
+            <Link to="/delivery-info" className="footer__link">Delivery Information</Link>
           </div>
 
           <div className="footer__col footer__col--subscribe">
             <h4 className="footer__heading">Sign up for offers and hostel updates</h4>
-            <div className="footer__subscribe">
+            <form className="footer__subscribe" onSubmit={handleSubscribe}>
               <input
                 type="email"
                 placeholder="email@example.com"
                 className="footer__input"
                 aria-label="Email for newsletter"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                disabled={isLoading}
               />
-              <button className="footer__subscribe-btn" aria-label="Subscribe">→</button>
-            </div>
+              <button 
+                type="submit" 
+                className="footer__subscribe-btn" 
+                aria-label="Subscribe"
+                disabled={isLoading}
+              >
+                {isLoading ? '...' : '→'}
+              </button>
+            </form>
           </div>
         </div>
 
@@ -70,8 +110,8 @@ export default function Footer() {
         {/* Bottom */}
         <div className="footer__bottom">
           <div className="footer__legal">
-            <a href="#" className="footer__legal-link">Legal</a>
-            <a href="#" className="footer__legal-link">Privacy Policy</a>
+            <Link to="/legal" className="footer__legal-link">Legal</Link>
+            <Link to="/privacy" className="footer__legal-link">Privacy Policy</Link>
           </div>
           <p className="footer__copyright">© {new Date().getFullYear()} Metro Plus Hostel</p>
         </div>

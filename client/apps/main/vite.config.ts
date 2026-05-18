@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [
     react(),
     Sitemap({
-      hostname: 'https://metroplushostel.com',
+      hostname: 'https://metropluskitchen.com',
       dynamicRoutes: ['/', '/about', '/facilities', '/rooms', '/gallery', '/contact'],
       exclude: ['/login', '/register', '/dashboard', '/restaurant/*', '/admin/*', '/agreement'],
       changefreq: 'weekly',

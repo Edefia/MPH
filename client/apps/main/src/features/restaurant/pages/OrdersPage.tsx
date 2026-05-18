@@ -77,7 +77,15 @@ export default function OrdersPage() {
           <p className="rp-page-subtitle">Manage and track all restaurant orders</p>
         </div>
         <div className="rp-header-actions">
-          {isFetching && <RefreshCcw size={16} className="animate-spin rp-icon-gold" />}
+          <button 
+            className="rp-icon-btn" 
+            onClick={() => qc.invalidateQueries({ queryKey: ['admin-orders'] })}
+            disabled={isFetching}
+            title="Refresh"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' }}
+          >
+            <RefreshCcw size={16} className={isFetching ? "animate-spin rp-icon-gold" : ""} />
+          </button>
           <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>
             {meta.total || 0} order{(meta.total || 0) !== 1 ? 's' : ''}
           </span>
@@ -101,6 +109,7 @@ export default function OrdersPage() {
               <tr>
                 <th>Order #</th>
                 <th>Customer</th>
+                <th>Items</th>
                 <th>Type</th>
                 <th>Total</th>
                 <th>Payment</th>
@@ -121,6 +130,11 @@ export default function OrdersPage() {
                   </td>
                   <td onClick={() => setSelectedOrder(o)} style={{ cursor: 'pointer' }}>
                     <span className="rp-item-name">{o.customer ? `${o.customer.firstName} ${o.customer.lastName}` : o.guestName || 'Guest'}</span>
+                  </td>
+                  <td>
+                    <div style={{ fontSize: '0.78rem', maxWidth: '200px', lineHeight: '1.4' }}>
+                      {o.items?.map((item: any) => `${item.quantity}x ${item.name}${item.selectedVariant ? ` (${item.selectedVariant.name})` : ''}`).join(', ')}
+                    </div>
                   </td>
                   <td>
                     <span style={{ fontSize: '0.78rem' }}>

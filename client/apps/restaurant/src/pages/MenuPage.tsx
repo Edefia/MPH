@@ -113,7 +113,7 @@ export default function MenuPage() {
 
   const handleAddToCart = (item: PublicMenuItem) => {
     const selection = selections[item.id];
-    const variant = selection?.variant || (item.variants?.[0]);
+    const variant = selection?.variant;
     const addons = selection?.addons || [];
     addItem(item, variant, addons);
   };

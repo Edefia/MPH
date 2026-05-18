@@ -15,7 +15,7 @@ const SITE_NAME = 'Metro Plus Hostel';
 const DEFAULT_TITLE = 'Metro Plus Hostel | Premium Student Hostel in UCC Amamoma, Cape Coast';
 const DEFAULT_DESCRIPTION =
   'Metro Plus Hostel is a luxury student hostel near UCC, Amamoma, Cape Coast. Premium rooms, 24/7 security, high-speed Wi-Fi, study lounges, and an on-site restaurant. Book your room today.';
-const DEFAULT_IMAGE = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299364/mph_assets/hero.jpg';
+const DEFAULT_IMAGE = 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129163/metro-plus/restaurant/migrated/arfkx1upwbwd3tc6i0qq.jpg';
 const BASE_URL = 'https://metroplushostel.com';
 
 export default function SEO({

@@ -1,5 +1,5 @@
 # Metro Kitchen — Restaurant
-# https://metrokitchen.metroplushostel.com
+# https://metropluskitchen.com
 
 User-agent: *
 Allow: /
@@ -8,7 +8,7 @@ Disallow: /order/
 Disallow: /order/confirm
 
 # Sitemaps
-Sitemap: https://metrokitchen.metroplushostel.com/sitemap.xml
+Sitemap: https://metropluskitchen.com/sitemap.xml
 
 # Crawl-delay (be polite to the server)
 Crawl-delay: 1

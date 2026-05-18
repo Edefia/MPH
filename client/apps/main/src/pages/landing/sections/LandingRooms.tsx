@@ -11,7 +11,7 @@ const rooms: RoomType[] = [
   {
     title: 'Single Occupancy',
     badge: '1 PERSON',
-    image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299370/mph_assets/room-single.jpg',
+    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129171/metro-plus/restaurant/migrated/rnnnqqendhetalwsklol.jpg',
     features: [
       'En-suite bathroom',
       'Fully furnished with study desk',
@@ -22,7 +22,7 @@ const rooms: RoomType[] = [
   {
     title: 'Double Occupancy',
     badge: '2 PERSONS',
-    image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299367/mph_assets/room-double.jpg',
+    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129172/metro-plus/restaurant/migrated/baobattl7s89z48ijk6o.jpg',
     features: [
       'En-suite facilities',
       'Two study desks & chairs',
@@ -33,7 +33,7 @@ const rooms: RoomType[] = [
   {
     title: 'Triple Occupancy',
     badge: '3 PERSONS',
-    image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299374/mph_assets/room-triple.jpg',
+    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129174/metro-plus/restaurant/migrated/jhhk3m8wqxrgkliil5vi.jpg',
     features: [
       'En-suite kitchen & bath',
       'Three beds with personal space',

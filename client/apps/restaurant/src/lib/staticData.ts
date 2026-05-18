@@ -1,8 +1,8 @@
-const heroImg = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299411/mph_assets/hero.png';
-const diningImg = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299402/mph_assets/dining.jpg';
-const barImg = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299393/mph_assets/bar.jpg';
-const interiorImg = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299410/mph_assets/interior.jpg';
-const dailyDishImg = 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776299397/mph_assets/daily_dish.jpg';
+const heroImg = 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129141/metro-plus/restaurant/migrated/h6sj2jqd6szclvn2gphv.png';
+const diningImg = 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129143/metro-plus/restaurant/migrated/sqnnpxdiucejv49z6cw9.jpg';
+const barImg = 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129144/metro-plus/restaurant/migrated/xrvvqi6zpfkwlv1gyvpc.jpg';
+const interiorImg = 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129145/metro-plus/restaurant/migrated/h8yhpczyuu9mg6bluizo.jpg';
+const dailyDishImg = 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129147/metro-plus/restaurant/migrated/dsvrwsqjnhdzntsjgkzy.jpg';
 
 import type { Venue } from '@/types/venue';
 

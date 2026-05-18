@@ -9,6 +9,16 @@ import OrderConfirmation from '@/pages/OrderConfirmation';
 import OrderTracker from '@/pages/OrderTracker';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import CartDrawer from '@/components/ui/CartDrawer';
+import AboutPage from '@/pages/AboutPage';
+import ContactPage from '@/pages/ContactPage';
+import CareersPage from '@/pages/CareersPage';
+import SustainabilityPage from '@/pages/SustainabilityPage';
+import DeliveryInfoPage from '@/pages/DeliveryInfoPage';
+import GuaranteePage from '@/pages/GuaranteePage';
+import ShopPage from '@/pages/ShopPage';
+import AppPage from '@/pages/AppPage';
+import LegalPage from '@/pages/LegalPage';
+import PrivacyPage from '@/pages/PrivacyPage';
 import { Toaster } from 'react-hot-toast';
 import ScrollToTop from '@/components/utils/ScrollToTop';
 
@@ -33,6 +43,16 @@ function App() {
             <Route path="/order/confirm" element={<OrderConfirmation />} />
             <Route path="/order/:id" element={<OrderConfirmation />} />
             <Route path="/track" element={<OrderTracker />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/careers" element={<CareersPage />} />
+            <Route path="/sustainability" element={<SustainabilityPage />} />
+            <Route path="/delivery-info" element={<DeliveryInfoPage />} />
+            <Route path="/guarantee" element={<GuaranteePage />} />
+            <Route path="/shop" element={<ShopPage />} />
+            <Route path="/app" element={<AppPage />} />
+            <Route path="/legal" element={<LegalPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </BrowserRouter>

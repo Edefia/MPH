@@ -5,55 +5,55 @@ const GALLERY_IMAGES = [
   {
     id: 1,
     name: 'Jollof and Chicken',
-    img: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776788774/ghanaian_jollof_chicken_1776784870828_eevy9b.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129153/metro-plus/restaurant/migrated/mrht6gz0napdysg4dena.jpg',
     span: 'large'
   },
   {
     id: 2,
     name: 'Banku and Tilapia',
-    img: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776788788/banku_grilled_tilapia_1776784902670_kqozld.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129155/metro-plus/restaurant/migrated/hn2vft1xhs7fqvrkwsso.jpg',
     span: 'normal'
   },
   {
     id: 3,
     name: 'Fufu',
-    img: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776788787/ghanaian_fufu_light_soup_1776784608298_swa0fg.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129156/metro-plus/restaurant/migrated/f36n0max9olbuweatzy0.jpg',
     span: 'tall'
   },
   {
     id: 4,
     name: 'Special Waakye',
-    img: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776788782/ghanaian_waakye_vibrant_1776784643233_ot8idi.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129157/metro-plus/restaurant/migrated/mho2lf9qottmk36do4jd.jpg',
     span: 'normal'
   },
   {
     id: 5,
     name: 'Yam Chips & Chicken',
-    img: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776790014/yam_chips_cin6qy.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129152/metro-plus/restaurant/migrated/bcf1igu4oamuklarugo1.jpg',
     span: 'normal'
   },
   {
     id: 6,
     name: 'Ampesi',
-    img: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776790012/ampesi_nzhgxw.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129158/metro-plus/restaurant/migrated/pgkj7yesq0l9nfhofb75.jpg',
     span: 'large'
   },
   {
     id: 7,
     name: 'Noodles',
-    img: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776790013/noodles_wzken1.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129159/metro-plus/restaurant/migrated/uolmknvz8auvshlw7dij.jpg',
     span: 'normal'
   },
   { 
     id: 8,
     name: 'Fried Rice',
-    img: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776790012/assorted_fried_rice_omdqnl.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129161/metro-plus/restaurant/migrated/q6hrdz8fdvbcpdhkr6yi.jpg',
     span:'normal'
   },
   {
     id: 9,
     name: 'Banku and Okro',
-    img: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776790013/banku_and_okro_grwhoq.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129162/metro-plus/restaurant/migrated/hnjehkzndzdol2pcvz1f.jpg',
     span:'normal'
   }
 
