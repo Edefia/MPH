@@ -9,12 +9,14 @@ export default defineConfig({
     react(),
     tailwindcss(),
     Sitemap({
-      hostname: 'https://metrokitchen.metroplushostel.com',
-      dynamicRoutes: ['/', '/menu', '/track'],
+      hostname: 'https://metropluskitchen.com',
+      dynamicRoutes: ['/menu', '/track'],
       exclude: ['/checkout', '/order/confirm', '/order/:id'],
       changefreq: 'weekly',
       priority: 0.8,
       lastmod: new Date(),
+      generateRobotsTxt: true,
+      robots: [{ userAgent: '*', allow: '/' }],
     }),
   ],
   resolve: {

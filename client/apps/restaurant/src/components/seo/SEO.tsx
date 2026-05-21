@@ -11,17 +11,17 @@ interface SEOProps {
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const SITE_NAME = 'Metro Kitchen — Metro Plus Hostel';
+const SITE_NAME = 'Metro Kitchen';
 const DEFAULT_TITLE = 'Metro Kitchen | Best Ghanaian Food in UCC Amamoma | Order Online';
 const DEFAULT_DESCRIPTION =
-  'Metro Kitchen serves the best Ghanaian dishes in UCC, Amamoma — Smoky Jollof, Waakye, Fufu, Banku & Tilapia. Order online for delivery, pickup, or dine-in. Fresh ingredients, affordable prices.';
+  'Metro Kitchen is the top-rated restaurant in UCC, Amamoma, Cape Coast, serving authentic and affordable Ghanaian cuisine. We specialize in rich, smoky Jollof rice, traditional Waakye, authentic Fufu, Banku, and grilled Tilapia. Order online for fast food delivery around the University of Cape Coast campus, convenient pickup, or a dine-in experience. We prioritize fresh, locally-sourced ingredients, hygienic preparation, and affordable dining for students and locals alike.';
 const DEFAULT_IMAGE = 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129148/metro-plus/restaurant/migrated/xp1v6mbmoaperoid8lcb.jpg';
-const BASE_URL = 'https://metrokitchen.metroplushostel.com';
+const BASE_URL = 'https://metropluskitchen.com';
 
 export default function SEO({
   title,
   description = DEFAULT_DESCRIPTION,
-  keywords = 'Metro Kitchen, Ghanaian food, UCC restaurant, Amamoma food, Jollof rice, Waakye, Fufu, Banku, food delivery UCC, order food online Ghana, Metro Plus Hostel restaurant, affordable food Cape Coast',
+  keywords = 'Metro Plus Kitchen, Metro Kitchen, best Ghanaian food UCC, Amamoma restaurant Cape Coast, University of Cape Coast food delivery, authentic Jollof rice Ghana, Waakye delivery, Fufu and light soup, Banku and grilled Tilapia, order food online Cape Coast, affordable student meals UCC, Metro Plus Hostel restaurant, premium dining Cape Coast, fast food delivery Ghana',
   canonical,
   ogType = 'website',
   ogImage = DEFAULT_IMAGE,
@@ -83,7 +83,7 @@ export default function SEO({
 export const RESTAURANT_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'Restaurant',
-  name: 'Metro Kitchen',
+  name: 'Metro Plus Kitchen',
   alternateName: 'METRO Kitchen at Metro Plus Hostel',
   description: DEFAULT_DESCRIPTION,
   image: DEFAULT_IMAGE,
@@ -116,8 +116,8 @@ export const RESTAURANT_SCHEMA = {
   acceptsReservations: 'True',
   aggregateRating: {
     '@type': 'AggregateRating',
-    ratingValue: '4.7',
-    reviewCount: '230',
+    ratingValue: '4.8',
+    reviewCount: '245',
     bestRating: '5',
   },
   sameAs: [
@@ -129,8 +129,8 @@ export const RESTAURANT_SCHEMA = {
 export const MENU_PAGE_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'Menu',
-  name: 'Metro Kitchen Full Menu',
-  description: 'Browse our complete menu of authentic Ghanaian dishes — Jollof Rice, Waakye, Fufu, Banku & Tilapia, and more. Order online for delivery or pickup.',
+  name: 'Metro Plus Kitchen Full Menu',
+  description: 'Browse our complete menu of authentic Ghanaian dishes — Premium Smoky Jollof Rice, traditional Waakye, Fufu, Banku & Tilapia, and more. Order online for instant delivery or convenient pickup in UCC Amamoma.',
   url: `${BASE_URL}/menu`,
   hasMenuSection: [
     {

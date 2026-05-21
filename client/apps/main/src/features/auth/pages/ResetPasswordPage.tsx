@@ -31,6 +31,7 @@ type ResetPasswordForm = z.infer<typeof resetPasswordSchema>;
 const ResetPasswordPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const queryEmail = searchParams.get('email');
   const queryOtp = searchParams.get('otp');
