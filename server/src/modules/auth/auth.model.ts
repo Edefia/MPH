@@ -16,6 +16,7 @@ export interface IUser extends Document {
   loginAttempts: number;
   lockUntil: Date | null;
   lastLoginAt: Date | null;
+  lastLoginIp: string;
   passwordResetToken: string | null;
   passwordResetExpires: Date | null;
   twoFactorOtp: string | null;

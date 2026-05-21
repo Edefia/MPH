@@ -62,28 +62,31 @@ export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
 // ─── Email Templates ──────────────────────────────────────────
 
 export const emailTemplates = {
-  welcome: (name: string) => ({
-    subject: 'Welcome to Metro Plus Hostel',
-    html: `
-      <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
-        <div style="background: #1A2332; padding: 32px 40px;">
-          <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO PLUS HOSTEL</h1>
+  welcome: (name: string) => {
+    const baseUrl = env.PORTAL_URL || env.CLIENT_URL;
+    return {
+      subject: 'Welcome to Metro Plus Hostel',
+      html: `
+        <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
+          <div style="background: #1A2332; padding: 32px 40px;">
+            <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO PLUS HOSTEL</h1>
+          </div>
+          <div style="padding: 40px;">
+            <h2 style="color: #1A2332; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 16px;">Welcome, ${name}</h2>
+            <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
+              Your account has been created at Metro Plus Hostel. You can now access all our services including room management, payments, and more.
+            </p>
+            <a href="${baseUrl}/login" style="display: inline-block; background: #C5A47E; color: #FFFFFF; padding: 14px 36px; text-decoration: none; font-weight: 600; font-size: 14px; letter-spacing: 1px; text-transform: uppercase;">
+              Log In Now
+            </a>
+          </div>
+          <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
+            <p style="color: #9A9A9A; font-size: 12px; margin: 0; letter-spacing: 0.5px;">Metro Plus Hostel — Your Home Away From Home</p>
+          </div>
         </div>
-        <div style="padding: 40px;">
-          <h2 style="color: #1A2332; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 16px;">Welcome, ${name}</h2>
-          <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
-            Your account has been created at Metro Plus Hostel. You can now access all our services including room management, payments, and more.
-          </p>
-          <a href="${env.CLIENT_URL}/login" style="display: inline-block; background: #C5A47E; color: #FFFFFF; padding: 14px 36px; text-decoration: none; font-weight: 600; font-size: 14px; letter-spacing: 1px; text-transform: uppercase;">
-            Log In Now
-          </a>
-        </div>
-        <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
-          <p style="color: #9A9A9A; font-size: 12px; margin: 0; letter-spacing: 0.5px;">Metro Plus Hostel — Your Home Away From Home</p>
-        </div>
-      </div>
-    `,
-  }),
+      `,
+    };
+  },
 
   setupAccount: (name: string, setupUrl: string) => ({
     subject: 'Set Up Your Account — Metro Plus Hostel',

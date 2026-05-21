@@ -237,8 +237,10 @@ const orderTypeLabel = (type: string): string => {
 };
 
 export const smsTemplates = {
-  welcome: (name: string) =>
-    `Welcome to Metro Plus Hostel, ${name}! Your account is now active. Log in at ${env.CLIENT_URL}`,
+  welcome: (name: string) => {
+    const baseUrl = env.PORTAL_URL || env.CLIENT_URL;
+    return `Welcome to Metro Plus Hostel, ${name}! Your account is now active. Log in at ${baseUrl}`;
+  },
 
   paymentConfirmation: (name: string, amount: string, ref: string) =>
     `Hi ${name}, your payment of ${amount} (Ref: ${ref}) has been confirmed. — Metro Plus Hostel`,

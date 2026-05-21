@@ -131,7 +131,8 @@ class AdminService {
       });
 
       const { sendEmail, emailTemplates } = await import('../../shared/utils/emailService.js');
-      const setupUrl = `${env.CLIENT_URL}/reset-password?email=${encodeURIComponent(user.email)}&otp=${rawToken}`;
+      const baseUrl = env.PORTAL_URL || env.CLIENT_URL;
+      const setupUrl = `${baseUrl}/reset-password?email=${encodeURIComponent(user.email)}&otp=${rawToken}`;
       
       await sendEmail({
         to: user.email,
