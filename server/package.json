@@ -11,6 +11,18 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@types/compression": "^1.7.5",
+    "@types/cookie-parser": "^1.4.7",
+    "@types/cors": "^2.8.17",
+    "@types/crypto-js": "^4.2.2",
+    "@types/express": "^5.0.0",
+    "@types/hpp": "^0.2.6",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/multer": "^2.1.0",
+    "@types/node": "^22.10.2",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.7",
+    "@types/uuid": "^10.0.0",
     "agenda": "^5.0.0",
     "argon2": "^0.41.1",
     "axios": "^1.7.9",
@@ -28,26 +40,18 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.8.3",
     "multer": "^2.1.1",
+    "node-cron": "^4.2.1",
     "resend": "^4.0.1",
     "socket.io": "^4.8.1",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
     "uuid": "^10.0.0",
     "winston": "^3.17.0",
-    "zod": "^3.23.8",
-    "@types/compression": "^1.7.5",
-    "@types/cookie-parser": "^1.4.7",
-    "@types/cors": "^2.8.17",
-    "@types/crypto-js": "^4.2.2",
-    "@types/express": "^5.0.0",
-    "@types/hpp": "^0.2.6",
-    "@types/jsonwebtoken": "^9.0.7",
-    "@types/multer": "^2.1.0",
-    "@types/node": "^22.10.2",
-    "@types/swagger-jsdoc": "^6.0.4",
-    "@types/swagger-ui-express": "^4.1.7",
-    "@types/uuid": "^10.0.0",
-    "tsx": "^4.19.2",
-    "typescript": "^5.7.2"
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node-cron": "^3.0.11"
   }
 }

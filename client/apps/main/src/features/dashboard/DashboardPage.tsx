@@ -10,7 +10,10 @@ import {
   Wrench,
   ClipboardList,
   CalendarCheck,
+  MessageSquare,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import api from '../../lib/api';
 import { useAuthStore } from '../../stores/authStore';
 import './Dashboard.css';
 
@@ -123,6 +126,29 @@ const cardVariants = {
 const DashboardPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
 
+  const { data: smsBalanceData } = useQuery({
+    queryKey: ['sms-balance'],
+    queryFn: async () => {
+      const res = await api.get('/admin/sms/balance');
+      return res.data.data.balance;
+    },
+    refetchInterval: 60000, // Refresh every minute
+  });
+
+  const smsBalance = smsBalanceData !== undefined && smsBalanceData !== null ? String(smsBalanceData) : '—';
+  const isSmsLow = smsBalanceData !== undefined && smsBalanceData !== null && Number(smsBalanceData) < 100;
+
+  const dynamicQuickStats = [
+    ...quickStats,
+    {
+      label: 'SMS Balance',
+      value: smsBalance,
+      icon: <MessageSquare size={20} />,
+      color: isSmsLow ? 'var(--danger)' : 'var(--info)',
+      bgColor: isSmsLow ? 'var(--danger-bg)' : 'var(--info-bg)',
+    }
+  ];
+
   return (
     <div className="dashboard">
       {/* Welcome Section */}
@@ -187,7 +213,7 @@ const DashboardPage: React.FC = () => {
 
       {/* Quick Stats */}
       <div className="dashboard-quick-stats">
-        {quickStats.map((stat, i) => (
+        {dynamicQuickStats.map((stat, i) => (
           <motion.div
             key={stat.label}
             className="quick-stat"
@@ -203,7 +229,7 @@ const DashboardPage: React.FC = () => {
             </div>
             <div className="quick-stat-info">
               <span className="quick-stat-label">{stat.label}</span>
-              <span className="quick-stat-value">{stat.value}</span>
+              <span className="quick-stat-value" style={{ color: stat.label === 'SMS Balance' && isSmsLow ? 'var(--danger)' : 'inherit' }}>{stat.value}</span>
             </div>
           </motion.div>
         ))}

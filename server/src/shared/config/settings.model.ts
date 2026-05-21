@@ -48,14 +48,18 @@ export async function getSetting<T = any>(key: string, fallback: T): Promise<T> 
  * Set a setting value by key
  */
 export async function setSetting(key: string, value: any, description?: string, category?: string, updatedBy?: string): Promise<void> {
+  const update: any = { $set: { value } };
+  if (description !== undefined) update.$set.description = description;
+  if (category !== undefined) {
+    update.$set.category = category;
+  } else {
+    // Ensure category is correct based on key prefix (e.g. 'restaurant.is_open' -> 'restaurant')
+    update.$set.category = key.split('.')[0] || 'general';
+  }
+
   await SystemSettings.findOneAndUpdate(
     { key },
-    {
-      value,
-      ...(description && { description }),
-      ...(category && { category }),
-      ...(updatedBy && { updatedBy }),
-    },
+    update,
     { upsert: true, new: true }
   );
 }

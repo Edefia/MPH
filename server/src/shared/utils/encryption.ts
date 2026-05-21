@@ -1,17 +1,44 @@
 import CryptoJS from 'crypto-js';
 import { env } from '../config/environment.js';
 import crypto from 'crypto';
+import { logger } from './logger.js';
+
+const ALGORITHM = 'aes-256-gcm';
+const KEY = crypto.createHash('sha256').update(env.ENCRYPTION_KEY).digest();
 
 /**
- * AES-256 encryption for sensitive data at rest
+ * AES-256-GCM encryption for sensitive data at rest
  */
 export const encrypt = (text: string): string => {
-  return CryptoJS.AES.encrypt(text, env.ENCRYPTION_KEY).toString();
+  const iv = crypto.randomBytes(16);
+  const cipher = crypto.createCipheriv(ALGORITHM, KEY, iv);
+  let encrypted = cipher.update(text, 'utf8', 'hex');
+  encrypted += cipher.final('hex');
+  const authTag = cipher.getAuthTag().toString('hex');
+  return `${iv.toString('hex')}:${authTag}:${encrypted}`;
 };
 
 export const decrypt = (ciphertext: string): string => {
-  const bytes = CryptoJS.AES.decrypt(ciphertext, env.ENCRYPTION_KEY);
-  return bytes.toString(CryptoJS.enc.Utf8);
+  try {
+    const parts = ciphertext.split(':');
+    if (parts.length === 3) {
+      const iv = Buffer.from(parts[0], 'hex');
+      const authTag = Buffer.from(parts[1], 'hex');
+      const encryptedText = parts[2];
+      
+      const decipher = crypto.createDecipheriv(ALGORITHM, KEY, iv);
+      decipher.setAuthTag(authTag);
+      let decrypted = decipher.update(encryptedText, 'hex', 'utf8');
+      decrypted += decipher.final('utf8');
+      return decrypted;
+    }
+    // Fallback for old CryptoJS encrypted strings
+    const bytes = CryptoJS.AES.decrypt(ciphertext, env.ENCRYPTION_KEY);
+    return bytes.toString(CryptoJS.enc.Utf8);
+  } catch (err) {
+    logger.error('Decryption failed', err);
+    return '';
+  }
 };
 
 /**
@@ -25,8 +52,15 @@ export const generateToken = (bytes: number = 40): string => {
  * Generate a short reference code (for invoices, transactions, etc.)
  */
 export const generateRefCode = (prefix: string = 'MPH'): string => {
-  const random = crypto.randomBytes(3).toString('hex').toUpperCase();
+  const random = crypto.randomBytes(6).toString('hex').toUpperCase(); // 6 bytes = 12 hex chars (higher entropy)
   return `${prefix}-${random}`;
+};
+
+/**
+ * Escape special characters in a string for use in a regular expression
+ */
+export const escapeRegex = (string: string): string => {
+  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 };
 
 /**

@@ -3,7 +3,7 @@ import { restaurantController } from './restaurant.controller.js';
 import { venueController } from './venue.controller.js';
 import { validate } from '../../shared/middleware/validate.js';
 import { createReservationSchema } from './venue.validation.js';
-import { paymentLimiter, rateLimiter } from '../../shared/middleware/rateLimiter.js';
+import { paymentLimiter, rateLimiter, webhookLimiter, trackLimiter, newsletterLimiter } from '../../shared/middleware/rateLimiter.js';
 import {
   guestOrderSchema,
   initiatePaymentSchema,
@@ -51,12 +51,15 @@ router.post('/orders/:id/pay/otp', paymentLimiter, validate(submitPaymentOtpSche
 router.get('/orders/:id/payment-status', (req, res, next) => restaurantController.verifyPayment(req, res, next));
 
 // Webhook (Moolre callback)
-router.post('/payments/webhook', (req, res, next) => restaurantController.handlePaymentWebhook(req, res, next));
+router.post('/payments/webhook', webhookLimiter, (req, res, next) => restaurantController.handlePaymentWebhook(req, res, next));
 
 // Track Order
-router.get('/orders/track', (req, res, next) => restaurantController.trackOrder(req, res, next));
+router.get('/orders/track', trackLimiter, (req, res, next) => restaurantController.trackOrder(req, res, next));
 
 // Newsletter
-router.post('/newsletter', (req, res, next) => restaurantController.subscribeNewsletter(req, res, next));
+router.post('/newsletter', newsletterLimiter, (req, res, next) => restaurantController.subscribeNewsletter(req, res, next));
+
+// Status
+router.get('/status', (req, res, next) => restaurantController.getRestaurantStatus(req, res, next));
 
 export default router;

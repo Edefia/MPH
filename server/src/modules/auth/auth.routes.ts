@@ -11,6 +11,7 @@ import {
   changePasswordSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  verifyLoginOtpSchema,
 } from './auth.validation.js';
 
 const router = Router();
@@ -42,6 +43,20 @@ router.post(
   authLimiter,
   validate(loginSchema),
   (req, res, next) => authController.login(req, res, next)
+);
+
+/**
+ * @swagger
+ * /api/v1/auth/verify-login-otp:
+ *   post:
+ *     summary: Verify OTP for login
+ *     tags: [Auth]
+ */
+router.post(
+  '/verify-login-otp',
+  authLimiter,
+  validate(verifyLoginOtpSchema),
+  (req, res, next) => authController.verifyLoginOtp(req, res, next)
 );
 
 /**

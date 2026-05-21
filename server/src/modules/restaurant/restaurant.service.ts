@@ -144,7 +144,12 @@ class RestaurantService {
   // ─── Guest Order (No Auth) ─────────────────────────────
 
   /** Validates cart and prices from DB — used for cash orders and post-payment MoMo order creation. */
-  private async compileGuestOrderFromInput(input: GuestOrderInput) {
+  private async compileOrderFromInput(input: { items: any[] }) {
+    const isOpen = await getSetting(SETTING_KEYS.RESTAURANT_IS_OPEN, true);
+    if (!isOpen) {
+      throw BadRequestError('Metro Plus is currently closed and not accepting orders at this time.');
+    }
+
     const MAX_ORDER_TOTAL = 5000; // GHS cap — prevent abuse
     const menuItemIds = input.items.map(i => i.menuItemId);
     const menuItems = await MenuItem.find({ _id: { $in: menuItemIds }, isAvailable: true, isDeleted: false });
@@ -224,7 +229,7 @@ class RestaurantService {
       );
     }
 
-    const { orderItems, subtotal, estimatedReadyTime } = await this.compileGuestOrderFromInput(input);
+    const { orderItems, subtotal, estimatedReadyTime } = await this.compileOrderFromInput(input);
 
     const order = await Order.create({
       orderNumber: generateRefCode('ORD'),
@@ -261,7 +266,7 @@ class RestaurantService {
    */
   async startMoolreGuestCheckout(input: MoolreGuestCheckoutInput) {
     const { phoneNumber, network, ...guest } = input;
-    const { orderItems, subtotal, estimatedReadyTime } = await this.compileGuestOrderFromInput(guest);
+    const { orderItems, subtotal, estimatedReadyTime } = await this.compileOrderFromInput(guest);
 
     const sessionKey = `chk_${generateRefCode('CHK')}`;
 
@@ -330,7 +335,7 @@ class RestaurantService {
       return null;
     }
 
-    const { orderItems, subtotal, estimatedReadyTime } = await this.compileGuestOrderFromInput(guest);
+    const { orderItems, subtotal, estimatedReadyTime } = await this.compileOrderFromInput(guest);
 
     if (Math.abs(subtotal - payment.amount) > 0.02) {
       logger.error('finalizeGuestOrderFromPayment: amount mismatch', {
@@ -424,33 +429,7 @@ class RestaurantService {
 
   // ─── Auth Order ─────────────────────────────────────────
   async createOrder(input: CreateOrderInput, customerId: string) {
-    const menuItemIds = input.items.map(i => i.menuItemId);
-    const menuItems = await MenuItem.find({ _id: { $in: menuItemIds }, isAvailable: true, isDeleted: false });
-
-    if (menuItems.length !== input.items.length) {
-      throw BadRequestError('Some menu items are unavailable or do not exist');
-    }
-
-    const menuItemMap = new Map(menuItems.map(m => [m._id.toString(), m]));
-
-    const orderItems = input.items.map(item => {
-      const menuItem = menuItemMap.get(item.menuItemId)!;
-      const effectivePrice = menuItem.discountPercent > 0
-        ? +(menuItem.price * (1 - menuItem.discountPercent / 100)).toFixed(2)
-        : menuItem.price;
-      return {
-        menuItem: menuItem._id,
-        name: menuItem.name,
-        price: effectivePrice,
-        quantity: item.quantity,
-        total: +(effectivePrice * item.quantity).toFixed(2),
-        notes: item.notes || '',
-      };
-    });
-
-    const subtotal = +orderItems.reduce((sum, i) => sum + i.total, 0).toFixed(2);
-    const maxPrepTime = Math.max(...menuItems.map(m => m.preparationTime));
-    const estimatedReadyTime = new Date(Date.now() + maxPrepTime * 60 * 1000);
+    const { orderItems, subtotal, estimatedReadyTime } = await this.compileOrderFromInput(input);
 
     const order = await Order.create({
       orderNumber: generateRefCode('ORD'),
@@ -641,16 +620,24 @@ class RestaurantService {
     return { orders, meta: paginationMeta(pagination.page, pagination.limit, total) };
   }
 
-  async getOrderById(id: string) {
+  async getOrderById(id: string, user?: { userId: string; role: string }) {
     const order = await Order.findById(id).populate('customer', 'firstName lastName phone').populate('items.menuItem');
     if (!order) throw NotFoundError('Order');
+
+    // IDOR Protection: If user is a tenant, ensure they own the order
+    if (user && user.role === 'tenant') {
+      if (order.customer?._id?.toString() !== user.userId) {
+        throw BadRequestError('Unauthorized to view this order');
+      }
+    }
+
     return order;
   }
 
   async trackOrder(orderNumber: string, phone: string) {
     const order = await Order.findOne({
       orderNumber: orderNumber.toUpperCase(),
-      $or: [{ guestPhone: phone }, { guestPhone: { $regex: phone.slice(-9) } }],
+      guestPhone: phone, // Removed regex match to prevent phone number enumeration
     });
     if (!order) throw NotFoundError('Order');
     return {

@@ -120,6 +120,66 @@ export const testSMS = async (phone: string): Promise<{ success: boolean; detail
 };
 
 /**
+ * Check SMS Balance (Moolre type 2)
+ */
+let lastLowBalanceAlert = 0;
+export const getSmsBalance = async (): Promise<number | null> => {
+  if (!isMoolreSmsConfigured()) return null;
+  try {
+    const headers = getMoolreSmsHeaders();
+    const url = `${env.MOOLRE_API_URL}${MOOLRE_ENDPOINTS.SMS_QUERY}`;
+    const body = { type: 2 };
+    const response = await axios.post(url, body, { headers, timeout: 10000 });
+    
+    // Moolre returns balance directly or wrapped
+    const d = response.data || {};
+    const inner = d.data || {};
+    const balanceStr = d.balance ?? inner.balance ?? d.bundle_balance ?? inner.bundle_balance ?? d.sms_balance ?? inner.sms_balance;
+    
+    logger.info('📱 Moolre SMS balance raw response:', d);
+
+    if (balanceStr !== undefined && balanceStr !== null && !isNaN(Number(balanceStr))) {
+      const balance = Number(balanceStr);
+      
+      // Warn Admin via SMS if balance < 100 (Throttle to once per 24 hours)
+      if (balance < 100 && env.ADMIN_PHONE) {
+        const now = Date.now();
+        if (now - lastLowBalanceAlert > 24 * 60 * 60 * 1000) {
+          lastLowBalanceAlert = now;
+          await sendSMS({
+            to: env.ADMIN_PHONE,
+            message: `⚠️ URGENT: Metro Plus SMS Balance is critically low (${balance} SMS left). Please top up immediately to prevent service disruption.`,
+          });
+        }
+      }
+
+      return balance;
+    }
+    return null;
+  } catch (error: any) {
+    logger.error('📱 SMS balance error:', error.message);
+    return null;
+  }
+};
+
+/**
+ * Check SMS Delivery Status (Moolre type 5)
+ */
+export const checkSmsDeliveryStatus = async (messageId: string): Promise<any> => {
+  if (!isMoolreSmsConfigured()) return null;
+  try {
+    const headers = getMoolreSmsHeaders();
+    const url = `${env.MOOLRE_API_URL}${MOOLRE_ENDPOINTS.SMS_SEND}`;
+    const body = { type: 5, messageid: messageId };
+    const response = await axios.post(url, body, { headers, timeout: 10000 });
+    return response.data;
+  } catch (error: any) {
+    logger.error('📱 SMS status error:', error.message);
+    return null;
+  }
+};
+
+/**
  * Send SMS with automatic retry on failure (max 2 retries, 30s delay)
  * Use this for critical notifications like kitchen orders
  */

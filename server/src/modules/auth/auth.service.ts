@@ -12,6 +12,7 @@ import {
 import { generateToken, hashSHA256 } from '../../shared/utils/encryption.js';
 import { blacklistCache, sessionCache } from '../../shared/utils/smartCache.js';
 import { sendEmail, emailTemplates } from '../../shared/utils/emailService.js';
+import { SystemSettings } from '../../shared/config/settings.model.js';
 import { eventBus, SystemEvents } from '../../shared/events/eventBus.js';
 import { createAuditLog } from '../../shared/middleware/audit.js';
 import { logger } from '../../shared/utils/logger.js';
@@ -64,7 +65,7 @@ class AuthService {
       email: input.email,
       phone: input.phone,
       password: hashedPassword,
-      role: input.role || UserRole.TENANT,
+      role: UserRole.TENANT, // Force tenant role on self-registration
     });
 
     // Generate tokens
@@ -153,6 +154,53 @@ class AuthService {
       throw UnauthorizedError('Invalid email or password');
     }
 
+    // Check if password change is forced
+    if (user.forcePasswordChange) {
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const hashedOtp = hashSHA256(otp);
+
+      user.passwordResetToken = hashedOtp;
+      user.passwordResetExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+      await user.save();
+
+      // Send OTP via SMS
+      const { sendSMS } = await import('../../shared/utils/smsService.js');
+      await sendSMS({
+        to: user.phone,
+        message: `Your Metro Plus Hostel password reset code is: ${otp}. It expires in 15 minutes.`
+      });
+
+      return {
+        requiresPasswordReset: true,
+        email: user.email,
+        message: 'For security reasons, you must change your temporary password. A reset code has been sent to your phone.',
+      };
+    }
+
+    // Check if 2FA/OTP is required
+    const otpSetting = await SystemSettings.findOne({ key: 'REQUIRE_LOGIN_OTP' });
+    if (otpSetting && otpSetting.value === 'true') {
+      // Generate 6-digit OTP
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const hashedOtp = hashSHA256(otp);
+
+      user.twoFactorOtp = hashedOtp;
+      user.twoFactorExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 mins
+      await user.save();
+
+      // Send OTP via SMS
+      const { sendSMS } = await import('../../shared/utils/smsService.js');
+      await sendSMS({
+        to: user.phone,
+        message: `Your Metro Plus Hostel login code is: ${otp}. It expires in 5 minutes. Do not share this code.`
+      });
+
+      return {
+        requiresOtp: true,
+        email: user.email, // So frontend can pass it to verify
+      };
+    }
+
     // Reset login attempts on successful login
     user.loginAttempts = 0;
     user.lockUntil = null;
@@ -180,6 +228,60 @@ class AuthService {
       email: user.email,
       role: user.role,
       action: 'user.login',
+      resource: 'sessions',
+      ip,
+    });
+
+    return {
+      user: this.sanitizeUser(user),
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  /**
+   * Verify Login OTP
+   */
+  async verifyLoginOtp(email: string, otp: string, ip: string = '', userAgent: string = '') {
+    const hashedOtp = hashSHA256(otp);
+
+    const user = await User.findOne({
+      email,
+      twoFactorOtp: hashedOtp,
+      twoFactorExpires: { $gt: new Date() },
+    });
+
+    if (!user) {
+      throw UnauthorizedError('Invalid or expired OTP');
+    }
+
+    // Reset login attempts and OTP
+    user.loginAttempts = 0;
+    user.lockUntil = null;
+    user.lastLoginAt = new Date();
+    user.lastLoginIp = ip;
+    user.twoFactorOtp = null;
+    user.twoFactorExpires = null;
+    await user.save();
+
+    // Generate tokens
+    const { accessToken, refreshToken } = await this.generateTokens(
+      user,
+      ip,
+      userAgent
+    );
+
+    eventBus.publish(SystemEvents.USER_LOGIN, {
+      userId: user._id,
+      email: user.email,
+      ip,
+    });
+
+    await createAuditLog({
+      userId: user._id.toString(),
+      email: user.email,
+      role: user.role,
+      action: 'user.login_otp',
       resource: 'sessions',
       ip,
     });
@@ -335,7 +437,7 @@ class AuthService {
   }
 
   /**
-   * Forgot password — generate reset token
+   * Forgot password — generate 6-digit OTP sent via SMS
    */
   async forgotPassword(email: string) {
     const user = await User.findOne({ email });
@@ -343,36 +445,36 @@ class AuthService {
     // Always return success (prevent email enumeration)
     if (!user) return;
 
-    const resetToken = generateToken(32);
-    const hashedToken = hashSHA256(resetToken);
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const hashedOtp = hashSHA256(otp);
 
-    user.passwordResetToken = hashedToken;
-    user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    user.passwordResetToken = hashedOtp;
+    user.passwordResetExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
     await user.save({ validateModifiedOnly: true });
 
-    const resetUrl = `${env.CLIENT_URL}/reset-password/${resetToken}`;
-    const template = emailTemplates.passwordReset(user.firstName, resetUrl);
-
-    await sendEmail({
-      to: user.email,
-      subject: template.subject,
-      html: template.html,
+    // Send OTP via SMS
+    const { sendSMS } = await import('../../shared/utils/smsService.js');
+    await sendSMS({
+      to: user.phone,
+      message: `Your Metro Plus Hostel password reset code is: ${otp}. It expires in 15 minutes. Do not share this code.`
     });
   }
 
   /**
-   * Reset password using token
+   * Reset password using OTP
    */
-  async resetPassword(token: string, newPassword: string) {
-    const hashedToken = hashSHA256(token);
+  async resetPassword(email: string, otp: string, newPassword: string) {
+    const hashedOtp = hashSHA256(otp);
 
     const user = await User.findOne({
-      passwordResetToken: hashedToken,
+      email,
+      passwordResetToken: hashedOtp,
       passwordResetExpires: { $gt: new Date() },
     }).select('+passwordResetToken +passwordResetExpires');
 
     if (!user) {
-      throw BadRequestError('Invalid or expired reset token');
+      throw BadRequestError('Invalid or expired reset code');
     }
 
     user.password = await argon2.hash(newPassword, ARGON2_OPTIONS);
@@ -380,6 +482,7 @@ class AuthService {
     user.passwordResetExpires = null;
     user.loginAttempts = 0;
     user.lockUntil = null;
+    user.forcePasswordChange = false;
     await user.save();
 
     // Invalidate all sessions

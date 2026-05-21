@@ -19,7 +19,19 @@ export default function CheckoutPage() {
 
   const [step, setStep] = useState<'details' | 'payment' | 'otp'>('details');
   const [error, setError] = useState('');
+  const [isRestaurantOpen, setIsRestaurantOpen] = useState(true);
   const errorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    fetch('/api/v1/restaurant/status')
+      .then(res => res.json())
+      .then(data => {
+        if (data?.data?.isOpen !== undefined) {
+          setIsRestaurantOpen(data.data.isOpen);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Scroll to top whenever the step changes (details → payment → otp)
   useEffect(() => {
@@ -238,14 +250,29 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {error && (
-            <div className="checkout-error" ref={errorRef}>
-              <p>{error}</p>
-              <button onClick={() => setError('')}>×</button>
+          {!isRestaurantOpen ? (
+            <div className="checkout-error" style={{ background: 'var(--bg-error, #fef2f2)', color: 'var(--text-error, #dc2626)', borderColor: '#f87171', padding: '24px', borderRadius: '12px', textAlign: 'center', marginTop: '32px' }}>
+              <div style={{ fontSize: '32px', marginBottom: '16px' }}>🏪</div>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '8px' }}>We are currently closed</h2>
+              <p style={{ fontSize: '1.1rem' }}>Metro Plus Kitchen is not accepting orders at this time. Please check back later.</p>
+              <button 
+                className="checkout-btn" 
+                style={{ marginTop: '24px', width: 'auto', padding: '12px 32px' }}
+                onClick={() => navigate('/menu')}
+              >
+                Return to Menu
+              </button>
             </div>
-          )}
+          ) : (
+            <>
+              {error && (
+                <div className="checkout-error" ref={errorRef}>
+                  <p>{error}</p>
+                  <button onClick={() => setError('')}>×</button>
+                </div>
+              )}
 
-          <div className="checkout-page__grid">
+              <div className="checkout-page__grid">
             {/* Left: Form */}
             <div className="checkout-form">
               {step === 'details' && (
@@ -345,7 +372,8 @@ export default function CheckoutPage() {
                   <button
                     className="checkout-submit"
                     onClick={handlePlaceOrder}
-                    disabled={createOrder.isPending}
+                    disabled={createOrder.isPending || !isRestaurantOpen}
+                    style={{ opacity: !isRestaurantOpen ? 0.5 : 1, cursor: !isRestaurantOpen ? 'not-allowed' : 'pointer' }}
                   >
                     {createOrder.isPending ? 'Placing Order...' : paymentMethod === 'moolre' ? 'Continue to Payment' : 'Place Order'}
                   </button>
@@ -468,6 +496,8 @@ export default function CheckoutPage() {
               </div>
             </div>
           </div>
+            </>
+          )}
         </div>
       </main>
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
-import { Clock, RefreshCcw, X, ShoppingBag, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Clock, RefreshCcw, X, ShoppingBag, ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
 import '../RestaurantPages.css';
 
 const STATUS_CLASS: Record<string, string> = {
@@ -29,6 +29,15 @@ export default function OrdersPage() {
     queryFn: async () => {
       const res = await api.get(`/restaurant/orders?status=${statusQuery}&page=${page}&limit=${limit}`);
       return res.data;
+    },
+    refetchInterval: 15000,
+  });
+
+  const { data: smsBalanceData } = useQuery({
+    queryKey: ['sms-balance'],
+    queryFn: async () => {
+      const res = await api.get('/admin/sms/balance');
+      return res.data.data.balance;
     },
     refetchInterval: 15000,
   });
@@ -82,13 +91,29 @@ export default function OrdersPage() {
             onClick={() => qc.invalidateQueries({ queryKey: ['admin-orders'] })}
             disabled={isFetching}
             title="Refresh"
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer' }}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', marginRight: '8px' }}
           >
             <RefreshCcw size={16} className={isFetching ? "animate-spin rp-icon-gold" : ""} />
           </button>
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)' }}>
-            {meta.total || 0} order{(meta.total || 0) !== 1 ? 's' : ''}
-          </span>
+          
+          <div className="rp-header-badges">
+            <div className="rp-header-badge">
+              <ShoppingBag size={16} className="rp-text-gold" />
+              <span className="rp-header-badge-text" style={{ color: 'var(--text-tertiary)' }}>
+                {meta.total || 0} order{(meta.total || 0) !== 1 ? 's' : ''}
+              </span>
+            </div>
+
+            <div className="rp-header-badge">
+              <MessageSquare size={16} className={(smsBalanceData !== undefined && smsBalanceData !== null && Number(smsBalanceData) < 100) ? 'rp-text-red' : 'rp-text-gold'} />
+              <span className="rp-header-badge-text" style={{ color: (smsBalanceData !== undefined && smsBalanceData !== null && Number(smsBalanceData) < 100) ? 'var(--danger, #dc2626)' : 'inherit' }}>
+                SMS Balance: {smsBalanceData !== undefined && smsBalanceData !== null ? String(smsBalanceData) : '—'}
+              </span>
+              {(smsBalanceData !== undefined && smsBalanceData !== null && Number(smsBalanceData) < 100) && (
+                <span style={{ fontSize: '0.75rem', color: 'var(--danger, #dc2626)', fontWeight: 'bold' }}>Top-up!</span>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

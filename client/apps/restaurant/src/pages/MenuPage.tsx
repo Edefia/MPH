@@ -5,8 +5,10 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import LazyImage from '@/components/ui/LazyImage';
 import SEO, { MENU_PAGE_SCHEMA, BREADCRUMB_SCHEMA } from '@/components/seo/SEO';
-import { Check, Plus } from 'lucide-react';
+import { Check, Plus, Store } from 'lucide-react';
 import type { PublicMenuItem } from '@/types/restaurant';
+import api from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
 import './MenuPage.css';
 
 const SPICE_ICONS = ['', '🌶️', '🌶️🌶️', '🌶️🌶️🌶️', '🌶️🌶️🌶️🌶️', '🌶️🌶️🌶️🌶️🌶️'];
@@ -19,6 +21,17 @@ export default function MenuPage() {
   const [selections, setSelections] = useState<Record<string, { variant?: { name: string; price: number }; addons: { name: string; price: number }[] }>>({});
   const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const navRef = useRef<HTMLDivElement>(null);
+
+  const { data: statusData } = useQuery({
+    queryKey: ['restaurant-status'],
+    queryFn: async () => {
+      const res = await api.get('/restaurant/status');
+      return res.data.data.isOpen;
+    },
+    refetchInterval: 60000,
+  });
+
+  const isRestaurantOpen = statusData ?? true;
 
   // Initialize variant selections when menu data arrives
   useEffect(() => {
@@ -112,6 +125,7 @@ export default function MenuPage() {
   };
 
   const handleAddToCart = (item: PublicMenuItem) => {
+    if (!isRestaurantOpen) return;
     const selection = selections[item.id];
     const variant = selection?.variant;
     const addons = selection?.addons || [];
@@ -150,6 +164,18 @@ export default function MenuPage() {
             </p>
           </div>
         </section>
+
+        {!isRestaurantOpen && (
+          <div className="container-wide" style={{ marginTop: '24px' }}>
+            <div style={{ background: 'var(--bg-error, #fef2f2)', color: 'var(--text-error, #dc2626)', padding: '16px 24px', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid #f87171' }}>
+              <Store size={24} />
+              <div>
+                <strong style={{ display: 'block', fontSize: '1.1rem', marginBottom: '4px' }}>Currently Closed</strong>
+                <p style={{ margin: 0 }}>Metro Kitchen is not accepting orders right now. You can browse our menu, but ordering is temporarily disabled.</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Search & Category Nav */}
         <div className="menu-nav" ref={navRef}>
@@ -309,12 +335,20 @@ export default function MenuPage() {
                       <button
                         className="menu-card__add-btn"
                         onClick={() => handleAddToCart(item)}
+                        disabled={!isRestaurantOpen}
+                        style={{ opacity: !isRestaurantOpen ? 0.6 : 1, cursor: !isRestaurantOpen ? 'not-allowed' : 'pointer' }}
                         aria-label={`Add ${item.name} to cart`}
                       >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-                        </svg>
-                        Order Now
+                        {isRestaurantOpen ? (
+                          <>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                            </svg>
+                            Order Now
+                          </>
+                        ) : (
+                          'Closed'
+                        )}
                       </button>
                     </div>
                   </article>

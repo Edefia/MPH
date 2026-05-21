@@ -26,4 +26,11 @@ router.get('/audit-logs', (req, res, next) => adminController.getAuditLogs(req, 
 // System
 router.get('/health', (req, res, next) => adminController.getSystemHealth(req, res, next));
 
+// Settings
+router.get('/settings', (req, res, next) => adminController.getSettings(req, res, next));
+router.put('/settings/:key', audit('update_setting', 'settings'), (req, res, next) => adminController.updateSetting(req, res, next));
+
+// SMS
+router.get('/sms/balance', (req, res, next) => adminController.getSmsBalance(req, res, next));
+
 export default router;

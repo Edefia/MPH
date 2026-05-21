@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion } from 'framer-motion';
-import { Mail, Lock, User, Phone } from 'lucide-react';
+import { Mail, Lock, User, Phone, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
@@ -106,6 +106,9 @@ const RegisterPage: React.FC = () => {
           transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
         >
           <div className="auth-card">
+            <button className="auth-back-button" onClick={() => navigate(-1)} aria-label="Go back">
+              <ArrowLeft size={20} />
+            </button>
             {/* Step Indicator */}
             <div className="auth-steps">
               <div className={`auth-step ${step >= 1 ? 'active' : ''}`}>

@@ -103,7 +103,7 @@ export const compressionMiddleware = compression();
 export const mongoSanitization = mongoSanitize({
   replaceWith: '_',
   onSanitize: ({ key }) => {
-    console.warn(`Blocked potential NoSQL injection on key: ${key}`);
+    logger.warn(`Blocked potential NoSQL injection on key: ${key}`);
   },
 });
 

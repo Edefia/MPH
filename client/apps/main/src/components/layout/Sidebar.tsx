@@ -58,7 +58,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
   {
     title: 'Hostel',
     items: [
-      { label: 'Rooms & Beds', icon: <BedDouble size={18} />, path: '/rooms', roles: ['admin', 'staff_reception'] },
+      { label: 'Rooms & Beds', icon: <BedDouble size={18} />, path: '/room', roles: ['admin', 'staff_reception'] },
       { label: 'Tenants', icon: <Users size={18} />, path: '/tenants', roles: ['admin', 'staff_reception', 'staff_security'] },
       { label: 'Maintenance', icon: <Wrench size={18} />, path: '/maintenance', roles: ['admin', 'staff_reception'] },
       { label: 'Complaints', icon: <ClipboardList size={18} />, path: '/complaints', roles: ['admin', 'staff_reception'] },

@@ -85,6 +85,32 @@ export const emailTemplates = {
     `,
   }),
 
+  setupAccount: (name: string, setupUrl: string) => ({
+    subject: 'Set Up Your Account — Metro Plus Hostel',
+    html: `
+      <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
+        <div style="background: #1A2332; padding: 32px 40px;">
+          <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO PLUS HOSTEL</h1>
+        </div>
+        <div style="padding: 40px;">
+          <h2 style="color: #1A2332; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 16px;">Set Up Your Account</h2>
+          <p style="color: #6B6B6B; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
+            Hi ${name}, an administrator has created an account for you at Metro Plus Hostel. Click the button below to securely set your password and access your account.
+          </p>
+          <a href="${setupUrl}" style="display: inline-block; background: #C5A47E; color: #FFFFFF; padding: 14px 36px; text-decoration: none; font-weight: 600; font-size: 14px; letter-spacing: 1px; text-transform: uppercase;">
+            Set Up Password
+          </a>
+          <p style="color: #9A9A9A; font-size: 13px; margin: 24px 0 0; line-height: 1.6;">
+            This link expires in 7 days. For security reasons, please do not share this link with anyone.
+          </p>
+        </div>
+        <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
+          <p style="color: #9A9A9A; font-size: 12px; margin: 0;">Metro Plus Hostel</p>
+        </div>
+      </div>
+    `,
+  }),
+
   passwordReset: (name: string, resetUrl: string) => ({
     subject: 'Reset Your Password — Metro Plus Hostel',
     html: `

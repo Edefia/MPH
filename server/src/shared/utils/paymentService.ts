@@ -525,7 +525,7 @@ export async function verifyPaymentStatus(reference: string): Promise<PaymentRes
       message: 'Payment is still being processed',
     };
   } catch (error: any) {
-    logger.error('Payment status check error:', error.response?.data || error.message);
+    logger.warn('Payment status check error (Moolre 404/Network):', error.message);
     return {
       success: false,
       reference,
@@ -539,8 +539,8 @@ export async function verifyPaymentStatus(reference: string): Promise<PaymentRes
 
 export function validateWebhookSignature(payload: string, signature: string): boolean {
   if (!env.MOOLRE_WEBHOOK_SECRET) {
-    logger.warn('Webhook secret not configured — skipping validation');
-    return true; // Allow in development
+    logger.error('CRITICAL: Webhook secret not configured — rejecting webhook validation');
+    return false; // MUST be false to prevent forged webhooks
   }
 
   const expected = crypto
@@ -548,7 +548,11 @@ export function validateWebhookSignature(payload: string, signature: string): bo
     .update(payload)
     .digest('hex');
 
-  return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
+  const sigBuf = Buffer.from(signature);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length) return false;
+  
+  return crypto.timingSafeEqual(sigBuf, expBuf);
 }
 
 // ─── Process Webhook ────────────────────────────────────────

@@ -4,11 +4,14 @@ import { Payment, Invoice, Expense } from '../finance/finance.model.js';
 import { Order, MenuItem } from '../restaurant/restaurant.model.js';
 import { Notification, Announcement } from '../portal/portal.model.js';
 import { AuditLog } from '../../shared/middleware/audit.js';
-import { UserRole, PaymentStatus, RoomStatus, BedStatus, TenantStatus } from '../../shared/config/constants.js';
+import { UserRole, PaymentStatus, RoomStatus, BedStatus, TenantStatus, ARGON2_OPTIONS } from '../../shared/config/constants.js';
 import { createAuditLog } from '../../shared/middleware/audit.js';
 import { NotFoundError, BadRequestError } from '../../shared/middleware/errorHandler.js';
 import { paginationMeta, type PaginationQuery } from '../../shared/utils/pagination.js';
 import { logger } from '../../shared/utils/logger.js';
+import { escapeRegex, hashSHA256 } from '../../shared/utils/encryption.js';
+import { env } from '../../shared/config/environment.js';
+import crypto from 'crypto';
 
 class AdminService {
   // ─── System Dashboard ───────────────────────────────────
@@ -58,10 +61,11 @@ class AdminService {
     if (filters.role) query.role = filters.role;
     if (filters.isActive !== undefined) query.isActive = filters.isActive === 'true';
     if (filters.search) {
+      const searchSafe = escapeRegex(filters.search);
       query.$or = [
-        { firstName: { $regex: filters.search, $options: 'i' } },
-        { lastName: { $regex: filters.search, $options: 'i' } },
-        { email: { $regex: filters.search, $options: 'i' } },
+        { firstName: { $regex: searchSafe, $options: 'i' } },
+        { lastName: { $regex: searchSafe, $options: 'i' } },
+        { email: { $regex: searchSafe, $options: 'i' } },
       ];
     }
     const [users, total] = await Promise.all([
@@ -97,9 +101,13 @@ class AdminService {
     const existing = await User.findOne({ $or: [{ email: data.email.toLowerCase() }, { phone: data.phone }] });
     if (existing) throw BadRequestError('A user with this email or phone number already exists');
 
-    // Hash password using argon2
+    // Hash password using argon2 (fallback dummy password)
     const argon2 = await import('argon2');
-    const hashedPassword = await argon2.hash(data.password);
+    const hashedPassword = await argon2.hash(data.password, ARGON2_OPTIONS);
+
+    // Generate secure magic link token
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const hashedToken = hashSHA256(rawToken);
 
     const user = await User.create({
       firstName: data.firstName,
@@ -110,7 +118,28 @@ class AdminService {
       role: data.role,
       isActive: true,
       isEmailVerified: true, // Admin-created users are pre-verified
+      forcePasswordChange: true,
+      passwordResetToken: hashedToken,
+      passwordResetExpires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
     });
+
+    try {
+      const { sendSMS } = await import('../../shared/utils/smsService.js');
+      await sendSMS({
+        to: data.phone,
+        message: `Welcome to Metro Plus Hostel! Your account has been created. Please check your email for a secure link to set up your password and access your account.`
+      });
+
+      const { sendEmail, emailTemplates } = await import('../../shared/utils/emailService.js');
+      const setupUrl = `${env.CLIENT_URL}/reset-password?email=${encodeURIComponent(user.email)}&otp=${rawToken}`;
+      
+      await sendEmail({
+        to: user.email,
+        ...emailTemplates.setupAccount(user.firstName, setupUrl)
+      });
+    } catch (communicationError) {
+      logger.error('Failed to send welcome communications for admin-created user', communicationError);
+    }
 
     await createAuditLog({ userId: adminId, action: 'admin.create_user', resource: 'users', resourceId: user._id.toString(), details: { role: data.role, email: data.email } });
     return user;
@@ -166,6 +195,20 @@ class AdminService {
   }
 
   // ─── Settings ───────────────────────────────────────────
+  async getSettings(category?: string) {
+    const { SystemSettings } = await import('../../shared/config/settings.model.js');
+    const query = category ? { category } : {};
+    return SystemSettings.find(query).sort({ key: 1 });
+  }
+
+  async updateSetting(key: string, value: any, adminId: string) {
+    const { setSetting } = await import('../../shared/config/settings.model.js');
+    await setSetting(key, value, undefined, undefined, adminId);
+    await createAuditLog({ userId: adminId, action: 'admin.update_setting', resource: 'settings', resourceId: key, details: { value } });
+    return { key, value };
+  }
+
+  // ─── System Health ───────────────────────────────────────────
   async getSystemHealth() {
     const mongoStatus = await User.db.db?.admin().ping();
     return {

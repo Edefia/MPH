@@ -107,7 +107,7 @@ const voucherSchema = new Schema<IWifiVoucher>({
   },
 });
 
-voucherSchema.index({ code: 1 }, { unique: true });
+
 voucherSchema.index({ status: 1 });
 voucherSchema.index({ phone: 1 });
 voucherSchema.index({ planId: 1 });

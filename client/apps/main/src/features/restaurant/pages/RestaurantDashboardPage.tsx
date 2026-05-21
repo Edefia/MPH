@@ -13,6 +13,8 @@ import {
   Users,
   Calendar,
   RefreshCcw,
+  Store,
+  MessageSquare,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
@@ -50,6 +52,15 @@ export default function RestaurantDashboardPage() {
     refetchInterval: 15000, // Live updates every 15s
   });
 
+  const { data: smsBalanceData } = useQuery({
+    queryKey: ['sms-balance'],
+    queryFn: async () => {
+      const res = await api.get('/admin/sms/balance');
+      return res.data.data.balance;
+    },
+    refetchInterval: 15000,
+  });
+
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       await api.put(`/restaurant/orders/${id}/status`, { status });
@@ -62,6 +73,30 @@ export default function RestaurantDashboardPage() {
     },
     onError: (err: any) => {
       toast.error(err.response?.data?.message || 'Failed to update status');
+    },
+  });
+
+  const { data: settings } = useQuery({
+    queryKey: ['restaurant-settings'],
+    queryFn: async () => {
+      const res = await api.get('/admin/settings?category=restaurant');
+      return res.data.data.settings;
+    },
+  });
+
+  const isOpenSetting = settings?.find((s: any) => s.key === 'restaurant.is_open');
+  const isRestaurantOpen = isOpenSetting ? isOpenSetting.value : true;
+
+  const toggleRestaurantStatus = useMutation({
+    mutationFn: async (isOpen: boolean) => {
+      await api.put('/admin/settings/restaurant.is_open', { value: isOpen });
+    },
+    onSuccess: (_, isOpen) => {
+      toast.success(isOpen ? 'Restaurant is now OPEN' : 'Restaurant is now CLOSED');
+      qc.invalidateQueries({ queryKey: ['restaurant-settings'] });
+    },
+    onError: () => {
+      toast.error('Failed to update restaurant status');
     },
   });
 
@@ -89,7 +124,7 @@ export default function RestaurantDashboardPage() {
       value: stats?.activeItems || 0,
       icon: CheckCircle2,
       accent: 'rp-accent--blue',
-    },
+    }
   ];
 
   // Quick actions based on role
@@ -113,7 +148,35 @@ export default function RestaurantDashboardPage() {
           <p className="rp-page-subtitle">Real-time overview of restaurant operations</p>
         </div>
         <div className="rp-header-actions">
-          {dashFetching && <RefreshCcw size={16} className="animate-spin rp-icon-gold" />}
+          {dashFetching && <RefreshCcw size={16} className="animate-spin rp-icon-gold" style={{ marginRight: '8px' }} />}
+          
+          <div className="rp-header-badges">
+            <div className="rp-header-badge">
+              <Store size={16} className={isRestaurantOpen ? 'rp-text-green' : 'rp-text-red'} />
+              <span className="rp-header-badge-text">
+                {isRestaurantOpen ? 'Accepting Orders' : 'Closed'}
+              </span>
+              <label className="rp-switch" style={{ marginLeft: '4px' }}>
+                <input 
+                  type="checkbox" 
+                  checked={isRestaurantOpen} 
+                  onChange={(e) => toggleRestaurantStatus.mutate(e.target.checked)}
+                  disabled={toggleRestaurantStatus.isPending}
+                />
+                <span className="rp-slider"></span>
+              </label>
+            </div>
+
+            <div className="rp-header-badge">
+              <MessageSquare size={16} className={(smsBalanceData !== undefined && smsBalanceData !== null && Number(smsBalanceData) < 100) ? 'rp-text-red' : 'rp-text-gold'} />
+              <span className="rp-header-badge-text" style={{ color: (smsBalanceData !== undefined && smsBalanceData !== null && Number(smsBalanceData) < 100) ? 'var(--danger, #dc2626)' : 'inherit' }}>
+                SMS Balance: {smsBalanceData !== undefined && smsBalanceData !== null ? String(smsBalanceData) : '—'}
+              </span>
+              {(smsBalanceData !== undefined && smsBalanceData !== null && Number(smsBalanceData) < 100) && (
+                <span style={{ fontSize: '0.75rem', color: 'var(--danger, #dc2626)', fontWeight: 'bold' }}>Top-up!</span>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

@@ -2,10 +2,12 @@ import { createServer } from 'http';
 import { Server as SocketServer } from 'socket.io';
 import app from './app.js';
 import { env } from './shared/config/environment.js';
+import jwt from 'jsonwebtoken';
 import { connectDatabase } from './shared/config/database.js';
 import { cache } from './shared/utils/smartCache.js';
 import { logger } from './shared/utils/logger.js';
 import { restaurantService } from './modules/restaurant/restaurant.service.js';
+import { reportService } from './shared/utils/report.service.js';
 
 const startServer = async () => {
   try {
@@ -34,20 +36,46 @@ const startServer = async () => {
       transports: ['websocket', 'polling'],
     });
 
+    // Add Socket.IO authentication middleware
+    io.use((socket, next) => {
+      const token = socket.handshake.auth.token || socket.handshake.headers.authorization?.split(' ')[1];
+      if (!token) {
+        return next(new Error('Authentication error'));
+      }
+      try {
+        const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET as string) as any;
+        // Attach user info to socket
+        socket.data.user = decoded;
+        next();
+      } catch (err) {
+        return next(new Error('Authentication error'));
+      }
+    });
+
     // Socket.IO connection handling
     io.on('connection', (socket) => {
-      logger.debug(`🔌 Socket connected: ${socket.id}`);
+      logger.debug(`🔌 Socket connected: ${socket.id} (User: ${socket.data.user?.email})`);
 
       // Join user-specific room for targeted notifications
       socket.on('join', (userId: string) => {
-        socket.join(`user:${userId}`);
-        logger.debug(`Socket ${socket.id} joined room user:${userId}`);
+        // IDOR Protection: Verify the user is joining their own room, or is an admin/staff
+        if (socket.data.user.userId === userId || ['admin', 'staff_kitchen'].includes(socket.data.user.role)) {
+          socket.join(`user:${userId}`);
+          logger.debug(`Socket ${socket.id} joined room user:${userId}`);
+        } else {
+          logger.warn(`Socket ${socket.id} attempted to join unauthorized room user:${userId}`);
+        }
       });
 
       // Join role-based room
       socket.on('join-role', (role: string) => {
-        socket.join(`role:${role}`);
-        logger.debug(`Socket ${socket.id} joined room role:${role}`);
+        // IDOR Protection: Verify the user actually has this role
+        if (socket.data.user.role === role) {
+          socket.join(`role:${role}`);
+          logger.debug(`Socket ${socket.id} joined room role:${role}`);
+        } else {
+          logger.warn(`Socket ${socket.id} attempted to join unauthorized role room role:${role}`);
+        }
       });
 
       socket.on('disconnect', () => {
@@ -60,6 +88,9 @@ const startServer = async () => {
 
     // 4. Start listening
     httpServer.listen(env.PORT, () => {
+      // Initialize cron jobs
+      reportService.initCronJobs();
+
       setInterval(() => {
         restaurantService.reconcilePendingMoolrePayments().catch(err => {
           logger.error('MoMo payment reconciliation failed:', err);
@@ -97,8 +128,8 @@ const startServer = async () => {
         logger.error('Forced shutdown after timeout');
         process.exit(1);
       }, 10000);
-
-      process.exit(0);
+      
+      // Removed immediate process.exit(0) to allow async close operations to finish
     };
 
     process.on('SIGTERM', () => shutdown('SIGTERM'));

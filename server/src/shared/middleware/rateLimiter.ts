@@ -76,3 +76,30 @@ export const apiLimiter = rateLimiter({
   max: 60,
   keyPrefix: 'api',
 });
+
+export const smsLimiter = rateLimiter({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // Max 10 SMS-triggering requests per IP
+  keyPrefix: 'sms',
+  message: 'Too many SMS requests. Please wait a few minutes before trying again.',
+});
+
+export const webhookLimiter = rateLimiter({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 30, // Max 30 webhooks per minute per IP
+  keyPrefix: 'webhook',
+});
+
+export const trackLimiter = rateLimiter({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 20, // Max 20 track requests per minute per IP
+  keyPrefix: 'track',
+  message: 'Too many tracking requests. Please slow down.',
+});
+
+export const newsletterLimiter = rateLimiter({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 3, // Max 3 newsletter subs per 15 mins per IP
+  keyPrefix: 'newsletter',
+  message: 'You have already subscribed. Thank you!',
+});

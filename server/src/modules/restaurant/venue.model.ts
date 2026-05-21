@@ -69,7 +69,7 @@ const venueSchema = new Schema<IVenue>({
   },
 });
 
-venueSchema.index({ slug: 1 }, { unique: true });
+
 venueSchema.index({ isActive: 1 });
 
 export const Venue = mongoose.model<IVenue>('Venue', venueSchema);

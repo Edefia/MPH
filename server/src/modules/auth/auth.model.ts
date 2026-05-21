@@ -16,13 +16,15 @@ export interface IUser extends Document {
   loginAttempts: number;
   lockUntil: Date | null;
   lastLoginAt: Date | null;
-  lastLoginIp: string;
   passwordResetToken: string | null;
   passwordResetExpires: Date | null;
+  twoFactorOtp: string | null;
+  twoFactorExpires: Date | null;
   createdAt: Date;
   updatedAt: Date;
   isLocked: boolean;
   fullName: string;
+  forcePasswordChange: boolean;
 }
 
 // ─── User Schema ─────────────────────────────────────────────
@@ -109,6 +111,20 @@ const userSchema = new Schema<IUser>(
       default: null,
       select: false,
     },
+    twoFactorOtp: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    twoFactorExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    forcePasswordChange: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,
@@ -120,6 +136,8 @@ const userSchema = new Schema<IUser>(
         delete ret.password;
         delete ret.passwordResetToken;
         delete ret.passwordResetExpires;
+        delete ret.twoFactorOtp;
+        delete ret.twoFactorExpires;
         return ret;
       },
     },

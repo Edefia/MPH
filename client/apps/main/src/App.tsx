@@ -9,9 +9,10 @@ import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 
-// Auth Pages
 import LoginPage from './features/auth/pages/LoginPage';
-import RegisterPage from './features/auth/pages/RegisterPage';
+// import RegisterPage from './features/auth/pages/RegisterPage';
+import ForgotPasswordPage from './features/auth/pages/ForgotPasswordPage';
+import ResetPasswordPage from './features/auth/pages/ResetPasswordPage';
 
 // Feature Pages
 import DashboardPage from './features/dashboard/DashboardPage';
@@ -138,7 +139,7 @@ const App: React.FC = () => {
 
   // Determine where to redirect authenticated users based on role
   const getDefaultRoute = () => {
-    if (userRole === 'admin' || userRole === 'staff_kitchen' || userRole === 'staff_reception') {
+    if (userRole === 'admin' || userRole === 'staff_kitchen') {
       return '/restaurant/dashboard';
     }
     return '/dashboard';
@@ -171,10 +172,22 @@ const App: React.FC = () => {
               isAuthenticated ? <Navigate to={getDefaultRoute()} replace /> : <LoginPage />
             }
           />
-          <Route
+          {/* <Route
             path="/register"
             element={
               isAuthenticated ? <Navigate to={getDefaultRoute()} replace /> : <RegisterPage />
+            }
+          /> */}
+          <Route
+            path="/forgot-password"
+            element={
+              isAuthenticated ? <Navigate to={getDefaultRoute()} replace /> : <ForgotPasswordPage />
+            }
+          />
+          <Route
+            path="/reset-password"
+            element={
+              isAuthenticated ? <Navigate to={getDefaultRoute()} replace /> : <ResetPasswordPage />
             }
           />
 
@@ -189,13 +202,13 @@ const App: React.FC = () => {
             <Route path="/dashboard" element={<DashboardPage />} />
 
             {/* Hostel Module */}
-            <Route path="/rooms" element={<ComingSoon title="Rooms & Beds" description="Manage room inventory, bed assignments, and occupancy status across all floors." />} />
+            <Route path="/room" element={<ComingSoon title="Rooms & Beds" description="Manage room inventory, bed assignments, and occupancy status across all floors." />} />
             <Route path="/tenants" element={<ComingSoon title="Tenants Directory" description="View and manage tenant records, allocations, check-ins, and check-outs." />} />
             <Route path="/maintenance" element={<ComingSoon title="Maintenance Requests" description="Track and resolve maintenance issues across all rooms and facilities." />} />
             <Route path="/complaints" element={<ComingSoon title="Complaints Management" description="Handle resident complaints with categorized tracking and resolution workflows." />} />
 
             {/* Finance Module */}
-            <Route path="/payments" element={<Navigate to="/restaurant/payments" replace />} />
+            <Route path="/payments" element={<ComingSoon title="Payment" description="Manage payment transactions, receipts, and financial records." />} />
             <Route path="/invoices" element={<ComingSoon title="Invoices" description="Generate and manage invoices for rent, utilities, and services." />} />
 
             {/* Restaurant Module */}

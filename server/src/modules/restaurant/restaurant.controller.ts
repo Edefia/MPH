@@ -93,7 +93,7 @@ class RestaurantController {
     } catch (e) { next(e); }
   }
   async getOrderById(req: Request, res: Response, next: NextFunction) {
-    try { const order = await restaurantService.getOrderById(req.params.id as string); apiResponse({ res, message: 'Order retrieved', data: { order } }); } catch (e) { next(e); }
+    try { const order = await restaurantService.getOrderById(req.params.id as string, req.user); apiResponse({ res, message: 'Order retrieved', data: { order } }); } catch (e) { next(e); }
   }
   async updateOrderStatus(req: Request, res: Response, next: NextFunction) {
     try { const order = await restaurantService.updateOrderStatus(req.params.id as string, req.body.status as string, req.user!.userId); apiResponse({ res, message: 'Order status updated', data: { order } }); } catch (e) { next(e); }
@@ -184,6 +184,16 @@ class RestaurantController {
       // Always return 200 to prevent retries
       apiResponse({ res, message: success ? 'Webhook processed' : 'Webhook failed', data: { received: true } });
     } catch (e) { next(e); }
+  }
+
+  async getRestaurantStatus(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { getSetting, SETTING_KEYS } = await import('../../shared/config/settings.model.js');
+      const isOpen = await getSetting(SETTING_KEYS.RESTAURANT_IS_OPEN, true);
+      apiResponse({ res, message: 'Restaurant status', data: { isOpen } });
+    } catch (e) {
+      next(e);
+    }
   }
 
   // ─── Newsletter ─────────────────────────────────────────

@@ -39,6 +39,57 @@ class AuthController {
         req.get('user-agent') || ''
       );
 
+      if (result.requiresPasswordReset) {
+        apiResponse({
+          res,
+          message: result.message,
+          data: {
+            requiresPasswordReset: true,
+            email: result.email,
+          },
+        });
+        return;
+      }
+
+      if (result.requiresOtp) {
+        apiResponse({
+          res,
+          message: 'OTP sent. Please verify.',
+          data: {
+            requiresOtp: true,
+            email: result.email,
+          },
+        });
+        return;
+      }
+
+      this.setRefreshTokenCookie(res, result.refreshToken!);
+
+      apiResponse({
+        res,
+        message: 'Login successful',
+        data: {
+          user: result.user,
+          accessToken: result.accessToken,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /api/v1/auth/verify-login-otp
+   */
+  async verifyLoginOtp(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await authService.verifyLoginOtp(
+        req.body.email,
+        req.body.otp,
+        req.ip || '',
+        req.get('user-agent') || ''
+      );
+
       this.setRefreshTokenCookie(res, result.refreshToken);
 
       apiResponse({
@@ -217,7 +268,7 @@ class AuthController {
    */
   async resetPassword(req: Request, res: Response, next: NextFunction) {
     try {
-      await authService.resetPassword(req.body.token, req.body.password);
+      await authService.resetPassword(req.body.email, req.body.otp, req.body.password);
 
       apiResponse({
         res,

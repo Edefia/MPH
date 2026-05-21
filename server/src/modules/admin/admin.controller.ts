@@ -35,6 +35,19 @@ class AdminController {
   async deleteUser(req: Request, res: Response, next: NextFunction) {
     try { const result = await adminService.deleteUser(req.params.id as string, req.user!.userId); apiResponse({ res, message: result.message }); } catch (e) { next(e); }
   }
+  async getSettings(req: Request, res: Response, next: NextFunction) {
+    try { const settings = await adminService.getSettings(req.query.category as string); apiResponse({ res, message: 'Settings retrieved', data: { settings } }); } catch (e) { next(e); }
+  }
+  async updateSetting(req: Request, res: Response, next: NextFunction) {
+    try { const setting = await adminService.updateSetting(req.params.key as string, req.body.value, req.user!.userId); apiResponse({ res, message: 'Setting updated', data: { setting } }); } catch (e) { next(e); }
+  }
+  async getSmsBalance(_req: Request, res: Response, next: NextFunction) {
+    try { 
+      const { getSmsBalance: fetchBalance } = await import('../../shared/utils/smsService.js');
+      const balance = await fetchBalance();
+      apiResponse({ res, message: 'SMS Balance retrieved', data: { balance } }); 
+    } catch (e) { next(e); }
+  }
 }
 
 export const adminController = new AdminController();
