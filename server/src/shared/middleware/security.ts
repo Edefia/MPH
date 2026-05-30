@@ -16,7 +16,12 @@ const getConnectSrc = () => {
     origins.push(...env.ALLOWED_ORIGINS.split(','));
   }
   // Standard production origins
-  origins.push('https://metro-kitchen.vercel.app', 'https://metro-hostel.vercel.app');
+  origins.push(
+    'https://metro-kitchen.vercel.app', 
+    'https://metro-hostel.vercel.app',
+    'https://metropluskitchen.com',
+    'https://www.metropluskitchen.com'
+  );
   
   return [...new Set(origins)]
     .map(o => (typeof o === 'string' ? o.trim() : ''))
@@ -65,6 +70,9 @@ const parseAllowedOrigins = (): string[] => {
     'https://mph-hrwp.onrender.com',
     'https://metroplushostel.com',
     'https://hostel.metropluskitchen.com',
+    'https://www.hostel.metropluskitchen.com',
+    'https://metropluskitchen.com',
+    'https://www.metropluskitchen.com',
   ];
   // Add production origins from env
   if (env.ALLOWED_ORIGINS) {

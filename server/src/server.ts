@@ -28,6 +28,8 @@ const startServer = async () => {
           'http://localhost:5176',
           'https://metroplushostel.com',
           'https://hostel.metropluskitchen.com',
+          'https://www.hostel.metropluskitchen.com',
+          'https://www.metropluskitchen.com',
           ...(env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(',').map(s => s.trim()) : []),
         ],
         methods: ['GET', 'POST'],
