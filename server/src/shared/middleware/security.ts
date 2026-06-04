@@ -17,10 +17,10 @@ const getConnectSrc = () => {
   }
   // Standard production origins
   origins.push(
-    'https://metro-kitchen.vercel.app', 
-    'https://metro-hostel.vercel.app',
     'https://metropluskitchen.com',
-    'https://www.metropluskitchen.com'
+    'https://www.metropluskitchen.com',
+    'https://hostel.metropluskitchen.com',
+    'https://www.hostel.metropluskitchen.com'
   );
   
   return [...new Set(origins)]
@@ -44,6 +44,7 @@ export const securityHeaders = helmet({
     },
   },
   crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   permissionsPolicy: {
     features: {
@@ -87,7 +88,7 @@ const allowedOrigins = parseAllowedOrigins();
 export const corsConfig = cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (mobile apps, Postman, etc.)
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.metropluskitchen.com') || origin === 'https://metropluskitchen.com') {
       callback(null, true);
     } else {
       callback(new Error(`CORS: Origin ${origin} not allowed`));
