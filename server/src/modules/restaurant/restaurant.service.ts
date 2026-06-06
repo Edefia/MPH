@@ -1043,7 +1043,11 @@ class RestaurantService {
 
   // ─── SMS / email notifications ─────────────────────────────────
   private async notifyNewOrder(order: any) {
-    const items: { quantity: number; name: string }[] = (order.items || []).map((i: any) => ({ quantity: i.quantity, name: i.name }));
+    const items: { quantity: number; name: string }[] = (order.items || []).map((i: any) => {
+      const vName = i.selectedVariant?.name;
+      const variantText = vName && vName.toLowerCase() !== 'default' && vName.toLowerCase() !== 'regular' ? ` (${vName})` : '';
+      return { quantity: i.quantity, name: `${i.name}${variantText}` };
+    });
     const itemsSummary = items.map(i => `${i.quantity}x ${i.name}`).join(', ');
     const customerName = order.guestName || 'Registered User';
     const oType = String(order.orderType || 'dine_in');
@@ -1168,6 +1172,8 @@ class RestaurantService {
           customerName,
           customerPhone: guestPhone || 'N/A',
           deliveryRoom,
+          paymentMethod: String(order.paymentMethod ?? ''),
+          paymentStatus: String(order.paymentStatus ?? ''),
           time: orderTime,
         }),
       }).catch((err) => logger.error('Kitchen SMS error:', err));
@@ -1179,12 +1185,14 @@ class RestaurantService {
         to: adminRecipients,
         message: smsTemplates.adminNewOrder({
           orderNumber: order.orderNumber,
+          items,
           total: order.total.toFixed(2),
           orderType: oType,
+          customerName,
+          customerPhone: guestPhone || 'N/A',
+          deliveryRoom,
           paymentMethod: String(order.paymentMethod ?? ''),
           paymentStatus: String(order.paymentStatus ?? ''),
-          customerName,
-          deliveryRoom,
           time: orderTime,
         }),
       }).catch((err) => logger.error('Admin SMS error:', err));

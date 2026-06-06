@@ -267,21 +267,21 @@ export const smsTemplates = {
   kitchenNewOrder: (opts: {
     orderNumber: string; items: { quantity: number; name: string }[]; total: string;
     orderType: string; customerName: string; customerPhone: string; deliveryRoom?: string;
-    time?: Date;
+    paymentMethod: string; paymentStatus: string; time?: Date;
   }) => {
     const itemList = opts.items.map(i => `${i.quantity}x ${i.name}`).join(', ');
     const typeLine = orderTypeLabel(opts.orderType);
     const locLine = opts.orderType === 'delivery' && opts.deliveryRoom ? `\nDeliver to: ${opts.deliveryRoom}` : '';
-    return `🔔 NEW ORDER #${opts.orderNumber}\n⏰ ${formatTime(opts.time)}\nItems: ${itemList}\nTotal: GHS ${opts.total}\nType: ${typeLine}${locLine}\nCustomer: ${opts.customerName}\nPhone: ${opts.customerPhone}\n— Metro Kitchen`;
+    return `🔔 NEW ORDER #${opts.orderNumber}\n⏰ ${formatTime(opts.time)}\nItems: ${itemList}\nTotal: GHS ${opts.total}\nType: ${typeLine}${locLine}\nCustomer: ${opts.customerName}\nPhone: ${opts.customerPhone}\nPayment: ${opts.paymentMethod} (${opts.paymentStatus})\n— Metro Kitchen`;
   },
 
   /** Sent to admin when a new order comes in */
   adminNewOrder: (opts: {
-    orderNumber: string; total: string; orderType: string; paymentMethod: string;
-    paymentStatus: string; customerName: string; deliveryRoom?: string; time?: Date;
+    orderNumber: string; items: { quantity: number; name: string }[]; total: string;
+    orderType: string; customerName: string; customerPhone: string; deliveryRoom?: string;
+    paymentMethod: string; paymentStatus: string; time?: Date;
   }) => {
-    const locLine = opts.orderType === 'delivery' && opts.deliveryRoom ? `\nDeliver to: ${opts.deliveryRoom}` : '';
-    return `📋 New Order #${opts.orderNumber}\n⏰ ${formatTime(opts.time)}\nTotal: GHS ${opts.total}\nType: ${orderTypeLabel(opts.orderType)}${locLine}\nCustomer: ${opts.customerName}\nPayment: ${opts.paymentMethod} (${opts.paymentStatus})\n— Metro Kitchen`;
+    return smsTemplates.kitchenNewOrder(opts);
   },
 
   /** Sent to customer when order is confirmed — context-aware */
@@ -328,7 +328,7 @@ export const smsTemplates = {
   }) => {
     const summary = summarizeItems(opts.items);
     let action = '';
-    switch (opts.orderType) {
+    switch (opts.orderType) { 
       case 'dine_in':
         action = `Your order (${summary}) is ready and being served to your table!`;
         break;
