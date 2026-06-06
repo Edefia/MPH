@@ -20,6 +20,7 @@ import MenuShowcase from '@/components/sections/MenuShowcase';
 import CallToOrder from '@/components/sections/CallToOrder';
 import GhanaianDishes from '@/components/sections/GhanaianDishes';
 import WhyChooseUs from '@/components/sections/WhyChooseUs';
+import LocationMap from '@/components/sections/LocationMap';
 
 
 export default function HomePage() {
@@ -81,6 +82,8 @@ export default function HomePage() {
         <GhanaianDishes />
 
         <WhyChooseUs />
+
+        <LocationMap />
 
         <Signature
           image={venue.images.featured[0]}

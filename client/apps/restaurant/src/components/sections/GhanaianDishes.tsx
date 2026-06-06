@@ -5,25 +5,25 @@ const GALLERY_IMAGES = [
   {
     id: 1,
     name: 'Jollof and Chicken',
-    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129153/metro-plus/restaurant/migrated/mrht6gz0napdysg4dena.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1780580541/menu/sscvnzadb4mv05z8bidy.jpg',
     span: 'large'
   },
   {
     id: 2,
     name: 'Banku and Tilapia',
-    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129155/metro-plus/restaurant/migrated/hn2vft1xhs7fqvrkwsso.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1780782630/Banku_X_tilapia_sy2whx.jpg',
     span: 'normal'
   },
   {
     id: 3,
     name: 'Fufu',
-    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129156/metro-plus/restaurant/migrated/f36n0max9olbuweatzy0.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1780782341/Fufu_with_goat_meat_snjp3g.jpg',
     span: 'tall'
   },
   {
     id: 4,
     name: 'Special Waakye',
-    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129157/metro-plus/restaurant/migrated/mho2lf9qottmk36do4jd.jpg',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129125/metro-plus/restaurant/migrated/mjoavtggpveamggogtb8.jpg',
     span: 'normal'
   },
   {
@@ -34,8 +34,8 @@ const GALLERY_IMAGES = [
   },
   {
     id: 6,
-    name: 'Ampesi',
-    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129158/metro-plus/restaurant/migrated/pgkj7yesq0l9nfhofb75.jpg',
+    name: 'Omotuo',
+    img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1780782765/omotuo_dyf7tz.jpg',
     span: 'large'
   },
   {
@@ -46,7 +46,7 @@ const GALLERY_IMAGES = [
   },
   { 
     id: 8,
-    name: 'Fried Rice',
+    name: 'Fried Rice & Chicken',
     img: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129161/metro-plus/restaurant/migrated/q6hrdz8fdvbcpdhkr6yi.jpg',
     span:'normal'
   },

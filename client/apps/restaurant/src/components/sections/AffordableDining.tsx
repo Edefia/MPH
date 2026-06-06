@@ -5,19 +5,19 @@ const BUDGET_ITEMS = [
     id: 'fufu',
     name: 'Home-style Fufu',
     desc: 'Freshly made fufu served with your choice of soup.',
-    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129156/metro-plus/restaurant/migrated/f36n0max9olbuweatzy0.jpg'
+    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1780782341/Fufu_with_goat_meat_snjp3g.jpg'
   },
   {
     id: 'waakye',
     name: 'The Perfect Waakye',
     desc: 'Authentic waakye with beef, shito, and all the sides you love.',
-    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129157/metro-plus/restaurant/migrated/mho2lf9qottmk36do4jd.jpg'
+    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129125/metro-plus/restaurant/migrated/mjoavtggpveamggogtb8.jpg'
   },
   {
     id: 'Special Jollof',
     name: 'Special Jollof',
     desc: 'Smoky Jollof rice served with your choice of protein.',
-    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129151/metro-plus/restaurant/migrated/hlrzpuo8inv4feklenur.jpg'
+    image: 'https://res.cloudinary.com/dub6yg3rb/image/upload/v1779129124/metro-plus/restaurant/migrated/qlg4obswuotdjqet0iie.jpg'
   }
 ];
 

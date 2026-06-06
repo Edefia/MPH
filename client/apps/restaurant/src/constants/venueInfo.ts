@@ -15,7 +15,7 @@ Embrace a unique dining experience where every meal is special.`,
   cuisine: 'Home-style Ghanaian',
   experience: 'Casual & Comforting',
   specialty: 'Smoky Jollof & Waakye',
-  hours: 'All Day Dining (12pm - 12am)',
+  hours: 'All Day Dining (8:00am - 10:30pm)',
   contact: {
     phone: '0242771588', // Call to order / WhatsApp
     email: 'contact@metropluskitchen.com',
