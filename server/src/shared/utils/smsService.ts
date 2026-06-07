@@ -219,9 +219,15 @@ const formatTime = (date?: Date) => {
 };
 
 /** Helper: summarize items list — first 2 items + "& X more" */
-const summarizeItems = (items: { quantity: number; name: string }[], maxShow = 2): string => {
+const summarizeItems = (items: { quantity: number; name: string; selectedAddons?: { name: string }[] }[], maxShow = 2): string => {
   if (!items?.length) return 'your items';
-  const shown = items.slice(0, maxShow).map(i => `${i.quantity}x ${i.name}`);
+  const shown = items.slice(0, maxShow).map(i => {
+    let str = `${i.quantity}x ${i.name}`;
+    if (i.selectedAddons && i.selectedAddons.length > 0) {
+      str += ` (+ ${i.selectedAddons.map(a => a.name).join(', ')})`;
+    }
+    return str;
+  });
   const remaining = items.length - maxShow;
   return remaining > 0 ? `${shown.join(', ')} & ${remaining} more` : shown.join(', ');
 };
@@ -265,29 +271,45 @@ export const smsTemplates = {
 
   /** Sent to kitchen staff when a new order comes in */
   kitchenNewOrder: (opts: {
-    orderNumber: string; items: { quantity: number; name: string }[]; total: string;
+    orderNumber: string; items: { quantity: number; name: string; selectedAddons?: { name: string }[] }[]; total: string;
     orderType: string; customerName: string; customerPhone: string; deliveryRoom?: string;
     time?: Date;
   }) => {
-    const itemList = opts.items.map(i => `${i.quantity}x ${i.name}`).join(', ');
+    const itemList = opts.items.map(i => {
+      let str = `- ${i.quantity}x ${i.name}`;
+      if (i.selectedAddons && i.selectedAddons.length > 0) {
+        str += ` (+ ${i.selectedAddons.map(a => a.name).join(', ')})`;
+      }
+      return str;
+    }).join('\n');
     const typeLine = orderTypeLabel(opts.orderType);
     const locLine = opts.orderType === 'delivery' && opts.deliveryRoom ? `\nDeliver to: ${opts.deliveryRoom}` : '';
-    return `🔔 NEW ORDER #${opts.orderNumber}\n⏰ ${formatTime(opts.time)}\nItems: ${itemList}\nTotal: GHS ${opts.total}\nType: ${typeLine}${locLine}\nCustomer: ${opts.customerName}\nPhone: ${opts.customerPhone}\n— Metro Kitchen`;
+    return `🔔 NEW ORDER\n⏰ ${formatTime(opts.time)}\nItems:\n${itemList}\nTotal: GHS ${opts.total}\nType: ${typeLine}${locLine}\nCustomer: ${opts.customerName}\nPhone: ${opts.customerPhone}\n— Metro Kitchen`;
   },
 
   /** Sent to admin when a new order comes in */
   adminNewOrder: (opts: {
     orderNumber: string; total: string; orderType: string; paymentMethod: string;
     paymentStatus: string; customerName: string; deliveryRoom?: string; time?: Date;
+    items?: { quantity: number; name: string; selectedAddons?: { name: string }[] }[];
   }) => {
+    const itemList = opts.items ? opts.items.map(i => {
+      let str = `- ${i.quantity}x ${i.name}`;
+      if (i.selectedAddons && i.selectedAddons.length > 0) {
+        str += ` (+ ${i.selectedAddons.map(a => a.name).join(', ')})`;
+      }
+      return str;
+    }).join('\n') : '';
+    
+    const itemsLine = itemList ? `\nItems:\n${itemList}` : '';
     const locLine = opts.orderType === 'delivery' && opts.deliveryRoom ? `\nDeliver to: ${opts.deliveryRoom}` : '';
-    return `📋 New Order #${opts.orderNumber}\n⏰ ${formatTime(opts.time)}\nTotal: GHS ${opts.total}\nType: ${orderTypeLabel(opts.orderType)}${locLine}\nCustomer: ${opts.customerName}\nPayment: ${opts.paymentMethod} (${opts.paymentStatus})\n— Metro Kitchen`;
+    return `📋 New Order\n⏰ ${formatTime(opts.time)}${itemsLine}\nTotal: GHS ${opts.total}\nType: ${orderTypeLabel(opts.orderType)}${locLine}\nCustomer: ${opts.customerName}\nPayment: ${opts.paymentMethod} (${opts.paymentStatus})\n— Metro Kitchen`;
   },
 
   /** Sent to customer when order is confirmed — context-aware */
   orderConfirmation: (opts: {
     customerName: string; orderNumber: string; total: string; estimatedTime: string;
-    items: { quantity: number; name: string }[]; orderType: string; deliveryRoom?: string;
+    items: { quantity: number; name: string; selectedAddons?: { name: string }[] }[]; orderType: string; deliveryRoom?: string;
   }) => {
     const summary = summarizeItems(opts.items);
     let action = '';
@@ -310,7 +332,7 @@ export const smsTemplates = {
   /** Sent to customer when kitchen starts preparing — context-aware */
   orderPreparing: (opts: {
     customerName: string; orderNumber: string;
-    items: { quantity: number; name: string }[]; orderType: string;
+    items: { quantity: number; name: string; selectedAddons?: { name: string }[] }[]; orderType: string;
   }) => {
     const summary = summarizeItems(opts.items);
     const action = opts.orderType === 'delivery'
@@ -324,7 +346,7 @@ export const smsTemplates = {
   /** Sent to customer when order is ready — context-aware */
   orderReady: (opts: {
     customerName: string; orderNumber: string; orderType: string; deliveryRoom?: string;
-    items: { quantity: number; name: string }[];
+    items: { quantity: number; name: string; selectedAddons?: { name: string }[] }[];
   }) => {
     const summary = summarizeItems(opts.items);
     let action = '';
@@ -347,7 +369,7 @@ export const smsTemplates = {
   /** Sent to customer when order is delivered/completed — context-aware */
   orderDelivered: (opts: {
     customerName: string; orderNumber: string; orderType: string;
-    items: { quantity: number; name: string }[];
+    items: { quantity: number; name: string; selectedAddons?: { name: string }[] }[];
   }) => {
     const summary = summarizeItems(opts.items);
     const action = opts.orderType === 'delivery'
@@ -359,7 +381,7 @@ export const smsTemplates = {
   /** Sent to customer when order is cancelled */
   orderCancelled: (opts: {
     customerName: string; orderNumber: string;
-    items: { quantity: number; name: string }[];
+    items: { quantity: number; name: string; selectedAddons?: { name: string }[] }[];
   }) => {
     const summary = summarizeItems(opts.items);
     return `Hi ${opts.customerName}, your order (${summary}) has been cancelled. If you paid, a refund will be processed. Order #${opts.orderNumber}. — METRO Kitchen`;
@@ -368,7 +390,7 @@ export const smsTemplates = {
   /** Sent to customer on payment success */
   orderPaymentSuccess: (opts: {
     customerName: string; orderNumber: string; amount: string; ref: string;
-    items: { quantity: number; name: string }[]; orderType: string;
+    items: { quantity: number; name: string; selectedAddons?: { name: string }[] }[]; orderType: string;
   }) => {
     const summary = summarizeItems(opts.items);
     const typeNote = opts.orderType === 'delivery' ? 'delivery' : opts.orderType === 'takeaway' ? 'pickup' : 'dine-in';
@@ -378,7 +400,7 @@ export const smsTemplates = {
   /** Cash / unpaid — order recorded, context-aware payment instruction */
   guestOrderPlacedCash: (opts: {
     customerName: string; orderNumber: string; total: string;
-    items: { quantity: number; name: string }[]; orderType: string; deliveryRoom?: string;
+    items: { quantity: number; name: string; selectedAddons?: { name: string }[] }[]; orderType: string; deliveryRoom?: string;
   }) => {
     const summary = summarizeItems(opts.items);
     let payNote = '';

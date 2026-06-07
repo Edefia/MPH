@@ -492,7 +492,7 @@ class RestaurantService {
       if (result.status === 'completed') {
         order.status = 'confirmed';
         const phone = order.guestPhone || paymentInput.phoneNumber;
-        const items = (order.items || []).map((i: any) => ({ quantity: i.quantity, name: i.name }));
+        const items = (order.items || []).map((i: any) => ({ quantity: i.quantity, name: i.name, selectedAddons: i.selectedAddons }));
         if (phone) {
           sendSMS({
             to: phone,
@@ -664,7 +664,7 @@ class RestaurantService {
     // Send context-aware SMS on all status changes
     const phone = order.guestPhone;
     const name = order.guestName || 'Customer';
-    const items = (order.items || []).map((i: any) => ({ quantity: i.quantity, name: i.name }));
+    const items = (order.items || []).map((i: any) => ({ quantity: i.quantity, name: i.name, selectedAddons: i.selectedAddons }));
     const oType = order.orderType || 'dine_in';
     const deliveryRoom = order.deliveryRoom || '';
 
@@ -1043,8 +1043,14 @@ class RestaurantService {
 
   // ─── SMS / email notifications ─────────────────────────────────
   private async notifyNewOrder(order: any) {
-    const items: { quantity: number; name: string }[] = (order.items || []).map((i: any) => ({ quantity: i.quantity, name: i.name }));
-    const itemsSummary = items.map(i => `${i.quantity}x ${i.name}`).join(', ');
+    const items: { quantity: number; name: string; selectedAddons?: { name: string }[] }[] = (order.items || []).map((i: any) => ({ quantity: i.quantity, name: i.name, selectedAddons: i.selectedAddons }));
+    const itemsSummary = items.map(i => {
+      let str = `${i.quantity}x ${i.name}`;
+      if (i.selectedAddons && i.selectedAddons.length > 0) {
+        str += ` (+ ${i.selectedAddons.map(a => a.name).join(', ')})`;
+      }
+      return str;
+    }).join(', ');
     const customerName = order.guestName || 'Registered User';
     const oType = String(order.orderType || 'dine_in');
     const deliveryRoom = order.deliveryRoom || '';
@@ -1186,6 +1192,7 @@ class RestaurantService {
           customerName,
           deliveryRoom,
           time: orderTime,
+          items,
         }),
       }).catch((err) => logger.error('Admin SMS error:', err));
     }
