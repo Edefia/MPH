@@ -96,8 +96,12 @@ export default function KitchenQueuePage() {
                           <span className="rp-ticket-qty">{item.quantity}×</span>
                           <div>
                             <div className="rp-ticket-item-name">{item.name}</div>
-                            {item.selectedVariant && <span className="rp-ticket-opt">{item.selectedVariant.name}</span>}
-                            {item.selectedAddons?.map((a: any) => <span key={a.name} className="rp-ticket-opt">+ {a.name}</span>)}
+                            {item.selectedVariant && <span className="rp-ticket-opt">Var: {item.selectedVariant.name}</span>}
+                            {item.selectedAddons?.length > 0 && (
+                              <div className="rp-ticket-opt" style={{ marginTop: '2px' }}>
+                                + {item.selectedAddons.map((a: any) => a.name).join(', ')}
+                              </div>
+                            )}
                             {item.notes && <div className="rp-ticket-item-note">Note: {item.notes}</div>}
                           </div>
                         </li>
@@ -143,8 +147,12 @@ export default function KitchenQueuePage() {
                           <span className="rp-ticket-qty">{item.quantity}×</span>
                           <div>
                             <div className="rp-ticket-item-name">{item.name}</div>
-                            {item.selectedVariant && <span className="rp-ticket-opt">{item.selectedVariant.name}</span>}
-                            {item.selectedAddons?.map((a: any) => <span key={a.name} className="rp-ticket-opt">+ {a.name}</span>)}
+                            {item.selectedVariant && <span className="rp-ticket-opt">Var: {item.selectedVariant.name}</span>}
+                            {item.selectedAddons?.length > 0 && (
+                              <div className="rp-ticket-opt" style={{ marginTop: '2px' }}>
+                                + {item.selectedAddons.map((a: any) => a.name).join(', ')}
+                              </div>
+                            )}
                             {item.notes && <div className="rp-ticket-item-note">Note: {item.notes}</div>}
                           </div>
                         </li>

@@ -101,14 +101,16 @@ export default function OrderManager() {
                     <div className="rest-item-sub">{order.orderType === 'dine_in' ? 'EAT IN' : order.orderType === 'takeaway' ? 'PICKUP' : order.orderType === 'delivery' ? 'DELIVERY' : order.orderType?.replace('_', ' ').toUpperCase()} {order.deliveryRoom ? `- Loc: ${order.deliveryRoom}` : ''}</div>
                   </td>
                   <td>
-                    <div className="max-w-[250px] truncate" title={order.items.map((i: any) => `${i.quantity}x ${i.name}${i.selectedVariant ? ` (${i.selectedVariant.name})` : ''}${i.selectedAddons?.length ? ` + ${i.selectedAddons.map((a: any) => a.name).join(', ')}` : ''}`).join(', ')}>
-                      {order.items.map((i: any) => (
-                        <div key={i._id || i.menuItem}>
-                          {i.quantity}x {i.name}
-                          {i.selectedVariant && <span className="text-[10px] text-gold ml-1">({i.selectedVariant.name})</span>}
-                          {i.selectedAddons?.map((a: any) => (
-                            <span key={a.name} className="text-[10px] text-gray-400 ml-1">+{a.name}</span>
-                          ))}
+                    <div className="max-w-[250px]" style={{ fontSize: '0.85rem', lineHeight: '1.4' }}>
+                      {order.items.map((i: any, idx: number) => (
+                        <div key={i._id || i.menuItem || idx} className="mb-2 last:mb-0">
+                          <div className="font-medium text-gray-800">{i.quantity}x {i.name}</div>
+                          {i.selectedVariant && <div className="text-[11px] text-gold pl-2">Var: {i.selectedVariant.name}</div>}
+                          {i.selectedAddons?.length > 0 && (
+                            <div className="text-[11px] text-gray-500 pl-2">
+                              + {i.selectedAddons.map((a: any) => a.name).join(', ')}
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>

@@ -581,13 +581,15 @@ class RestaurantService {
         } else {
           const order = await Order.findOne({ paymentReference: externalref });
           if (order && (data?.data?.txstatus === 1 || data?.status === 1)) {
-            order.paymentStatus = 'paid';
-            order.status = 'confirmed';
-            await order.save();
+            if (order.paymentStatus !== 'paid') {
+              order.paymentStatus = 'paid';
+              order.status = 'confirmed';
+              await order.save();
 
-            // Notify kitchen + admin + guest when webhook confirms payment
-            logger.info(`[sms] Webhook confirmed payment for order #${order.orderNumber} — sending kitchen notification`);
-            this.notifyNewOrder(order);
+              // Notify kitchen + admin + guest when webhook confirms payment
+              logger.info(`[sms] Webhook confirmed payment for order #${order.orderNumber} — sending kitchen notification`);
+              this.notifyNewOrder(order);
+            }
           }
         }
       } catch (err) {

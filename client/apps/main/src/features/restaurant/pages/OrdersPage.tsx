@@ -158,7 +158,17 @@ export default function OrdersPage() {
                   </td>
                   <td>
                     <div style={{ fontSize: '0.78rem', maxWidth: '200px', lineHeight: '1.4' }}>
-                      {o.items?.map((item: any) => `${item.quantity}x ${item.name}${item.selectedVariant ? ` (${item.selectedVariant.name})` : ''}`).join(', ')}
+                      {o.items?.map((item: any, idx: number) => (
+                        <div key={idx} style={{ marginBottom: '4px' }}>
+                          <div style={{ fontWeight: 500 }}>{item.quantity}x {item.name}</div>
+                          {item.selectedVariant && <div style={{ color: 'var(--gold, #d4af37)', fontSize: '0.7rem' }}>Var: {item.selectedVariant.name}</div>}
+                          {item.selectedAddons?.length > 0 && (
+                            <div style={{ color: '#6b7280', fontSize: '0.7rem' }}>
+                              + {item.selectedAddons.map((a: any) => a.name).join(', ')}
+                            </div>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   </td>
                   <td>
@@ -252,7 +262,11 @@ export default function OrdersPage() {
                     <div>
                       <span className="rp-item-name">{item.name}</span>
                       {item.selectedVariant && <span className="rp-item-meta"> ({item.selectedVariant.name})</span>}
-                      {item.selectedAddons?.map((a: any) => <span key={a.name} className="rp-item-meta"> +{a.name}</span>)}
+                      {item.selectedAddons?.length > 0 && (
+                        <div className="rp-item-meta" style={{ display: 'block', marginTop: '2px' }}>
+                          + {item.selectedAddons.map((a: any) => a.name).join(', ')}
+                        </div>
+                      )}
                     </div>
                     <span className="rp-text-bold">GHS {item.total?.toFixed(2)}</span>
                   </div>

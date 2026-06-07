@@ -111,11 +111,13 @@ export default function KitchenView() {
                 {(item.selectedVariant || (item.selectedAddons && item.selectedAddons.length > 0)) && (
                   <div className="rest-ticket__options">
                     {item.selectedVariant && (
-                      <span className="rest-ticket__opt">{item.selectedVariant.name}</span>
+                      <span className="rest-ticket__opt">Var: {item.selectedVariant.name}</span>
                     )}
-                    {item.selectedAddons?.map((a: any) => (
-                      <span key={a.name} className="rest-ticket__opt">+ {a.name}</span>
-                    ))}
+                    {item.selectedAddons?.length > 0 && (
+                      <div className="rest-ticket__opt" style={{ marginTop: '2px', display: 'block' }}>
+                        + {item.selectedAddons.map((a: any) => a.name).join(', ')}
+                      </div>
+                    )}
                   </div>
                 )}
                 {item.notes && <div className="rest-ticket__note">Note: {item.notes}</div>}
