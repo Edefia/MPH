@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { ChefHat, Check, Clock, RefreshCcw } from 'lucide-react';
+import { ChefHat, Check, Clock, RefreshCcw, MessageSquare } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import '../RestaurantPages.css';
 
@@ -23,6 +23,15 @@ export default function KitchenQueuePage() {
     queryKey: ['kitchen-queue'],
     queryFn: async () => (await api.get('/restaurant/kitchen/queue')).data.data.queue,
     refetchInterval: 10000,
+  });
+
+  const { data: smsBalanceData } = useQuery({
+    queryKey: ['sms-balance'],
+    queryFn: async () => {
+      const res = await api.get('/restaurant/admin/sms-balance');
+      return res.data.data.balance;
+    },
+    refetchInterval: 15000,
   });
 
   const updateStatus = useMutation({
@@ -60,9 +69,22 @@ export default function KitchenQueuePage() {
             className="rp-icon-btn" 
             onClick={() => qc.invalidateQueries({ queryKey: ['kitchen-queue'] })}
             title="Refresh Queue"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', marginRight: '8px' }}
           >
             <RefreshCcw size={16} />
           </button>
+
+          <div className="rp-header-badges">
+            <div className="rp-header-badge">
+              <MessageSquare size={16} className={(smsBalanceData !== undefined && smsBalanceData !== null && Number(smsBalanceData) < 100) ? 'rp-text-red' : 'rp-text-gold'} />
+              <span className="rp-header-badge-text" style={{ color: (smsBalanceData !== undefined && smsBalanceData !== null && Number(smsBalanceData) < 100) ? 'var(--danger, #dc2626)' : 'inherit' }}>
+                SMS Balance: {smsBalanceData !== undefined && smsBalanceData !== null ? String(smsBalanceData) : '—'}
+              </span>
+              {(smsBalanceData !== undefined && smsBalanceData !== null && Number(smsBalanceData) < 100) && (
+                <span style={{ fontSize: '0.75rem', color: 'var(--danger, #dc2626)', fontWeight: 'bold' }}>Top-up!</span>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

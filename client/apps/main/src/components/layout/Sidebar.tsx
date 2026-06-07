@@ -2,22 +2,14 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-
-  BedDouble,
   Users,
   Wallet,
-  Receipt,
   UtensilsCrossed,
-  Bell,
   Calendar,
   Shield,
-  BarChart3,
-  Wifi,
-  Settings,
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Wrench,
   ClipboardList,
   ChefHat,
 } from 'lucide-react';
@@ -51,41 +43,41 @@ const navGroups: { title: string; items: NavItem[] }[] = [
       { label: 'Orders', icon: <ClipboardList size={18} />, path: '/restaurant/orders', roles: ['admin', 'staff_kitchen', 'staff_reception'] },
       { label: 'Kitchen', icon: <ChefHat size={18} />, path: '/restaurant/kitchen', roles: ['admin', 'staff_kitchen'] },
       { label: 'Reservations', icon: <Calendar size={18} />, path: '/restaurant/reservations', roles: ['admin', 'staff_reception'] },
-      { label: 'Customers', icon: <Users size={18} />, path: '/restaurant/customers', roles: ['admin', 'staff_reception'] },
-      { label: 'Payments', icon: <Wallet size={18} />, path: '/restaurant/payments', roles: ['admin'] },
+      { label: 'Customers', icon: <Users size={18} />, path: '/restaurant/customers', roles: ['admin', 'staff_reception', 'staff_kitchen'] },
+      { label: 'Payments', icon: <Wallet size={18} />, path: '/restaurant/payments', roles: ['admin', 'staff_kitchen'] },
     ],
   },
-  {
-    title: 'Hostel',
-    items: [
-      { label: 'Rooms & Beds', icon: <BedDouble size={18} />, path: '/room', roles: ['admin', 'staff_reception'] },
-      { label: 'Tenants', icon: <Users size={18} />, path: '/tenants', roles: ['admin', 'staff_reception', 'staff_security'] },
-      { label: 'Maintenance', icon: <Wrench size={18} />, path: '/maintenance', roles: ['admin', 'staff_reception'] },
-      { label: 'Complaints', icon: <ClipboardList size={18} />, path: '/complaints', roles: ['admin', 'staff_reception'] },
-    ],
-  },
-  {
-    title: 'Finance',
-    items: [
-      { label: 'Payments', icon: <Wallet size={18} />, path: '/payments' },
-      { label: 'Invoices', icon: <Receipt size={18} />, path: '/invoices', roles: ['admin', 'staff_reception'] },
-    ],
-  },
-  {
-    title: 'Portal',
-    items: [
-      { label: 'Notifications', icon: <Bell size={18} />, path: '/notifications' },
-      { label: 'Events', icon: <Calendar size={18} />, path: '/events' },
-    ],
-  },
-  {
-    title: 'Administration',
-    items: [
-      { label: 'Analytics', icon: <BarChart3 size={18} />, path: '/analytics', roles: ['admin'] },
-      { label: 'WiFi Control', icon: <Wifi size={18} />, path: '/wifi', roles: ['admin', 'staff_security'] },
-      { label: 'Settings', icon: <Settings size={18} />, path: '/settings', roles: ['admin'] },
-    ],
-  },
+  // {
+  //   title: 'Hostel',
+  //   items: [
+  //     { label: 'Rooms & Beds', icon: <BedDouble size={18} />, path: '/room', roles: ['admin', 'staff_reception'] },
+  //     { label: 'Tenants', icon: <Users size={18} />, path: '/tenants', roles: ['admin', 'staff_reception', 'staff_security'] },
+  //     { label: 'Maintenance', icon: <Wrench size={18} />, path: '/maintenance', roles: ['admin', 'staff_reception'] },
+  //     { label: 'Complaints', icon: <ClipboardList size={18} />, path: '/complaints', roles: ['admin', 'staff_reception'] },
+  //   ],
+  // },
+  // {
+  //   title: 'Finance',
+  //   items: [
+  //     { label: 'Payments', icon: <Wallet size={18} />, path: '/payments' },
+  //     { label: 'Invoices', icon: <Receipt size={18} />, path: '/invoices', roles: ['admin', 'staff_reception'] },
+  //   ],
+  // },
+  // {
+  //   title: 'Portal',
+  //   items: [
+  //     { label: 'Notifications', icon: <Bell size={18} />, path: '/notifications' },
+  //     { label: 'Events', icon: <Calendar size={18} />, path: '/events' },
+  //   ],
+  // },
+  // {
+  //   title: 'Administration',
+  //   items: [
+  //     { label: 'Analytics', icon: <BarChart3 size={18} />, path: '/analytics', roles: ['admin'] },
+  //     { label: 'WiFi Control', icon: <Wifi size={18} />, path: '/wifi', roles: ['admin', 'staff_security'] },
+  //     { label: 'Settings', icon: <Settings size={18} />, path: '/settings', roles: ['admin'] },
+  //   ],
+  // },
 ];
 
 const Sidebar: React.FC = () => {

@@ -36,7 +36,7 @@ export default function OrdersPage() {
   const { data: smsBalanceData } = useQuery({
     queryKey: ['sms-balance'],
     queryFn: async () => {
-      const res = await api.get('/admin/sms/balance');
+      const res = await api.get('/restaurant/admin/sms-balance');
       return res.data.data.balance;
     },
     refetchInterval: 15000,
@@ -155,6 +155,21 @@ export default function OrdersPage() {
                   </td>
                   <td onClick={() => setSelectedOrder(o)} style={{ cursor: 'pointer' }}>
                     <span className="rp-item-name">{o.customer ? `${o.customer.firstName} ${o.customer.lastName}` : o.guestName || 'Guest'}</span>
+                    {o.guestPhone && (
+                      <div className="rp-item-meta" style={{ marginTop: '2px' }}>
+                        <span 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigator.clipboard.writeText(o.guestPhone);
+                            toast.success('Phone copied!');
+                          }}
+                          style={{ cursor: 'copy' }}
+                          title="Click to copy"
+                        >
+                          {o.guestPhone}
+                        </span>
+                      </div>
+                    )}
                   </td>
                   <td>
                     <div style={{ fontSize: '0.78rem', maxWidth: '200px', lineHeight: '1.4' }}>

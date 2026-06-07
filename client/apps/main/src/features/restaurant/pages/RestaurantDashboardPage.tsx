@@ -15,6 +15,7 @@ import {
   RefreshCcw,
   Store,
   MessageSquare,
+  Wallet,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
@@ -133,7 +134,8 @@ export default function RestaurantDashboardPage() {
     { label: 'View Orders', icon: ClipboardList, path: '/restaurant/orders', roles: ['admin', 'staff_kitchen', 'staff_reception'] },
     { label: 'Kitchen Queue', icon: ChefHat, path: '/restaurant/kitchen', roles: ['admin', 'staff_kitchen'] },
     { label: 'Reservations', icon: Calendar, path: '/restaurant/reservations', roles: ['admin', 'staff_reception'] },
-    { label: 'Customers', icon: Users, path: '/restaurant/customers', roles: ['admin', 'staff_reception'] },
+    { label: 'Customers', icon: Users, path: '/restaurant/customers', roles: ['admin', 'staff_reception', 'staff_kitchen'] },
+    { label: 'Payments', icon: Wallet, path: '/restaurant/payments', roles: ['admin', 'staff_kitchen'] },
     { label: 'Add Menu Item', icon: Plus, path: '/restaurant/menu', roles: ['admin', 'staff_kitchen'] },
   ].filter(a => !a.roles || a.roles.includes(userRole || ''));
 
