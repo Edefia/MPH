@@ -81,8 +81,8 @@ class RestaurantController {
   }
 
   // ─── Auth Orders ────────────────────────────────────────
-  async createOrder(req: Request, res: Response, next: NextFunction) {
-    try { const order = await restaurantService.createOrder(req.body, req.user!.userId); apiResponse({ res, statusCode: 201, message: 'Order placed', data: { order } }); } catch (e) { next(e); }
+  async createAuthOrder(req: Request, res: Response, next: NextFunction) {
+    try { const order = await restaurantService.createAuthOrder(req.user!.userId, req.body); apiResponse({ res, statusCode: 201, message: 'Order placed', data: { order } }); } catch (e) { next(e); }
   }
   async getOrders(req: Request, res: Response, next: NextFunction) {
     try {

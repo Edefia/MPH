@@ -49,6 +49,8 @@ const navGroups: { title: string; items: NavItem[] }[] = [
       { label: 'Payments', icon: <Wallet size={18} />, path: '/restaurant/payments', roles: ['admin', 'staff_kitchen'] },
       { label: 'Operating Hours', icon: <Clock size={18} />, path: '/restaurant/hours', roles: ['admin'] },
       { label: 'Location', icon: <MapPin size={18} />, path: '/restaurant/location', roles: ['admin'] },
+      { label: 'Reviews', icon: <ClipboardList size={18} />, path: '/restaurant/reviews', roles: ['admin', 'staff_kitchen'] },
+      { label: 'Promotions', icon: <Wallet size={18} />, path: '/restaurant/promotions', roles: ['admin'] },
     ],
   },
   // {

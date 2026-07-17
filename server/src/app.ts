@@ -21,6 +21,8 @@ import { restaurantRoutes } from './modules/restaurant/index.js';
 import { portalRoutes } from './modules/portal/index.js';
 import { adminRoutes } from './modules/admin/index.js';
 import { captiveRoutes } from './modules/captive/index.js';
+import { reviewsRoutes } from './modules/reviews/index.js';
+import { promotionsRoutes } from './modules/promotions/index.js';
 
 const app = express();
 
@@ -75,6 +77,8 @@ app.use(`${API_PREFIX}/restaurant`, restaurantRoutes);
 app.use(`${API_PREFIX}/portal`, portalRoutes);
 app.use(`${API_PREFIX}/admin`, adminRoutes);
 app.use(`${API_PREFIX}/captive`, captiveRoutes);
+app.use(`${API_PREFIX}/reviews`, reviewsRoutes);
+app.use(`${API_PREFIX}/promotions`, promotionsRoutes);
 
 // ─── 404 Handler ─────────────────────────────────────────────
 app.use(notFoundHandler);

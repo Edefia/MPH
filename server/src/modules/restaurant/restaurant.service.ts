@@ -1,4 +1,7 @@
 import { MenuCategory, MenuItem, Order } from './restaurant.model.js';
+import { User } from '../auth/auth.model.js';
+import { reviewsService } from '../reviews/reviews.service.js';
+import { promotionsService } from '../promotions/promotions.service.js';
 import { Payment } from '../../shared/utils/payment.model.js';
 import { generateRefCode } from '../../shared/utils/encryption.js';
 import { eventBus, SystemEvents } from '../../shared/events/eventBus.js';
@@ -144,7 +147,7 @@ class RestaurantService {
   // ─── Guest Order (No Auth) ─────────────────────────────
 
   /** Validates cart and prices from DB — used for cash orders and post-payment MoMo order creation. */
-  private async compileOrderFromInput(input: { items: any[] }) {
+  private async compileOrderFromInput(input: { items: any[], promotionCode?: string }) {
     const isOpen = await getSetting(SETTING_KEYS.RESTAURANT_IS_OPEN, true);
     if (!isOpen) {
       throw BadRequestError('Metro Plus is currently closed and not accepting orders at this time.');
@@ -217,9 +220,30 @@ class RestaurantService {
     const maxPrepTime = Math.max(...menuItems.map(m => m.preparationTime));
     const estimatedReadyTime = new Date(Date.now() + maxPrepTime * 60 * 1000);
 
-    logger.info(`[order] Compiled order: ${orderItems.length} items, GHS ${subtotal}`);
+    let discountAmount = 0;
+    let promotion = null;
+    let promotionCode = '';
 
-    return { orderItems, subtotal, estimatedReadyTime };
+    if (input.promotionCode) {
+      try {
+        const promoData = await promotionsService.validatePromotion({
+          code: input.promotionCode,
+          cartTotal: subtotal,
+          itemIds: menuItemIds,
+        });
+        discountAmount = promoData.discountAmount;
+        promotion = promoData.promotionId;
+        promotionCode = promoData.code;
+      } catch (err: any) {
+        throw BadRequestError(`Promotion Error: ${err.message}`);
+      }
+    }
+
+    const total = +(subtotal - discountAmount).toFixed(2);
+
+    logger.info(`[order] Compiled order: ${orderItems.length} items, GHS ${subtotal}, Discount GHS ${discountAmount}`);
+
+    return { orderItems, subtotal, discountAmount, total, promotion, promotionCode, estimatedReadyTime };
   }
 
   async createGuestOrder(input: GuestOrderInput) {
@@ -229,7 +253,7 @@ class RestaurantService {
       );
     }
 
-    const { orderItems, subtotal, estimatedReadyTime } = await this.compileOrderFromInput(input);
+    const { orderItems, subtotal, discountAmount, total, promotion, promotionCode, estimatedReadyTime } = await this.compileOrderFromInput(input);
 
     const order = await Order.create({
       orderNumber: generateRefCode('ORD'),
@@ -239,7 +263,10 @@ class RestaurantService {
       guestEmail: input.guestEmail,
       items: orderItems,
       subtotal,
-      total: subtotal,
+      discountAmount,
+      total,
+      promotion,
+      promotionCode,
       orderType: input.orderType,
       deliveryRoom: input.deliveryRoom,
       notes: input.notes,
@@ -266,12 +293,12 @@ class RestaurantService {
    */
   async startMoolreGuestCheckout(input: MoolreGuestCheckoutInput) {
     const { phoneNumber, network, ...guest } = input;
-    const { orderItems, subtotal, estimatedReadyTime } = await this.compileOrderFromInput(guest);
+    const { orderItems, subtotal, discountAmount, total, promotion, promotionCode, estimatedReadyTime } = await this.compileOrderFromInput(guest);
 
     const sessionKey = `chk_${generateRefCode('CHK')}`;
 
     const result = await initiatePayment({
-      amount: subtotal,
+      amount: total,
       phoneNumber,
       network,
       module: 'restaurant',
@@ -280,7 +307,13 @@ class RestaurantService {
       guestName: guest.guestName,
       guestEmail: guest.guestEmail,
       metadata: {
-        pendingGuestOrder: guest,
+        pendingGuestOrder: {
+          ...guest,
+          discountAmount,
+          total,
+          promotion: promotion?.toString(),
+          promotionCode,
+        },
         checkoutKind: 'restaurant_guest',
         expectedSubtotal: subtotal,
       },
@@ -335,12 +368,12 @@ class RestaurantService {
       return null;
     }
 
-    const { orderItems, subtotal, estimatedReadyTime } = await this.compileOrderFromInput(guest);
+    const { orderItems, subtotal, discountAmount, total, promotion, promotionCode, estimatedReadyTime } = await this.compileOrderFromInput(guest);
 
-    if (Math.abs(subtotal - payment.amount) > 0.02) {
+    if (Math.abs(subtotal - discountAmount - payment.amount) > 0.02) {
       logger.error('finalizeGuestOrderFromPayment: amount mismatch', {
         reference,
-        subtotal,
+        total,
         paid: payment.amount,
       });
       throw BadRequestError('Paid amount does not match order total. Contact support with your payment reference.');
@@ -354,7 +387,10 @@ class RestaurantService {
       guestEmail: guest.guestEmail,
       items: orderItems,
       subtotal,
-      total: subtotal,
+      discountAmount,
+      total,
+      promotion,
+      promotionCode,
       orderType: guest.orderType,
       deliveryRoom: guest.deliveryRoom,
       notes: guest.notes,
@@ -380,7 +416,7 @@ class RestaurantService {
       orderNumber: order.orderNumber,
       guestName: guest.guestName,
       guestPhone: guest.guestPhone,
-      total: subtotal,
+      total: total,
       orderType: guest.orderType,
     });
 
@@ -428,15 +464,30 @@ class RestaurantService {
   }
 
   // ─── Auth Order ─────────────────────────────────────────
-  async createOrder(input: CreateOrderInput, customerId: string) {
-    const { orderItems, subtotal, estimatedReadyTime } = await this.compileOrderFromInput(input);
+  async createAuthOrder(userId: string, input: CreateOrderInput) {
+    const user = await User.findById(userId);
+    if (!user) throw NotFoundError('User');
+
+    if (input.paymentMethod === 'moolre') {
+      throw BadRequestError(
+        'Mobile Money checkout must use POST /checkout/momo so your order is only sent to the kitchen after payment is confirmed.'
+      );
+    }
+
+    const { orderItems, subtotal, discountAmount, total, promotion, promotionCode, estimatedReadyTime } = await this.compileOrderFromInput(input);
 
     const order = await Order.create({
       orderNumber: generateRefCode('ORD'),
-      customer: customerId,
+      customer: user._id,
+      guestName: `${user.firstName} ${user.lastName}`,
+      guestPhone: user.phone,
+      guestEmail: user.email,
       items: orderItems,
       subtotal,
-      total: subtotal,
+      discountAmount,
+      total,
+      promotion,
+      promotionCode,
       orderType: input.orderType,
       deliveryRoom: input.deliveryRoom,
       notes: input.notes,
@@ -449,11 +500,98 @@ class RestaurantService {
     eventBus.publish(SystemEvents.ORDER_PLACED, {
       orderId: order._id,
       orderNumber: order.orderNumber,
-      customerId,
-      total: subtotal,
+      customerId: userId,
+      total: total,
       orderType: input.orderType,
     });
 
+    return order;
+  }
+
+  async startMoolreAuthCheckout(userId: string, input: InitiatePaymentInput & CreateOrderInput) {
+    const user = await User.findById(userId);
+    if (!user) throw NotFoundError('User');
+
+    const { phoneNumber, network, ...orderInput } = input;
+    const { orderItems, subtotal, discountAmount, total, promotion, promotionCode, estimatedReadyTime } = await this.compileOrderFromInput(orderInput);
+
+    const sessionKey = `chk_${generateRefCode('CHK')}`;
+
+    const result = await initiatePayment({
+      amount: total,
+      phoneNumber,
+      network,
+      module: 'restaurant',
+      moduleRef: sessionKey,
+      description: `METRO Kitchen — ${user.firstName}`,
+      guestName: `${user.firstName} ${user.lastName}`,
+      guestEmail: user.email,
+      metadata: {
+        pendingAuthOrder: {
+          ...orderInput,
+          discountAmount,
+          total,
+          promotion: promotion?.toString(),
+          promotionCode,
+        },
+        customerId: userId,
+        checkoutKind: 'restaurant_auth',
+        expectedSubtotal: subtotal,
+      },
+    });
+
+    if (result.success && result.status === 'completed') {
+      await this.finalizeAuthOrderFromPayment(result.reference);
+    }
+
+    const order = await Order.findOne({ paymentReference: result.reference });
+    return { payment: result, order: order || undefined };
+  }
+
+  async finalizeAuthOrderFromPayment(reference: string) {
+    const existing = await Order.findOne({ paymentReference: reference });
+    if (existing) return existing;
+
+    const payment = await Payment.findOne({ reference, status: 'completed' });
+    if (!payment || payment.module !== 'restaurant') return null;
+
+    const auth = payment.metadata?.pendingAuthOrder as (CreateOrderInput & { customerId: string }) | undefined;
+    if (!auth) return null;
+
+    const { orderItems, subtotal, discountAmount, total, promotion, promotionCode, estimatedReadyTime } = await this.compileOrderFromInput(auth);
+
+    if (Math.abs(subtotal - discountAmount - payment.amount) > 0.02) {
+      throw BadRequestError('Amount mismatch');
+    }
+
+    const user = await User.findById(auth.customerId);
+    const order = await Order.create({
+      orderNumber: generateRefCode('ORD'),
+      customer: auth.customerId,
+      guestName: user ? `${user.firstName} ${user.lastName}` : 'Guest',
+      guestPhone: user?.phone,
+      guestEmail: user?.email,
+      items: orderItems,
+      subtotal,
+      discountAmount,
+      total,
+      promotion,
+      promotionCode,
+      orderType: auth.orderType,
+      deliveryRoom: auth.deliveryRoom,
+      notes: auth.notes,
+      paymentMethod: 'moolre',
+      paymentStatus: 'paid',
+      paymentReference: reference,
+      status: 'confirmed',
+      estimatedReadyTime,
+    });
+
+    payment.moduleRef = order._id.toString();
+    payment.metadata = { ...payment.metadata, orderCreationCompleted: true, orderId: order._id.toString() };
+    await payment.save();
+
+    this.notifyNewOrder(order);
     return order;
   }
 
@@ -707,6 +845,15 @@ class RestaurantService {
       : status === 'cancelled' ? SystemEvents.ORDER_CANCELLED
       : null;
     if (event) eventBus.publish(event, { orderId: id, customerId: order.customer, orderNumber: order.orderNumber });
+
+    // Trigger review SMS after 20 mins for delivered orders
+    if (status === 'delivered') {
+      logger.info(`Scheduling review SMS for order ${order.orderNumber} in 20 minutes. (BullMQ recommended in production for SMS retry safety)`);
+      setTimeout(() => {
+        reviewsService.triggerReviewInvitation(order._id.toString());
+      }, 20 * 60 * 1000);
+    }
+
     return order;
   }
 

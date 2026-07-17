@@ -11,6 +11,7 @@ import { paginationMeta, type PaginationQuery } from '../../shared/utils/paginat
 import { logger } from '../../shared/utils/logger.js';
 import { escapeRegex, hashSHA256 } from '../../shared/utils/encryption.js';
 import { env } from '../../shared/config/environment.js';
+import { SystemSettings, setSetting } from '../../shared/config/settings.model.js';
 import crypto from 'crypto';
 
 class AdminService {
@@ -197,13 +198,11 @@ class AdminService {
 
   // ─── Settings ───────────────────────────────────────────
   async getSettings(category?: string) {
-    const { SystemSettings } = await import('../../shared/config/settings.model.js');
     const query = category ? { category } : {};
     return SystemSettings.find(query).sort({ key: 1 });
   }
 
   async updateSetting(key: string, value: any, adminId: string) {
-    const { setSetting } = await import('../../shared/config/settings.model.js');
     await setSetting(key, value, undefined, undefined, adminId);
     await createAuditLog({ userId: adminId, action: 'admin.update_setting', resource: 'settings', resourceId: key, details: { value } });
     return { key, value };

@@ -9,7 +9,6 @@ export const RestaurantStatusBanner: React.FC = () => {
     operatingStatus,
     nextChangeAt,
     pauseReason,
-    openingMessage,
     closingMessage,
     isLoading
   } = useRestaurantStatus();

@@ -92,8 +92,11 @@ export interface IOrder extends Document {
   // Order details
   items: IOrderItem[];
   subtotal: number;
+  discountAmount: number;
   tax: number;
   total: number;
+  promotion: mongoose.Types.ObjectId | null;
+  promotionCode: string;
   status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
   paymentStatus: 'unpaid' | 'pending' | 'awaiting_otp' | 'paid' | 'refunded';
   paymentMethod: 'cash' | 'mobile_money' | 'moolre';
@@ -131,8 +134,11 @@ const orderSchema = new Schema<IOrder>({
     }]
   }],
   subtotal: { type: Number, required: true },
+  discountAmount: { type: Number, default: 0 },
   tax: { type: Number, default: 0 },
   total: { type: Number, required: true },
+  promotion: { type: Schema.Types.ObjectId, ref: 'Promotion', default: null },
+  promotionCode: { type: String, default: '' },
   status: { type: String, enum: ['pending', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled'], default: 'pending' },
   paymentStatus: { type: String, enum: ['unpaid', 'pending', 'awaiting_otp', 'paid', 'refunded'], default: 'unpaid' },
   paymentMethod: { type: String, enum: ['cash', 'mobile_money', 'moolre'], default: 'moolre' },

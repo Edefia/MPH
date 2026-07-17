@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Menu, X, ShoppingBag } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '@/hooks/useCart';
+import { RestaurantStatusBanner } from '@/components/RestaurantStatusBanner';
 import './Navbar.css';
 
 interface NavbarProps {
@@ -44,6 +45,7 @@ export default function Navbar({ onBookClick }: NavbarProps) {
       role="navigation"
       aria-label="Main navigation"
     >
+      <RestaurantStatusBanner />
       <div className="navbar__inner">
         <a href="/" className="navbar__logo" aria-label="Home">
           <span className="navbar__logo-icon">✦</span>

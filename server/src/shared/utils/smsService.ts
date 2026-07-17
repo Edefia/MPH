@@ -437,4 +437,8 @@ export const smsTemplates = {
   /** Sent to staff for every new reservation */
   staffNewReservation: (name: string, guests: number, date: string, time: string) =>
     `🔔 NEW RESERVATION\nGuest: ${name}\nSize: ${guests} people\nWhen: ${date} @ ${time}\n— METRO Kitchen System`,
+
+  /** Sent to invite a customer to review their order */
+  reviewInvitation: (guestName: string, orderNumber: string, reviewUrl: string) =>
+    `Hi ${guestName}! 🍽️ Thanks for dining with METRO Kitchen. We hope you enjoyed your order #${orderNumber}! Take 1 minute to review your food and help us cook better: ${reviewUrl} Your feedback means the world to us. Thank you! 🙏`,
 };

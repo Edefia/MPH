@@ -21,7 +21,8 @@ import LegalPage from '@/pages/LegalPage';
 import PrivacyPage from '@/pages/PrivacyPage';
 import { Toaster } from 'react-hot-toast';
 import ScrollToTop from '@/components/utils/ScrollToTop';
-import { RestaurantStatusBanner } from '@/components/RestaurantStatusBanner';
+import ReviewsPage from '@/pages/ReviewsPage';
+import ReviewSubmissionPage from '@/pages/ReviewSubmissionPage';
 
 function App() {
   return (
@@ -37,7 +38,6 @@ function App() {
             }}
           />
           <CartDrawer />
-          <RestaurantStatusBanner />
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/menu" element={<MenuPage />} />
@@ -45,6 +45,8 @@ function App() {
             <Route path="/order/confirm" element={<OrderConfirmation />} />
             <Route path="/order/:id" element={<OrderConfirmation />} />
             <Route path="/track" element={<OrderTracker />} />
+            <Route path="/reviews" element={<ReviewsPage />} />
+            <Route path="/review" element={<ReviewSubmissionPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/careers" element={<CareersPage />} />

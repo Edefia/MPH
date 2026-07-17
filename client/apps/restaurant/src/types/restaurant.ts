@@ -63,6 +63,7 @@ export interface GuestOrderRequest {
   deliveryRoom: string;
   notes: string;
   paymentMethod: 'cash' | 'mobile_money' | 'moolre';
+  promotionCode?: string;
 }
 
 export interface PaymentRequest {

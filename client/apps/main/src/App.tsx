@@ -28,6 +28,8 @@ const CustomersPage = React.lazy(() => import('./features/restaurant/pages/Custo
 const PaymentManagementPage = React.lazy(() => import('./features/restaurant/pages/PaymentManagementPage'));
 const OperatingHoursPage = React.lazy(() => import('./features/restaurant/pages/OperatingHoursPage'));
 const LocationSettingsPage = React.lazy(() => import('./features/restaurant/pages/LocationSettingsPage'));
+const ReviewsManagementPage = React.lazy(() => import('./features/restaurant/pages/ReviewsManagementPage'));
+const PromotionsManagementPage = React.lazy(() => import('./features/restaurant/pages/PromotionsManagementPage'));
 
 // Admin Pages (lazy-loaded)
 const UserManagementPage = React.lazy(() => import('./features/admin/pages/UserManagementPage'));
@@ -224,6 +226,8 @@ const App: React.FC = () => {
             <Route path="/restaurant/payments" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><PaymentManagementPage /></Suspense>} />
             <Route path="/restaurant/hours" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><OperatingHoursPage /></Suspense>} />
             <Route path="/restaurant/location" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><LocationSettingsPage /></Suspense>} />
+            <Route path="/restaurant/reviews" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><ReviewsManagementPage /></Suspense>} />
+            <Route path="/restaurant/promotions" element={<Suspense fallback={<div className="animate-pulse" style={{ padding: '2rem' }}>Loading...</div>}><PromotionsManagementPage /></Suspense>} />
 
             {/* Portal Module */}
             <Route path="/notifications" element={<ComingSoon title="Notifications" description="Broadcast announcements and alerts to residents and staff." />} />

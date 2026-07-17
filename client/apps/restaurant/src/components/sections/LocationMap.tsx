@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Clock, Phone, Navigation, Share2, Truck, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { MapPin, Clock, Phone, Navigation, Share2, Truck, ChevronDown, ChevronUp } from 'lucide-react';
 import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
 import api from '@/lib/api';
 import './LocationMap.css';
@@ -94,7 +94,7 @@ export default function LocationMap() {
     window.open(`https://wa.me/?text=${msg}`, '_blank');
   };
 
-  const phoneNumber = loc?.phone || '+233541234567';
+  const phoneNumber = loc?.phone || '+233242771588';
 
   const statusColor = operatingStatus === 'open' ? '#16a34a' : operatingStatus === 'paused' ? '#f97316' : operatingStatus === 'opening_soon' ? '#eab308' : '#dc2626';
   const statusLabel = operatingStatus === 'open' ? 'Open Now' : operatingStatus === 'paused' ? 'Temporarily Paused' : operatingStatus === 'opening_soon' ? 'Opening Soon' : 'Closed';

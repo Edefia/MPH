@@ -138,10 +138,70 @@
 /* ─── Utility ─── */
 .rp-text-center { text-align: center; }
 .rp-text-gold { color: var(--gold); }
+.rp-text-green { color: var(--success); }
+.rp-text-red { color: var(--danger); }
 .rp-text-bold { font-weight: 700; }
 .rp-mono { font-family: 'Inter', monospace; font-weight: 700; font-size: var(--text-sm); }
 .rp-py-8 { padding: var(--space-16) 0; color: var(--text-tertiary); }
 .rp-party { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.rp-stack { display: flex; flex-direction: column; gap: var(--space-6); }
+.rp-btn-row { display: flex; gap: var(--space-2); }
+.rp-btn-row > * { flex: 1; }
+.rp-link-btn { background: none; border: none; color: var(--text-tertiary); font-size: var(--text-sm); cursor: pointer; text-decoration: underline; padding: 0; margin-top: var(--space-3); }
+.rp-link-btn:hover { color: var(--text-primary); }
+.rp-dashed-btn {
+  width: 100%; padding: var(--space-5); border: 2px dashed var(--border); border-radius: var(--radius-lg);
+  background: transparent; color: var(--text-tertiary); font-weight: 500; font-size: var(--text-sm);
+  cursor: pointer; transition: all var(--transition-fast);
+}
+.rp-dashed-btn:hover { border-color: var(--gold); color: var(--gold); background: var(--bg-tertiary); }
+.rp-branch-card { position: relative; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-5); background: var(--bg-tertiary); margin-bottom: var(--space-4); }
+.rp-branch-card .rp-icon-btn { position: absolute; top: var(--space-4); right: var(--space-4); }
+
+/* ─── Switch Toggle ─── */
+.rp-switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
+.rp-switch input { opacity: 0; width: 0; height: 0; }
+.rp-slider {
+  position: absolute; cursor: pointer; inset: 0;
+  background: var(--bg-tertiary); border: 1px solid var(--border);
+  border-radius: 22px; transition: 0.2s;
+}
+.rp-slider::before {
+  content: ''; position: absolute; height: 16px; width: 16px; left: 2px; bottom: 2px;
+  background: var(--text-tertiary); border-radius: 50%; transition: 0.2s;
+}
+.rp-switch input:checked + .rp-slider { background: var(--gold); border-color: var(--gold); }
+.rp-switch input:checked + .rp-slider::before { transform: translateX(18px); background: var(--white); }
+
+/* ─── Hours / Settings Layout ─── */
+.rp-layout-sidebar { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-6); align-items: start; }
+.rp-schedule-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.rp-schedule-row {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  border: 1px solid var(--border); background: var(--bg-tertiary);
+}
+.rp-schedule-row--closed { opacity: 0.65; }
+.rp-schedule-day { text-transform: capitalize; font-weight: 500; color: var(--text-primary); min-width: 7rem; }
+.rp-schedule-fields { flex: 1; display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.rp-schedule-meta { font-size: var(--text-xs); color: var(--text-tertiary); }
+.rp-check-label { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); cursor: pointer; }
+
+/* ─── Review Cards ─── */
+.rp-review-list { display: flex; flex-direction: column; gap: var(--space-4); }
+.rp-review-card { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-5) var(--space-6); }
+.rp-review-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); margin-bottom: var(--space-3); }
+.rp-review-stars { display: flex; gap: 2px; margin-top: var(--space-1); }
+.rp-review-text { color: var(--text-primary); font-size: var(--text-sm); line-height: 1.6; margin: var(--space-3) 0; font-style: italic; }
+.rp-review-reply { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--bg-tertiary); border-radius: var(--radius-md); border-left: 3px solid var(--gold); }
+.rp-review-reply-label { font-size: 11px; font-weight: 600; color: var(--gold); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+.rp-review-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); flex-wrap: wrap; }
+.rp-review-photo { max-width: 280px; border-radius: var(--radius-md); border: 1px solid var(--border); margin-top: var(--space-2); }
+.rp-promo-code {
+  display: inline-flex; align-items: center; gap: 6px; background: var(--bg-tertiary);
+  padding: 4px 10px; border-radius: var(--radius-sm); border: 1px dashed var(--border);
+  font-weight: 600; letter-spacing: 1px; color: var(--text-primary); font-size: var(--text-sm);
+}
 
 /* ─── Dashboard Grid ─── */
 .rp-dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); margin-bottom: var(--space-6); }
@@ -279,6 +339,7 @@
 /* ─── Responsive ─── */
 @media (max-width: 1024px) {
   .rp-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .rp-layout-sidebar { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {

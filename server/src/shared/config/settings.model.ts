@@ -11,7 +11,7 @@ export interface ISystemSettings extends Document {
 }
 
 const systemSettingsSchema = new Schema<ISystemSettings>({
-  key: { type: String, required: true, unique: true, index: true },
+  key: { type: String, required: true, unique: true },
   value: { type: Schema.Types.Mixed, required: true },
   description: { type: String, default: '' },
   category: {
@@ -32,7 +32,9 @@ const systemSettingsSchema = new Schema<ISystemSettings>({
   },
 });
 
-export const SystemSettings = mongoose.model<ISystemSettings>('SystemSettings', systemSettingsSchema);
+export const SystemSettings =
+  (mongoose.models.SystemSettings as mongoose.Model<ISystemSettings>) ||
+  mongoose.model<ISystemSettings>('SystemSettings', systemSettingsSchema);
 
 // ─── Helper Functions ───────────────────────────────────────
 

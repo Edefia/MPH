@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '@/hooks/useCart';
 import { useCreateGuestOrder, useStartMoolreCheckout, useSubmitMoolreCheckoutOtp } from '@/hooks/useOrders';
+import api from '@/lib/api';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
@@ -20,6 +21,10 @@ export default function CheckoutPage() {
 
   const [step, setStep] = useState<'details' | 'payment' | 'otp'>('details');
   const [error, setError] = useState('');
+  const [promoCode, setPromoCode] = useState('');
+  const [promoData, setPromoData] = useState<any>(null);
+  const [promoError, setPromoError] = useState('');
+  const [isPromoLoading, setIsPromoLoading] = useState(false);
   const { isOpen: isRestaurantOpen, isLoading: isStatusLoading } = useRestaurantStatus();
   const errorRef = useRef<HTMLDivElement>(null);
 
@@ -69,6 +74,31 @@ export default function CheckoutPage() {
     );
   }
 
+  const handleApplyPromo = async () => {
+    if (!promoCode.trim()) return;
+    setPromoError('');
+    setIsPromoLoading(true);
+    try {
+      const res = await api.post('/promotions/validate', {
+        code: promoCode.trim(),
+        cartTotal: subtotal,
+        itemIds: items.map(i => i.menuItemId)
+      });
+      setPromoData(res.data.data);
+    } catch (err: any) {
+      setPromoData(null);
+      setPromoError(err.response?.data?.message || 'Invalid promotion code');
+    } finally {
+      setIsPromoLoading(false);
+    }
+  };
+
+  const handleRemovePromo = () => {
+    setPromoCode('');
+    setPromoData(null);
+    setPromoError('');
+  };
+
   const handlePlaceOrder = async () => {
     setError('');
 
@@ -98,6 +128,7 @@ export default function CheckoutPage() {
         deliveryRoom: deliveryRoom.trim(),
         notes: notes.trim(),
         paymentMethod: 'cash',
+        promotionCode: promoData ? promoData.code : undefined,
       });
 
       _setOrderId(order.id);
@@ -139,6 +170,7 @@ export default function CheckoutPage() {
         paymentMethod: 'moolre',
         phoneNumber: paymentPhone.trim(),
         network,
+        promotionCode: promoData ? promoData.code : undefined,
       });
 
       if (result.payment.success) {
@@ -482,8 +514,44 @@ export default function CheckoutPage() {
               </div>
               <div className="checkout-summary__row checkout-summary__row--total">
                 <span>Total</span>
-                <span>GHS {subtotal.toFixed(2)}</span>
+                <span>GHS {(subtotal - (promoData?.discountAmount || 0)).toFixed(2)}</span>
               </div>
+            </div>
+
+            {/* Promotion Code Section */}
+            <div className="checkout-summary" style={{ marginTop: '1rem', padding: '1.5rem', background: '#fff', borderRadius: '16px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
+              <h3 className="checkout-summary__title" style={{ fontSize: '1.125rem', marginBottom: '1rem', color: '#1a1a1a', fontWeight: 600 }}>Promotion Code</h3>
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                <input
+                  type="text"
+                  value={promoCode}
+                  onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                  placeholder="Enter promo code"
+                  className="checkout-input"
+                  style={{ textTransform: 'uppercase', flex: 1, padding: '0.75rem 1rem', border: '1px solid #e2e8f0', borderRadius: '8px' }}
+                  disabled={!!promoData || isPromoLoading}
+                />
+                {!promoData ? (
+                  <button 
+                    type="button" 
+                    onClick={handleApplyPromo}
+                    disabled={!promoCode.trim() || isPromoLoading}
+                    style={{ padding: '0 1.25rem', background: 'var(--gold-muted)', color: '#000', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    {isPromoLoading ? 'Applying...' : 'Apply'}
+                  </button>
+                ) : (
+                  <button 
+                    type="button" 
+                    onClick={handleRemovePromo}
+                    style={{ padding: '0 1.25rem', background: '#EF4444', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              {promoError && <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>{promoError}</div>}
+              {promoData && <div style={{ color: '#10B981', fontSize: '13px', marginTop: '4px', fontWeight: 500 }}>Promo code applied! -GHS {promoData.discountAmount.toFixed(2)} off your total!</div>}
             </div>
           </div>
             </>

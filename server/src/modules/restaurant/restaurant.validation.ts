@@ -59,6 +59,7 @@ export const guestOrderSchema = z.object({
   deliveryRoom: z.string().optional().default(''),
   notes: z.string().optional().default(''),
   paymentMethod: z.enum(['cash', 'mobile_money', 'moolre']).optional().default('moolre'),
+  promotionCode: z.string().optional(),
 });
 
 export type GuestOrderInput = z.infer<typeof guestOrderSchema>;
@@ -88,6 +89,7 @@ export const createOrderSchema = z.object({
   deliveryRoom: z.string().optional().default(''),
   notes: z.string().optional().default(''),
   paymentMethod: z.enum(['cash', 'mobile_money', 'moolre']).optional().default('moolre'),
+  promotionCode: z.string().optional(),
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;

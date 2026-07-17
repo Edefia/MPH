@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import io from 'socket.io-client';
-import { api } from '../services/api';
+import { io } from 'socket.io-client';
+import api from '@/lib/api';
 
 interface RestaurantStatus {
   isOpen: boolean;
@@ -36,19 +36,19 @@ export function useRestaurantStatus() {
   useEffect(() => {
     // Determine the socket URL based on your environment
     const socketUrl = import.meta.env.VITE_API_URL || '';
-    const socket = io(socketUrl, {
+    const socketInstance = io(socketUrl, {
       transports: ['websocket', 'polling'],
       withCredentials: true,
       // Pass a dummy token if needed, or let server handle anonymous connections
     });
 
-    socket.on('connect', () => {
+    socketInstance.on('connect', () => {
       console.log('Connected to socket for live restaurant status');
       // If we have venue IDs in the future, we could emit 'join-restaurant'
       // socket.emit('join-restaurant', venueId);
     });
 
-    socket.on('restaurant:status-changed', (payload) => {
+    socketInstance.on('operating-hours-updated', (payload: any) => {
       console.log('Received restaurant status change:', payload);
       // Immediately update local state for fast UI response
       setLiveStatus({
@@ -61,7 +61,7 @@ export function useRestaurantStatus() {
     });
 
     return () => {
-      socket.disconnect();
+      socketInstance.disconnect();
     };
   }, [queryClient]);
 

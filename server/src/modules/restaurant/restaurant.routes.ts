@@ -36,7 +36,7 @@ router.patch('/menu/:id/popular', authorize(UserRole.ADMIN, UserRole.STAFF_KITCH
 router.delete('/menu/:id', authorize(UserRole.ADMIN), audit('delete', 'menu'), (req, res, next) => restaurantController.deleteMenuItem(req, res, next));
 
 // ─── Orders ───────────────────────────────────────────────
-router.post('/orders', validate(createOrderSchema), (req, res, next) => restaurantController.createOrder(req, res, next));
+router.post('/orders', validate(createOrderSchema), (req, res, next) => restaurantController.createAuthOrder(req, res, next));
 router.get('/orders', (req, res, next) => restaurantController.getOrders(req, res, next));
 router.get('/orders/:id', (req, res, next) => restaurantController.getOrderById(req, res, next));
 router.put('/orders/:id/status', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN, UserRole.STAFF_RECEPTION), validate(updateOrderStatusSchema), audit('update', 'orders'), (req, res, next) => restaurantController.updateOrderStatus(req, res, next));
