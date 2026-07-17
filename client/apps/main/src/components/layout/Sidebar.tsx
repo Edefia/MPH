@@ -12,6 +12,8 @@ import {
   ChevronRight,
   ClipboardList,
   ChefHat,
+  Clock,
+  MapPin,
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useThemeStore } from '../../stores/themeStore';
@@ -45,6 +47,8 @@ const navGroups: { title: string; items: NavItem[] }[] = [
       { label: 'Reservations', icon: <Calendar size={18} />, path: '/restaurant/reservations', roles: ['admin', 'staff_reception'] },
       { label: 'Customers', icon: <Users size={18} />, path: '/restaurant/customers', roles: ['admin', 'staff_reception', 'staff_kitchen'] },
       { label: 'Payments', icon: <Wallet size={18} />, path: '/restaurant/payments', roles: ['admin', 'staff_kitchen'] },
+      { label: 'Operating Hours', icon: <Clock size={18} />, path: '/restaurant/hours', roles: ['admin'] },
+      { label: 'Location', icon: <MapPin size={18} />, path: '/restaurant/location', roles: ['admin'] },
     ],
   },
   // {

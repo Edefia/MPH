@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { restaurantController } from './restaurant.controller.js';
 import { venueController } from './venue.controller.js';
+import { operatingHoursController } from './operatingHours.controller.js';
 import { validate } from '../../shared/middleware/validate.js';
 import { createReservationSchema } from './venue.validation.js';
 import { paymentLimiter, rateLimiter, webhookLimiter, trackLimiter, newsletterLimiter } from '../../shared/middleware/rateLimiter.js';
@@ -27,7 +28,12 @@ const router = Router();
 // Venues
 router.get('/venues', (req, res, next) => venueController.getActiveVenues(req, res, next));
 router.get('/venues/:slug', (req, res, next) => venueController.getVenueBySlug(req, res, next));
+router.get('/location', (req, res, next) => venueController.getLocation(req, res, next));
 router.post('/reservations', validate(createReservationSchema), (req, res, next) => venueController.createReservation(req, res, next));
+
+// Operating Hours
+router.get('/operating-hours/status', (req, res, next) => operatingHoursController.getStatus(req, res, next));
+router.get('/operating-hours/week', (req, res, next) => operatingHoursController.getWeek(req, res, next));
 
 // Menu
 router.get('/menu', (req, res, next) => restaurantController.getPublicMenu(req, res, next));

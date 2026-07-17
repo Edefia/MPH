@@ -1,0 +1,587 @@
+FEATURE 3 — REVIEWS SYSTEM
+════════════════════════════════════════════════════════════════
+
+OVERVIEW:
+Customers review specific food items from their completed
+orders. Reviews are tied to verified purchases. Anonymous
+option available so customers feel safe to speak freely.
+Admin moderates, approves, and features reviews. Admin can
+reply to reviews. 20 minutes after order completion, an
+SMS invites the customer to review via a tokenised link.
+Public reviews page is beautifully designed. No item-level
+ratings on menu cards — reviews are surfaced on the dedicated
+reviews page only.
+
+──────────────────────────────────────────────────────────────
+BACKEND — Feature 3
+──────────────────────────────────────────────────────────────
+
+
+CREATE the Review Mongoose schema:
+
+
+Collection: reviews
+
+Schema fields:
+
+
+orderId: ObjectId (ref: Order, required)
+orderNumber: String — denormalised
+guestPhone: String — the reviewer's phone number
+(never exposed publicly if isAnonymous is true)
+guestName: String — the reviewer's name
+(replaced with "Anonymous" in public responses if anonymous)
+isAnonymous: Boolean (default: false)
+If true: public API returns displayName = 'Anonymous Customer'
+If false: public API returns first name + last initial only
+e.g. "Kwame A."
+menuItemId: ObjectId (ref: MenuItem, required)
+menuItemName: String — snapshot at time of review
+menuItemImage: String — snapshot of image URL
+menuItemCategory: String — snapshot of category name
+rating: Number (1–5, required, integer)
+reviewText: String (max 500 chars, optional)
+photoUrl: String — customer-uploaded food photo (optional)
+photoPublicId: String — Cloudinary public ID
+isVerifiedPurchase: Boolean (always true — enforced server-side)
+status: Enum ['pending','approved','rejected','featured']
+default: 'pending'
+featuredOrder: Number — for drag-to-reorder on featured page
+adminReply: {
+text: String
+repliedAt: Date
+replierName: String — admin's display name
+}
+sentimentScore: Enum ['positive','neutral','negative','flagged']
+sentimentFlags: [String] — detected keywords
+e.g. ['cold','late','excellent','delicious']
+reviewToken: String — UUID v4, stored as-is
+(used in SMS link, single use per item per order)
+reviewTokenUsed: Boolean (default: false)
+reviewTokenExpiresAt: Date — 7 days from order completion
+smsDeliveredAt: Date
+smsFailed: Boolean (default: false)
+createdAt / updatedAt
+
+
+Indexes:
+{ status: 1, menuItemId: 1 }
+{ reviewToken: 1 } unique sparse
+{ guestPhone: 1 }
+{ orderId: 1 }
+{ featuredOrder: 1 }
+
+
+SENTIMENT DETECTION utility: src/utils/sentimentDetector.ts
+
+
+Function: detectSentiment(text: string): {
+score: 'positive' | 'neutral' | 'negative' | 'flagged',
+flags: string[]
+}
+
+Keyword lists:
+NEGATIVE (flag as negative):
+'cold', 'late', 'slow', 'wrong', 'bad', 'terrible',
+'awful', 'disgusting', 'disappointed', 'never again',
+'rude', 'dirty', 'stale', 'undercooked', 'raw',
+'overcooked', 'burnt', 'tasteless', 'bland', 'small',
+'overpriced', 'expensive', 'missing', 'forgot'
+
+POSITIVE:
+'excellent', 'amazing', 'perfect', 'love', 'best',
+'delicious', 'tasty', 'fresh', 'hot', 'fast', 'quick',
+'friendly', 'great', 'wonderful', 'recommend', 'fantastic',
+'good', 'nice', 'enjoyed', 'satisfying', 'value'
+
+FLAGGED (requires immediate admin attention):
+'sick', 'food poisoning', 'vomit', 'diarrhea', 'hair',
+'insect', 'cockroach', 'rat', 'dirty', 'mold', 'expired'
+
+Logic:
+
+
+Count positive and negative keyword matches (case-insensitive)
+If any FLAGGED keyword found: score = 'flagged' regardless
+Else if negativeCount > positiveCount: score = 'negative'
+Else if positiveCount > negativeCount: score = 'positive'
+Else: score = 'neutral'
+Return all matched keywords as flags array
+
+
+
+CREATE API endpoints:
+
+
+PUBLIC:
+GET /reviews
+Query params: ?page (default 1), ?limit (default 12),
+?rating (1-5), ?featured (boolean)
+Returns only status IN ['approved','featured'] reviews.
+For each review, apply privacy rules:
+If isAnonymous: displayName = 'Anonymous Customer',
+omit guestPhone entirely
+Else: displayName = firstName + ' ' + lastInitial + '.'
+Response: {
+reviews: ReviewPublicDTO[],
+pagination: { page, limit, totalCount, totalPages },
+stats: {
+averageRating: Number,
+totalReviews: Number,
+ratingBreakdown: { '1': N, '2': N, '3': N, '4': N, '5': N },
+verifiedCount: Number
+}
+}
+Sort: featured reviews first (by featuredOrder), then
+most recent approved reviews.
+
+GET /reviews/verify/:token
+Validates a review token.
+Returns: {
+valid: Boolean,
+expired: Boolean,
+alreadySubmitted: Boolean,
+order: {
+orderNumber: String,
+guestName: String,
+items: [{ menuItemId, name, image, category }]
+} | null
+}
+Logic:
+
+
+Find Review documents with this token
+If none found: return { valid: false }
+If reviewTokenExpiresAt < now: return { valid: false, expired: true }
+If reviewTokenUsed = true: return { valid: false, alreadySubmitted: true }
+Return valid: true with order summary
+
+
+POST /reviews
+Submit a review via token.
+Body: {
+token: String,
+menuItemId: ObjectId,
+rating: Number (1-5),
+reviewText: String (optional, max 500),
+photoUrl: String (optional),
+isAnonymous: Boolean (default: false)
+}
+Backend validation:
+
+
+Token exists + not expired + not used
+menuItemId matches an item in the linked order
+Rating is integer 1-5
+reviewText under 500 chars
+On success:
+Run sentimentDetector on reviewText
+Update the Review document:
+rating, reviewText, photoUrl, isAnonymous,
+sentimentScore, sentimentFlags,
+reviewTokenUsed = true, status = 'pending'
+If sentimentScore = 'flagged': set status = 'pending'
+and add a system note in sentimentFlags for admin
+Returns: { success: true, message: 'Thank you for your review!' }
+
+
+POST /reviews/upload-photo
+Cloudinary image upload for review photos.
+Accept: image/jpeg, image/png, image/webp
+Max size: 5MB
+Returns: { url, publicId }
+
+ADMIN:
+GET /admin/reviews
+All reviews with filtering and pagination.
+Query params: ?status, ?rating, ?flagged (boolean),
+?menuItemId, ?search (customer name or item name),
+?dateFrom, ?dateTo, ?page, ?limit
+Response includes full review data including guestPhone
+and guestName (admins see real identity).
+
+GET /admin/reviews/analytics
+Returns:
+{
+totalReviews: Number,
+pendingCount: Number,
+flaggedCount: Number,
+averageRating: Number,
+ratingDistribution: { '1':N ... '5':N },
+sentimentBreakdown: { positive:N, neutral:N, negative:N, flagged:N },
+recentTrend: [{ date, count, avgRating }] — last 30 days,
+topRatedItems: [{ menuItemId, name, avgRating, reviewCount }] — top 5,
+lowestRatedItems: [same] — bottom 5,
+anonymousCount: Number,
+photoReviewCount: Number,
+replyRate: Number — percent of reviews with admin reply,
+smsDeliveryRate: Number
+}
+
+PATCH /admin/reviews/:id/status
+Body: { status: 'approved' | 'rejected' | 'featured' }
+If setting to 'featured': assign featuredOrder = max+1
+Returns updated review.
+
+POST /admin/reviews/:id/reply
+Body: { text: String, replierName: String }
+Sets adminReply fields and repliedAt = now
+Returns updated review.
+
+DELETE /admin/reviews/:id/reply
+Removes admin reply.
+
+PUT /admin/reviews/featured/reorder
+Body: { orderedIds: ObjectId[] }
+Updates featuredOrder for each review to match array index.
+
+DELETE /admin/reviews/:id
+Hard delete. Requires confirmation (checked by body field).
+Body: { confirm: true }
+
+
+SMS TRIGGER — integrate into order status update logic:
+
+
+When order status is updated to 'delivered' OR 'completed':
+a) Wait 20 minutes:
+Use setTimeout for development.
+Log: "BullMQ recommended in production for SMS retry safety"
+
+b) For each unique menu item in the order:
+
+
+Generate UUID v4 as reviewToken
+Calculate expiryDate = now + 7 days
+Create a Review placeholder document:
+{ orderId, orderNumber, guestPhone, guestName, menuItemId,
+menuItemName: item.name, menuItemImage: item.image,
+menuItemCategory: item.categoryName,
+isVerifiedPurchase: true, status: 'pending',
+reviewToken, reviewTokenUsed: false,
+reviewTokenExpiresAt: expiryDate }
+
+
+c) If the order has MULTIPLE items:
+Use only ONE token (the first item's token) in the SMS.
+The review form then shows ALL items for rating.
+Each item gets its own Review document but they share
+the same token lookup (token is stored on all docs for
+the same order, but each maps to a different menuItemId).
+
+d) Build SMS message:
+Template:
+"Hi [guestName]! 🍽️ Thanks for dining with [RestaurantName].
+We hope you enjoyed your [orderNumber]!
+Take 1 minute to review your food and help us cook better:
+[websiteUrl]/review?token=[reviewToken]
+Your feedback means the world to us. Thank you! 🙏"
+
+If guestName is unknown: use "there" as fallback.
+websiteUrl comes from the restaurant settings.
+
+e) Send via existing smsService.ts (sendSMSWithRetry).
+On success: update Review docs with smsDeliveredAt = now.
+On failure: update smsFailed = true, log error.
+
+──────────────────────────────────────────────────────────────
+FRONTEND CUSTOMER — Feature 3
+──────────────────────────────────────────────────────────────
+
+
+BUILD public Reviews Page at /reviews:
+
+
+PAGE SECTIONS:
+
+HERO SECTION:
+
+
+Dark gradient background (matches site theme)
+Large headline: "What Our Customers Say"
+Animated subtitle: cycles through phrases every 3s:
+"Real reviews from verified customers"
+"Honest feedback, every dish, every day"
+"Help us cook better with your voice"
+Live stats bar (fetched from GET /reviews stats):
+"[X] Reviews  •  [Y.Y]★ Average  •  [Z] Verified Customers"
+Stars rendered as filled gold icons
+Rating breakdown chart:
+For each 1-5: horizontal bar showing percentage
+Filled in brand gold/red, animated on mount
+Labels: "5★ ████████████ 68%" etc.
+
+
+FEATURED REVIEWS SECTION:
+Heading: "⭐ Featured Reviews" with a subtle gold glow
+Horizontal scrollable row on mobile, grid on desktop.
+
+Featured review card design:
+
+
+Dark card background with subtle gradient
+Top-left: gold star badge "Featured"
+Customer name: "Kwame A." or "Anonymous Customer"
+with anonymous icon if anonymous
+"Verified Purchase ✓" green badge
+Star rating: 5 filled/empty gold stars, large
+Food item: pill badge with item name + small thumbnail image
+Review text (full, not truncated for featured)
+Customer photo: if uploaded, shown as a rounded square
+thumbnail in the card corner
+Date: relative ("3 days ago", "last week")
+Admin reply: if exists, shown in a quoted box:
+Border-left: red, background: slightly lighter dark
+"🍽️ Restaurant Response:" label
+Reply text in italic
+Card entrance: stagger animation, fade + scale from 0.95
+
+
+ALL REVIEWS SECTION:
+Heading: "All Reviews ([totalCount])"
+
+FILTER BAR:
+
+
+Star filter pills: All | ★★★★★ | ★★★★ | ★★★ | ★★ | ★
+Active pill: gold background
+Anonymous toggle pill: "Including Anonymous" | "Named only"
+Sort dropdown: Most Recent | Highest Rated | Lowest Rated
+"Search food..." dropdown — filter by menu item name
+(pulled from reviewed item names in the response)
+
+
+REVIEW GRID:
+
+
+3 columns desktop, 2 columns tablet, 1 column mobile
+Masonry layout (use CSS columns or a simple grid)
+Infinite scroll: load 12 more when user reaches bottom
+
+
+Review card (non-featured):
+
+
+Compact version of featured card
+Name + anonymous badge
+Stars (smaller)
+Food item pill
+Review text (truncated at 120 chars + "Read more" toggle)
+Customer photo thumbnail if exists
+Date
+Admin reply indicator: small "💬 Restaurant replied" link
+that expands to show the reply
+
+
+EMPTY STATE (no reviews yet):
+
+
+Friendly illustration (SVG of an empty plate or stars)
+"No reviews yet — be the first!"
+"Order now and share your experience" link to /menu
+
+
+
+BUILD Review Submission Page at /review:
+Route: /review?token=UUID
+
+
+This page is always accessed from a phone (SMS link).
+Design must be exceptionally mobile-friendly.
+Max width: 480px, centered.
+
+LOADING STATE:
+Spinner with "Verifying your review link..."
+
+INVALID/EXPIRED TOKEN:
+
+
+Sad illustration
+"This review link has expired or is no longer valid."
+"Review links are valid for 7 days after your order."
+"Order again" button
+
+
+ALREADY SUBMITTED:
+
+
+Success/thank you illustration
+"You've already shared your thoughts — thank you!"
+"See your review on our reviews page" link to /reviews
+
+
+VALID — REVIEW FORM:
+
+STEP 1 — Greeting:
+"Hi [guestName]! 👋"
+"How was your order [orderNumber] from [RestaurantName]?"
+
+Show each ordered item as a card:
+
+
+Food photo (rounded, 80x80px)
+Item name
+Variant if applicable (e.g. "Large")
+Star rating row: 5 large tappable stars (min 48px each)
+Unfilled stars: light grey outline
+Filled stars: animate to gold on tap with a small bounce
+Tap star 3 → stars 1-3 fill, 4-5 unfilled
+Tapping again on same star clears back to 0
+Text input below each item (optional):
+Placeholder rotates every 3 seconds through:
+"How was the taste? 🌶️"
+"Was it hot when it arrived? 🔥"
+"Would you order this again? 😋"
+"What did you love about it? ❤️"
+"Any suggestions for improvement?"
+Optional photo upload button:
+"+ Add a photo of your food"
+Opens camera/file picker
+Shows thumbnail preview after selection
+Calls POST /reviews/upload-photo on selection
+
+
+If order has multiple items: all shown in a vertical list.
+User can rate all, some, or just one.
+
+ANONYMITY OPTION:
+Below the items, a clearly labelled section:
+"How would you like to appear?"
+Two option cards (tap to select):
+Card 1: "Use my name" → shows "Kwame A." preview
+Card 2: "Stay anonymous" → shows "Anonymous Customer" preview
+Selected card: highlighted border in brand red
+Default: "Use my name" (not anonymous)
+
+If "Stay anonymous" selected: show reassurance text:
+"Your identity is fully protected. We never reveal anonymous
+reviewers — only your rating and feedback are published."
+
+SUBMIT BUTTON:
+"Submit My Review"
+
+
+Disabled until at least one item has a star rating selected
+Full width, large, brand red
+Loading spinner on submit
+
+
+STEP 2 — SUCCESS:
+
+
+Confetti animation (lightweight CSS/canvas confetti)
+Large animated checkmark
+"Thank you, [name or 'friend']! 🎉"
+"Your review is being reviewed by our team and will be
+published shortly."
+"Order Again" button → /menu
+"See All Reviews" button → /reviews
+
+
+──────────────────────────────────────────────────────────────
+FRONTEND ADMIN — Feature 3
+──────────────────────────────────────────────────────────────
+
+BUILD Reviews section at /admin/reviews
+
+ANALYTICS HEADER (4 stat cards in a row):
+
+
+Total Reviews (all time) — icon: star
+Pending Approval — icon: clock, red badge if > 0
+Average Rating — icon: chart, shown as "4.6 ★"
+Flagged Reviews — icon: warning triangle, urgent red if > 0
+
+
+Below stat cards: line chart showing review volume + average
+rating over last 30 days (dual-axis, use recharts).
+
+FILTER BAR:
+
+
+Status tabs: All | Pending | Approved | Featured | Rejected
+Rating filter: All Stars | 5★ | 4★ | 3★ | 2★ | 1★
+Toggle: "Flagged only"
+Toggle: "Has photo"
+Toggle: "Anonymous only"
+Search input: search by customer name or menu item name
+Date range picker: from / to
+
+
+MAIN REVIEWS TABLE:
+Columns:
+Customer | Food Item | Rating | Sentiment | Status | Date | Actions
+
+Customer column:
+
+
+Name (full name for admin, not privacy-masked)
+Phone number (small, grey)
+Anonymous badge if applicable
+
+
+Food Item column:
+
+
+Thumbnail + item name
+Order number as a small link
+
+
+Rating column:
+
+
+Gold star visual + number
+
+
+Sentiment column:
+
+
+Color-coded pill:
+green "Positive" | grey "Neutral" |
+red "Negative" | orange "⚠ Flagged"
+If flagged: show specific flag keywords as tooltip
+
+
+Status column:
+
+
+Color-coded badge: Pending (amber) | Approved (green) |
+Featured (gold) | Rejected (red)
+
+
+Actions column:
+
+
+Approve button (green checkmark icon)
+Feature button (gold star icon)
+Reject button (red X icon)
+Reply button (speech bubble icon)
+Delete button (trash icon, opens confirmation)
+
+
+EXPANDABLE ROW:
+Clicking a row expands it to show:
+
+
+Full review text
+Customer photo (if uploaded, as a thumbnail)
+Sentiment flag keywords as colored pills
+Admin reply section:
+If no reply: "Reply to this review" input + "Post Reply" button
+If reply exists: show reply with edit + delete options
+
+
+BULK ACTIONS:
+Checkboxes on each row + header checkbox for select-all.
+Bulk action bar appears when rows selected:
+"X reviews selected" + [Approve All] [Reject All] [Delete All]
+
+FEATURED REVIEWS TAB:
+Separate tab at top of page.
+Shows only featured reviews in a drag-to-reorder grid.
+Each card: mini preview of the review, handle icon to drag.
+"Save Order" button after reordering (calls PUT /admin/reviews/featured/reorder).
+"Unfeature" button on each card.
+Max featured: 12 recommended (soft warning if more added).
+
+════════════════════════════════════════════════════════════════

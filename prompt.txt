@@ -1,0 +1,1577 @@
+<USER_REQUEST>
+Features 1–4 | Full Implementation | Production-Grade
+
+
+You are building four production-ready features for an existing
+restaurant ordering system called Zine Kitchen. The system is
+built with:
+
+FRONTEND: React, Vite, TypeScript, TailwindCSS, Zustand,
+React Query, React Router
+BACKEND:  Node.js, Express, TypeScript, MongoDB (Mongoose),
+Socket.io
+
+The existing system handles menu browsing, cart management,
+mobile money checkout via Moolre, kitchen dashboard with
+real-time order display, and an admin panel. The restaurant
+is located in Ghana and uses GHS pricing.
+
+You will now build FOUR new features. Build them one at a time,
+completely, before moving to the next. Each feature must be
+production-quality — no placeholders, no TODOs, no half-built
+components.
+
+════════════════════════════════════════════════════════════════
+FEATURE 1 — SMART AUTO-CLOSE SCHEDULING SYSTEM
+════════════════════════════════════════════════════════════════
+
+OVERVIEW:
+The admin sets operating hours per day of the week. The system
+automatically opens and closes the restaurant based on the clock.
+Manual override still exists. All status changes propagate in
+real time to all open browser sessions via Socket.io. Includes
+holiday overrides, temporary pause, opening-soon detection,
+last-order cutoff, timezone support, and status webhooks.
+
+──────────────────────────────────────────────────────────────
+BACKEND — Feature 1
+──────────────────────────────────────────────────────────────
+
+
+INSTALL packages if not present:
+npm install node-cron moment-timezone uuid date-fns
+CREATE the OperatingHours Mongoose schema:
+
+
+Collection: operatinghours
+
+Schema fields:
+
+
+restaurantId: ObjectId (ref: Venue, required, unique)
+autoCloseEnabled: Boolean (default: true)
+When true the cron controls isOpen. When false manual only.
+timezone: String (default: 'Africa/Accra')
+weeklySchedule: Array of 7 objects (one per day, in order
+Monday through Sunday):
+{
+day: Enum ['monday','tuesday','wednesday','thursday',
+'friday','saturday','sunday']
+isOpen: Boolean   — is this a trading day
+openTime: String  — "HH:MM" 24hr e.g. "08:00"
+closeTime: String — "HH:MM" 24hr e.g. "22:00"
+lastOrderCutoffMinutes: Number (default: 15)
+— stop accepting orders X minutes before close
+is24Hours: Boolean (default: false)
+— overrides openTime/closeTime if true
+}
+specialDates: Array of objects:
+{
+_id: ObjectId (auto)
+date: Date — the specific calendar date (time ignored)
+label: String — e.g. "Christmas Day", "Independence Day"
+isOpen: Boolean
+openTime: String  — used only if isOpen is true
+closeTime: String — used only if isOpen is true
+}
+temporaryPause: {
+isActive: Boolean (default: false)
+resumeAt: Date    — null when not paused
+reason: String    — optional note from admin
+pausedAt: Date
+}
+openingSoonThresholdMinutes: Number (default: 30)
+— how many minutes before open to show "Opening Soon"
+lastAutoUpdate: Date
+createdAt / updatedAt (timestamps: true)
+
+
+
+CREATE the cron job file: src/jobs/autoCloseJob.ts
+
+
+The cron runs EVERY MINUTE: schedule = '* * * * *'
+
+Full logic per tick:
+a) Fetch all OperatingHours where autoCloseEnabled = true
+b) For each document:
+
+
+Get current moment in document.timezone using moment-timezone
+Check temporaryPause first:
+If isActive AND resumeAt <= now:
+Clear pause (isActive=false, resumeAt=null)
+Log: "Auto-pause lifted for restaurant [id]"
+If isActive AND resumeAt > now:
+Ensure Venue.isOpen = false
+Ensure Venue.operatingStatus = 'paused'
+Skip all other checks — continue to next restaurant
+Check specialDates for today's date (match by calendar date):
+If match found: use that entry's isOpen/openTime/closeTime
+Else: use weeklySchedule entry for today's dayOfWeek
+If todayConfig.isOpen = false:
+Set Venue.isOpen = false, status = 'closed'
+Else if todayConfig.is24Hours = true:
+Set Venue.isOpen = true, status = 'open'
+Else:
+Parse openTime and closeTime into moment objects for today
+Calculate lastOrderTime = closeTime minus lastOrderCutoffMinutes
+Calculate openingSoonTime = openTime minus openingSoonThresholdMinutes
+If now >= openTime AND now < lastOrderTime:
+Set Venue.isOpen = true, status = 'open'
+Set Venue.nextStatusChange = lastOrderTime (as Date)
+Else if now >= openingSoonTime AND now < openTime:
+Set Venue.isOpen = false, status = 'opening_soon'
+Set Venue.nextStatusChange = openTime (as Date)
+Else:
+Set Venue.isOpen = false, status = 'closed'
+Calculate nextOpenTime (could be tomorrow or later)
+Set Venue.nextStatusChange = nextOpenTime
+If Venue status changed from previous tick:
+a) Save Venue document
+b) Update OperatingHours.lastAutoUpdate = now
+c) Emit Socket.io event to room 'restaurant:[restaurantId]':
+Event name: 'restaurant:status-changed'
+Payload: {
+restaurantId,
+isOpen,
+operatingStatus,
+reason: 'auto-schedule' | 'special-date' | 'pause',
+nextChangeAt: Venue.nextStatusChange,
+message: human-readable string e.g.
+"Restaurant closed automatically — reopens at 08:00 tomorrow"
+}
+d) Log the status change to console with timestamp
+
+
+
+START the cron job in src/index.ts on server startup.
+Import and call startAutoCloseJob() after database connects.
+EXTEND the Venue/Restaurant model with:
+
+isOpen: Boolean (default: false)
+operatingStatus: Enum
+['open','closed','paused','opening_soon'] (default: 'closed')
+nextStatusChange: Date
+manualOverride: Boolean (default: false)
+When true, autoClose cron skips this restaurant even if
+autoCloseEnabled is true on its OperatingHours document.
+
+
+
+CREATE API endpoints — add to admin routes:
+
+
+GET  /admin/operating-hours
+Returns the operating hours config for this restaurant.
+If none exists, return a sensible default (Mon-Sat 08:00-22:00).
+
+PUT  /admin/operating-hours
+Full upsert of operating hours config.
+Validate:
+- All times are valid HH:MM format
+- closeTime is after openTime for each open day
+- lastOrderCutoffMinutes is 0-120
+- timezone is a valid IANA timezone string
+On save: immediately run the status calculation for right now
+and update Venue status so the change takes effect immediately
+without waiting for the next cron tick.
+
+POST /admin/operating-hours/special-dates
+Add a special date override.
+Body: { date, label, isOpen, openTime, closeTime }
+Validate: date is a valid future date, no duplicate dates.
+Returns the created special date object with its _id.
+
+DELETE /admin/operating-hours/special-dates/:dateId
+Remove a special date override by its _id.
+
+POST /admin/operating-hours/pause
+Temporarily pause orders.
+Body: {
+durationMinutes: Number (15|30|60|90|120 or custom 1-480),
+reason: String (optional)
+}
+Sets temporaryPause.isActive = true
+Sets temporaryPause.resumeAt = now + durationMinutes
+Sets temporaryPause.pausedAt = now
+Sets temporaryPause.reason = reason
+Immediately sets Venue.isOpen = false, status = 'paused'
+Emits 'restaurant:status-changed' via Socket.io
+Returns the updated pause config.
+
+DELETE /admin/operating-hours/pause
+Cancel an active temporary pause early.
+Clears temporaryPause fields.
+Immediately re-runs the schedule calculation and updates
+Venue to the correct current status.
+Emits 'restaurant:status-changed' via Socket.io.
+
+POST /admin/operating-hours/manual-override
+Body: { isOpen: Boolean }
+Sets Venue.manualOverride = true
+Sets Venue.isOpen = isOpen
+Sets Venue.operatingStatus = isOpen ? 'open' : 'closed'
+Emits socket event.
+Note: manual override persists until explicitly cleared.
+
+DELETE /admin/operating-hours/manual-override
+Clears manualOverride flag.
+Immediately re-runs schedule calculation.
+
+PUBLIC:
+GET /operating-hours/status
+Returns:
+{
+isOpen: Boolean,
+operatingStatus: String,
+nextChangeAt: Date | null,
+openTime: String | null,   — today's open time
+closeTime: String | null,  — today's close time
+lastOrderTime: String | null, — cutoff time
+isTemporarilyPaused: Boolean,
+pauseResumesAt: Date | null,
+pauseReason: String | null,
+isManualOverride: Boolean,
+openingMessage: String,  — e.g. "We open at 08:00 today"
+closingMessage: String,  — e.g. "Last orders at 21:45"
+todaySchedule: { isOpen, openTime, closeTime, is24Hours }
+| { isSpecialDate: true, label, ... }
+}
+
+GET /operating-hours/week
+PUBLIC — returns the full weekly schedule for display
+on the location/about page. Returns formatted hours per day.
+
+──────────────────────────────────────────────────────────────
+FRONTEND CUSTOMER — Feature 1
+──────────────────────────────────────────────────────────────
+
+
+CREATE hook: src/hooks/useRestaurantStatus.ts
+
+Fetches GET /operating-hours/status on mount with
+React Query (staleTime: 60000, refetchInterval: 60000)
+Subscribes to Socket.io event 'restaurant:status-changed'
+On event: invalidates the query AND updates local state
+immediately so UI updates without waiting for next poll
+Returns: {
+isOpen, operatingStatus, nextChangeAt,
+isTemporarilyPaused, pauseResumesAt,
+openingMessage, closingMessage, isLoading
+}
+
+
+
+CREATE component: RestaurantStatusBanner.tsx
+Renders at the top of every customer-facing page when
+the restaurant is not fully open.
+CLOSED state:
+
+Full-width banner, dark red background
+Large icon (lock/moon) + "We're Currently Closed"
+Subtext: today's closing message or next open time
+If nextChangeAt is known: "We reopen [Day] at [Time]"
+Add to Cart buttons are disabled across the whole menu
+Checkout button is blocked with a modal explaining
+the situation
+
+
+OPENING_SOON state (opens within openingSoonThreshold):
+
+Full-width banner, amber/gold background
+"Opening Soon" headline
+Live countdown: "Opens in [MM:SS]"
+Countdown decrements every second using setInterval
+When countdown hits 0: banner transitions to OPEN
+without page refresh (status update from socket)
+
+
+PAUSED state:
+
+Full-width banner, orange background
+"We're taking a short break 🍳"
+If pauseReason is set: display it
+Live countdown to pauseResumesAt
+
+
+OPEN state: no banner rendered.
+UPDATE CheckoutPage.tsx:
+Before the payment initiation API call, re-fetch
+GET /operating-hours/status.
+If isOpen = false at checkout time: block with modal:
+"Sorry, the restaurant closed while you were browsing.
+[Next open time]. Your cart is saved."
+Show "View Menu" and "Dismiss" buttons.
+
+
+──────────────────────────────────────────────────────────────
+FRONTEND ADMIN — Feature 1
+──────────────────────────────────────────────────────────────
+
+BUILD page: /admin/settings/operating-hours
+
+The page has a clean settings layout with these sections:
+
+SECTION A — Current Status Card (top of page):
+Big live status card that auto-updates via socket.
+Shows:
+
+
+Large status indicator: green (OPEN) / red (CLOSED) /
+orange (PAUSED) / amber (OPENING SOON)
+Current status text in large font
+"Next change: in [X hours Y minutes]" countdown
+"Last auto-update: [relative timestamp]"
+Subtle pulse animation on the status dot
+
+
+SECTION B — Auto-Close Mode Toggle:
+
+
+Large labelled toggle: "Automatic Schedule Management"
+Description: "When enabled, the system automatically opens
+and closes your restaurant based on the schedule below.
+Your team never needs to manually change the status."
+Shows "Last updated by system: [timestamp]" when auto
+Warning if disabled: "You are in manual mode.
+Remember to open and close the restaurant yourself."
+If disabled: show a big manual override panel:
+Two large buttons: "OPEN NOW" (green) and "CLOSE NOW" (red)
+
+
+SECTION C — Weekly Schedule Grid:
+Title: "Regular Operating Hours"
+Subtitle: "Set your opening hours for each day of the week."
+
+Layout: Clean table/grid. One row per day.
+Each row:
+[ Day Name ] [ Open this day toggle ] [ Open Time ] [ — ] [ Close Time ] [ Last orders cutoff ] [ 24 Hours toggle ]
+
+If "Open this day" is OFF: gray out the time fields.
+If "24 Hours" is ON: gray out the time pickers, show "All Day".
+
+Time pickers: Native time inputs or custom dropdowns at
+15-minute intervals.
+
+Cutoff input: Number field with "minutes before closing"
+label. Small helper text: "Orders stop [X] mins before close."
+
+Bottom of section: "Save Schedule" primary button.
+On save: call PUT /admin/operating-hours.
+Show toast: "Schedule saved. Changes take effect immediately."
+
+SECTION D — Special Date Overrides:
+Title: "Holiday & Special Date Overrides"
+Subtitle: "Override your regular hours for specific dates
+— public holidays, events, or custom closures."
+
+EXISTING special dates:
+
+
+List sorted by date ascending
+Each item: [Date] [Label] [Open/Closed badge] [Hours if open] [Edit] [Delete]
+Only show upcoming dates (past dates collapsed into
+"X past dates" toggle)
+
+
+ADD SPECIAL DATE button → opens a modal:
+Modal fields:
+
+
+Date picker (no past dates)
+Label input: "Christmas Day", "Founder's Day", etc.
+Toggle: "Open on this date"
+If open: Open Time + Close Time pickers
+Save button
+
+
+Quick-add buttons for common Ghanaian public holidays:
+Row of pill buttons:
+"Independence Day (Mar 6)" | "Good Friday" |
+"Christmas Day" | "Boxing Day" | "Republic Day (Jul 1)"
+Clicking one pre-fills the date and label.
+
+SECTION E — Temporary Pause:
+Title: "Temporary Order Pause"
+Subtitle: "Pause new orders for a set time — useful when
+the kitchen is overwhelmed or during a rush."
+
+IF NO ACTIVE PAUSE:
+
+
+"Pause Orders" button (orange)
+Clicking opens a modal:
+Modal: "How long do you need?"
+Duration pills: 15 min | 30 min | 60 min | 90 min | Custom
+If Custom: number input for minutes (1-480)
+Optional reason field: "Reason (shown to customers)"
+Confirm: "Pause Orders for [X] minutes" button
+
+
+IF PAUSE ACTIVE:
+
+
+Orange banner: "Orders are paused"
+Reason displayed if set
+Live countdown: "Resumes automatically in [MM:SS]"
+"Resume Now" button → calls DELETE /admin/operating-hours/pause
+Progress bar showing how much of the pause has elapsed
+
+
+SECTION F — Opening Soon Settings:
+Title: "Opening Soon Threshold"
+Subtitle: "How many minutes before opening time should we
+show customers an 'Opening Soon' countdown?"
+Simple number input: [30] minutes
+Save with the schedule.
+
+SECTION G — Today's Status Preview:
+Title: "Today's Schedule Preview"
+Shows a timeline-style visualization of today:
+[08:00 Open] ──────────────────── [21:45 Last Orders] — [22:00 Close]
+Current time position shown as a moving indicator.
+"Special date override active: [label]" if applicable.
+
+════════════════════════════════════════════════════════════════
+FEATURE 2 — LOCATION & DIRECTIONS SYSTEM
+════════════════════════════════════════════════════════════════
+
+OVERVIEW:
+A beautiful, configurable location section on the landing page.
+Google Maps embed. One-tap directions and WhatsApp share.
+Delivery zone visualisation. Nearby landmarks. Multi-branch
+support for future expansion. Operating hours displayed
+alongside the map.
+
+──────────────────────────────────────────────────────────────
+BACKEND — Feature 2
+──────────────────────────────────────────────────────────────
+
+
+EXTEND the restaurant Settings/Venue model:
+
+
+Add a nested location object:
+location: {
+address: String        — full street address
+city: String
+region: String
+country: String (default: 'Ghana')
+coordinates: {
+latitude: Number
+longitude: Number
+}
+googleMapsUrl: String  — direct link e.g.
+"https://maps.google.com/?q=5.1234,-1.5678"
+googleMapsEmbedUrl: String  — iframe src URL
+whatThreeWordsAddress: String  — optional w3w address
+landmarks: [String]   — array of nearby reference points
+phone: String         — restaurant phone for the call button
+whatsappNumber: String — WhatsApp number for share
+websiteUrl: String    — used in the WhatsApp share message
+}
+
+Add a branches array for multi-location support:
+branches: [{
+_id: ObjectId
+name: String          — e.g. "Metro Kitchen — East Legon"
+address: String
+city: String
+coordinates: { latitude, longitude }
+googleMapsUrl: String
+phone: String
+isOpen: Boolean       — can be independently controlled
+operatingHoursSummary: String — e.g. "Mon–Sat 8am–10pm"
+}]
+
+Add delivery zone config:
+deliveryZone: {
+radiusKm: Number      — delivery radius
+description: String   — human-readable e.g. "We deliver
+within 5km of our Amamoma location"
+coveredAreas: [String] — list of area names served
+}
+
+
+ADD admin endpoint:
+PUT /admin/settings/location
+Full update of location config (location + branches +
+deliveryZone).
+Validate coordinates are valid lat/lng numbers.
+Returns updated config.
+
+
+ADD helper endpoint:
+POST /admin/settings/location/extract-coordinates
+Body: { googleMapsUrl: String }
+Extract lat/lng from a Google Maps URL and return them.
+Support formats:
+- https://maps.google.com/?q=5.1234,-1.5678
+- https://www.google.com/maps/place/.../@5.1234,-1.5678,...
+- https://goo.gl/maps/... (redirect, note: can't follow
+short links server-side — return error and ask for
+full URL)
+Returns: { latitude, longitude } or error.
+
+
+PUBLIC endpoint:
+GET /location
+Returns full location config for customer display.
+Cached with 5 minute TTL (set Cache-Control header).
+
+
+──────────────────────────────────────────────────────────────
+FRONTEND CUSTOMER — Feature 2
+──────────────────────────────────────────────────────────────
+
+BUILD component: LocationSection.tsx
+Add to the HomePage below the hero/menu preview section.
+
+LAYOUT (responsive):
+
+
+Desktop: two-column grid (map left 55%, info right 45%)
+Mobile: stacked (map top, info below)
+Dark section background matching site theme
+
+
+LEFT SIDE — MAP:
+
+
+Google Maps iframe using googleMapsEmbedUrl
+Rounded corners (16px), subtle glow border in brand red
+Height: 420px desktop, 300px mobile
+Loading skeleton while iframe loads
+If no embed URL configured: show a placeholder with the
+restaurant's coordinates and a "Set up your map in admin
+settings" message (admin-only, hidden from customers)
+Delivery zone info chip overlaid on map bottom:
+Pill badge: "📍 Delivering within [X]km"
+
+
+RIGHT SIDE — INFO PANEL:
+
+Restaurant name in large bold text (pulled from Venue)
+Section divider (thin red line)
+
+ADDRESS BLOCK:
+Icon (map pin, red) + full address
+City + region on next line
+whatThreeWordsAddress if set: shown as "///" prefix with
+link to what3words.com
+
+LANDMARKS SECTION:
+Heading: "Find us near"
+Landmark pills — each as a small rounded badge:
+Background: dark card, border: subtle, text: muted white
+Icon: location dot
+Example: "Opposite UCC Main Gate" "Near Shell Filling Station"
+Animate in with stagger on scroll (each pill fades + slides up)
+
+OPERATING HOURS WIDGET:
+Title: "Today's Hours"
+Use useRestaurantStatus hook (Feature 1)
+Show:
+
+
+Status badge: green "Open Now" or red "Closed"
+Today's hours: "08:00 – 22:00"
+"Last orders at 21:45"
+If closed: "Opens [Day] at [time]"
+Collapsed view of the full week — expandable:
+"View full week hours ▾" → expands to show all 7 days
+
+
+DELIVERY ZONE CARD:
+Small card with truck icon
+"[Description from config]"
+List of covered areas as pills if configured
+
+ACTION BUTTONS (large, full-width on mobile, stacked):
+
+
+"Get Directions" button (primary, red)
+Opens: https://www.google.com/maps/dir/?api=1&
+destination=[latitude],[longitude]
+Opens in new tab / native maps app on mobile
+"Share Location" button (secondary, outlined)
+WhatsApp share:
+Opens: https://wa.me/?text=[encoded message]
+Message: "Hey! Check out [Restaurant Name] 🍽️
+Order food online: [websiteUrl]
+Or visit us at: [address]
+Get directions: [googleMapsUrl]"
+"Call Us" button (tertiary, ghost)
+tel:[phone] link
+Shows phone number as button label
+
+
+BRANCHES SECTION (only renders if branches array has items):
+Title: "Our Locations"
+Each branch as a card:
+
+
+Branch name + city
+Mini address
+"Get Directions" link
+Open/Closed badge
+
+
+ANIMATION:
+
+
+Section entrance: fade + slide up on scroll (Intersection
+Observer or similar)
+Map appears with a subtle scale-in
+Info panel items stagger in from right
+
+
+──────────────────────────────────────────────────────────────
+FRONTEND ADMIN — Feature 2
+──────────────────────────────────────────────────────────────
+
+ADD a "Location" tab in Admin Settings at
+/admin/settings/location
+
+SECTION A — Main Location:
+Fields:
+
+
+Street Address (text input)
+City (text input)
+Region (text input, dropdown of Ghana regions)
+Country (default Ghana, dropdown)
+
+
+Coordinates subsection:
+
+
+Latitude input (number, 6 decimal places)
+Longitude input (number, 6 decimal places)
+"Extract from Google Maps URL" helper:
+Paste URL input + "Extract Coordinates" button
+On click: calls POST /admin/settings/location/extract-coordinates
+Auto-fills lat/lng on success
+
+
+Google Maps URLs:
+
+
+Google Maps Direct URL (paste from browser)
+Google Maps Embed URL (paste from Maps > Share > Embed)
+Helper text explaining how to get each URL
+
+
+What3Words: optional text input with link to what3words.com
+
+Landmarks: Dynamic list
+
+
+Each landmark: text input + red X delete button
+"+ Add Landmark" button appends a new input row
+Max 6 landmarks
+
+
+Contact:
+
+
+Restaurant phone number
+WhatsApp number (if different)
+Website URL (for share message)
+
+
+SECTION B — Delivery Zone:
+
+
+Delivery radius in km (number input)
+Zone description (textarea)
+Covered areas: same dynamic list UI as landmarks
+
+
+SECTION C — Branches (multi-location):
+Title: "Additional Branches" + "Add Branch" button
+Each branch in a card:
+
+
+Branch name
+Address + City
+Coordinates (with same extract helper)
+Google Maps URL
+Phone
+Operating hours summary (free text)
+"Open" toggle for this branch
+Delete branch button
+
+
+SECTION D — Live Preview:
+Below the form: a preview panel showing a simplified
+version of how the LocationSection will look.
+Updates in real-time as admin types.
+"Preview on Homepage" link opens homepage in new tab.
+
+Save button: PUT /admin/settings/location
+Success toast: "Location settings saved and live."
+
+════════════════════════════════════════════════════════════════
+FEATURE 3 — REVIEWS SYSTEM
+════════════════════════════════════════════════════════════════
+
+OVERVIEW:
+Customers review specific food items from their completed
+orders. Reviews are tied to verified purchases. Anonymous
+option available so customers feel safe to speak freely.
+Admin moderates, approves, and features reviews. Admin can
+reply to reviews. 20 minutes after order completion, an
+SMS invites the customer to review via a tokenised link.
+Public reviews page is beautifully designed. No item-level
+ratings on menu cards — reviews are surfaced on the dedicated
+reviews page only.
+
+──────────────────────────────────────────────────────────────
+BACKEND — Feature 3
+──────────────────────────────────────────────────────────────
+
+
+CREATE the Review Mongoose schema:
+
+
+Collection: reviews
+
+Schema fields:
+
+
+orderId: ObjectId (ref: Order, required)
+orderNumber: String — denormalised
+guestPhone: String — the reviewer's phone number
+(never exposed publicly if isAnonymous is true)
+guestName: String — the reviewer's name
+(replaced with "Anonymous" in public responses if anonymous)
+isAnonymous: Boolean (default: false)
+If true: public API returns displayName = 'Anonymous Customer'
+If false: public API returns first name + last initial only
+e.g. "Kwame A."
+menuItemId: ObjectId (ref: MenuItem, required)
+menuItemName: String — snapshot at time of review
+menuItemImage: String — snapshot of image URL
+menuItemCategory: String — snapshot of category name
+rating: Number (1–5, required, integer)
+reviewText: String (max 500 chars, optional)
+photoUrl: String — customer-uploaded food photo (optional)
+photoPublicId: String — Cloudinary public ID
+isVerifiedPurchase: Boolean (always true — enforced server-side)
+status: Enum ['pending','approved','rejected','featured']
+default: 'pending'
+featuredOrder: Number — for drag-to-reorder on featured page
+adminReply: {
+text: String
+repliedAt: Date
+replierName: String — admin's display name
+}
+sentimentScore: Enum ['positive','neutral','negative','flagged']
+sentimentFlags: [String] — detected keywords
+e.g. ['cold','late','excellent','delicious']
+reviewToken: String — UUID v4, stored as-is
+(used in SMS link, single use per item per order)
+reviewTokenUsed: Boolean (default: false)
+reviewTokenExpiresAt: Date — 7 days from order completion
+smsDeliveredAt: Date
+smsFailed: Boolean (default: false)
+createdAt / updatedAt
+
+
+Indexes:
+{ status: 1, menuItemId: 1 }
+{ reviewToken: 1 } unique sparse
+{ guestPhone: 1 }
+{ orderId: 1 }
+{ featuredOrder: 1 }
+
+
+SENTIMENT DETECTION utility: src/utils/sentimentDetector.ts
+
+
+Function: detectSentiment(text: string): {
+score: 'positive' | 'neutral' | 'negative' | 'flagged',
+flags: string[]
+}
+
+Keyword lists:
+NEGATIVE (flag as negative):
+'cold', 'late', 'slow', 'wrong', 'bad', 'terrible',
+'awful', 'disgusting', 'disappointed', 'never again',
+'rude', 'dirty', 'stale', 'undercooked', 'raw',
+'overcooked', 'burnt', 'tasteless', 'bland', 'small',
+'overpriced', 'expensive', 'missing', 'forgot'
+
+POSITIVE:
+'excellent', 'amazing', 'perfect', 'love', 'best',
+'delicious', 'tasty', 'fresh', 'hot', 'fast', 'quick',
+'friendly', 'great', 'wonderful', 'recommend', 'fantastic',
+'good', 'nice', 'enjoyed', 'satisfying', 'value'
+
+FLAGGED (requires immediate admin attention):
+'sick', 'food poisoning', 'vomit', 'diarrhea', 'hair',
+'insect', 'cockroach', 'rat', 'dirty', 'mold', 'expired'
+
+Logic:
+
+
+Count positive and negative keyword matches (case-insensitive)
+If any FLAGGED keyword found: score = 'flagged' regardless
+Else if negativeCount > positiveCount: score = 'negative'
+Else if positiveCount > negativeCount: score = 'positive'
+Else: score = 'neutral'
+Return all matched keywords as flags array
+
+
+
+CREATE API endpoints:
+
+
+PUBLIC:
+GET /reviews
+Query params: ?page (default 1), ?limit (default 12),
+?rating (1-5), ?featured (boolean)
+Returns only status IN ['approved','featured'] reviews.
+For each review, apply privacy rules:
+If isAnonymous: displayName = 'Anonymous Customer',
+omit guestPhone entirely
+Else: displayName = firstName + ' ' + lastInitial + '.'
+Response: {
+reviews: ReviewPublicDTO[],
+pagination: { page, limit, totalCount, totalPages },
+stats: {
+averageRating: Number,
+totalReviews: Number,
+ratingBreakdown: { '1': N, '2': N, '3': N, '4': N, '5': N },
+verifiedCount: Number
+}
+}
+Sort: featured reviews first (by featuredOrder), then
+most recent approved reviews.
+
+GET /reviews/verify/:token
+Validates a review token.
+Returns: {
+valid: Boolean,
+expired: Boolean,
+alreadySubmitted: Boolean,
+order: {
+orderNumber: String,
+guestName: String,
+items: [{ menuItemId, name, image, category }]
+} | null
+}
+Logic:
+
+
+Find Review documents with this token
+If none found: return { valid: false }
+If reviewTokenExpiresAt < now: return { valid: false, expired: true }
+If reviewTokenUsed = true: return { valid: false, alreadySubmitted: true }
+Return valid: true with order summary
+
+
+POST /reviews
+Submit a review via token.
+Body: {
+token: String,
+menuItemId: ObjectId,
+rating: Number (1-5),
+reviewText: String (optional, max 500),
+photoUrl: String (optional),
+isAnonymous: Boolean (default: false)
+}
+Backend validation:
+
+
+Token exists + not expired + not used
+menuItemId matches an item in the linked order
+Rating is integer 1-5
+reviewText under 500 chars
+On success:
+Run sentimentDetector on reviewText
+Update the Review document:
+rating, reviewText, photoUrl, isAnonymous,
+sentimentScore, sentimentFlags,
+reviewTokenUsed = true, status = 'pending'
+If sentimentScore = 'flagged': set status = 'pending'
+and add a system note in sentimentFlags for admin
+Returns: { success: true, message: 'Thank you for your review!' }
+
+
+POST /reviews/upload-photo
+Cloudinary image upload for review photos.
+Accept: image/jpeg, image/png, image/webp
+Max size: 5MB
+Returns: { url, publicId }
+
+ADMIN:
+GET /admin/reviews
+All reviews with filtering and pagination.
+Query params: ?status, ?rating, ?flagged (boolean),
+?menuItemId, ?search (customer name or item name),
+?dateFrom, ?dateTo, ?page, ?limit
+Response includes full review data including guestPhone
+and guestName (admins see real identity).
+
+GET /admin/reviews/analytics
+Returns:
+{
+totalReviews: Number,
+pendingCount: Number,
+flaggedCount: Number,
+averageRating: Number,
+ratingDistribution: { '1':N ... '5':N },
+sentimentBreakdown: { positive:N, neutral:N, negative:N, flagged:N },
+recentTrend: [{ date, count, avgRating }] — last 30 days,
+topRatedItems: [{ menuItemId, name, avgRating, reviewCount }] — top 5,
+lowestRatedItems: [same] — bottom 5,
+anonymousCount: Number,
+photoReviewCount: Number,
+replyRate: Number — percent of reviews with admin reply,
+smsDeliveryRate: Number
+}
+
+PATCH /admin/reviews/:id/status
+Body: { status: 'approved' | 'rejected' | 'featured' }
+If setting to 'featured': assign featuredOrder = max+1
+Returns updated review.
+
+POST /admin/reviews/:id/reply
+Body: { text: String, replierName: String }
+Sets adminReply fields and repliedAt = now
+Returns updated review.
+
+DELETE /admin/reviews/:id/reply
+Removes admin reply.
+
+PUT /admin/reviews/featured/reorder
+Body: { orderedIds: ObjectId[] }
+Updates featuredOrder for each review to match array index.
+
+DELETE /admin/reviews/:id
+Hard delete. Requires confirmation (checked by body field).
+Body: { confirm: true }
+
+
+SMS TRIGGER — integrate into order status update logic:
+
+
+When order status is updated to 'delivered' OR 'completed':
+a) Wait 20 minutes:
+Use setTimeout for development.
+Log: "BullMQ recommended in production for SMS retry safety"
+
+b) For each unique menu item in the order:
+
+
+Generate UUID v4 as reviewToken
+Calculate expiryDate = now + 7 days
+Create a Review placeholder document:
+{ orderId, orderNumber, guestPhone, guestName, menuItemId,
+menuItemName: item.name, menuItemImage: item.image,
+menuItemCategory: item.categoryName,
+isVerifiedPurchase: true, status: 'pending',
+reviewToken, reviewTokenUsed: false,
+reviewTokenExpiresAt: expiryDate }
+
+
+c) If the order has MULTIPLE items:
+Use only ONE token (the first item's token) in the SMS.
+The review form then shows ALL items for rating.
+Each item gets its own Review document but they share
+the same token lookup (token is stored on all docs for
+the same order, but each maps to a different menuItemId).
+
+d) Build SMS message:
+Template:
+"Hi [guestName]! 🍽️ Thanks for dining with [RestaurantName].
+We hope you enjoyed your [orderNumber]!
+Take 1 minute to review your food and help us cook better:
+[websiteUrl]/review?token=[reviewToken]
+Your feedback means the world to us. Thank you! 🙏"
+
+If guestName is unknown: use "there" as fallback.
+websiteUrl comes from the restaurant settings.
+
+e) Send via existing smsService.ts (sendSMSWithRetry).
+On success: update Review docs with smsDeliveredAt = now.
+On failure: update smsFailed = true, log error.
+
+──────────────────────────────────────────────────────────────
+FRONTEND CUSTOMER — Feature 3
+──────────────────────────────────────────────────────────────
+
+
+BUILD public Reviews Page at /reviews:
+
+
+PAGE SECTIONS:
+
+HERO SECTION:
+
+
+Dark gradient background (matches site theme)
+Large headline: "What Our Customers Say"
+Animated subtitle: cycles through phrases every 3s:
+"Real reviews from verified customers"
+"Honest feedback, every dish, every day"
+"Help us cook better with your voice"
+Live stats bar (fetched from GET /reviews stats):
+"[X] Reviews  •  [Y.Y]★ Average  •  [Z] Verified Customers"
+Stars rendered as filled gold icons
+Rating breakdown chart:
+For each 1-5: horizontal bar showing percentage
+Filled in brand gold/red, animated on mount
+Labels: "5★ ████████████ 68%" etc.
+
+
+FEATURED REVIEWS SECTION:
+Heading: "⭐ Featured Reviews" with a subtle gold glow
+Horizontal scrollable row on mobile, grid on desktop.
+
+Featured review card design:
+
+
+Dark card background with subtle gradient
+Top-left: gold star badge "Featured"
+Customer name: "Kwame A." or "Anonymous Customer"
+with anonymous icon if anonymous
+"Verified Purchase ✓" green badge
+Star rating: 5 filled/empty gold stars, large
+Food item: pill badge with item name + small thumbnail image
+Review text (full, not truncated for featured)
+Customer photo: if uploaded, shown as a rounded square
+thumbnail in the card corner
+Date: relative ("3 days ago", "last week")
+Admin reply: if exists, shown in a quoted box:
+Border-left: red, background: slightly lighter dark
+"🍽️ Restaurant Response:" label
+Reply text in italic
+Card entrance: stagger animation, fade + scale from 0.95
+
+
+ALL REVIEWS SECTION:
+Heading: "All Reviews ([totalCount])"
+
+FILTER BAR:
+
+
+Star filter pills: All | ★★★★★ | ★★★★ | ★★★ | ★★ | ★
+Active pill: gold background
+Anonymous toggle pill: "Including Anonymous" | "Named only"
+Sort dropdown: Most Recent | Highest Rated | Lowest Rated
+"Search food..." dropdown — filter by menu item name
+(pulled from reviewed item names in the response)
+
+
+REVIEW GRID:
+
+
+3 columns desktop, 2 columns tablet, 1 column mobile
+Masonry layout (use CSS columns or a simple grid)
+Infinite scroll: load 12 more when user reaches bottom
+
+
+Review card (non-featured):
+
+
+Compact version of featured card
+Name + anonymous badge
+Stars (smaller)
+Food item pill
+Review text (truncated at 120 chars + "Read more" toggle)
+Customer photo thumbnail if exists
+Date
+Admin reply indicator: small "💬 Restaurant replied" link
+that expands to show the reply
+
+
+EMPTY STATE (no reviews yet):
+
+
+Friendly illustration (SVG of an empty plate or stars)
+"No reviews yet — be the first!"
+"Order now and share your experience" link to /menu
+
+
+
+BUILD Review Submission Page at /review:
+Route: /review?token=UUID
+
+
+This page is always accessed from a phone (SMS link).
+Design must be exceptionally mobile-friendly.
+Max width: 480px, centered.
+
+LOADING STATE:
+Spinner with "Verifying your review link..."
+
+INVALID/EXPIRED TOKEN:
+
+
+Sad illustration
+"This review link has expired or is no longer valid."
+"Review links are valid for 7 days after your order."
+"Order again" button
+
+
+ALREADY SUBMITTED:
+
+
+Success/thank you illustration
+"You've already shared your thoughts — thank you!"
+"See your review on our reviews page" link to /reviews
+
+
+VALID — REVIEW FORM:
+
+STEP 1 — Greeting:
+"Hi [guestName]! 👋"
+"How was your order [orderNumber] from [RestaurantName]?"
+
+Show each ordered item as a card:
+
+
+Food photo (rounded, 80x80px)
+Item name
+Variant if applicable (e.g. "Large")
+Star rating row: 5 large tappable stars (min 48px each)
+Unfilled stars: light grey outline
+Filled stars: animate to gold on tap with a small bounce
+Tap star 3 → stars 1-3 fill, 4-5 unfilled
+Tapping again on same star clears back to 0
+Text input below each item (optional):
+Placeholder rotates every 3 seconds through:
+"How was the taste? 🌶️"
+"Was it hot when it arrived? 🔥"
+"Would you order this again? 😋"
+"What did you love about it? ❤️"
+"Any suggestions for improvement?"
+Optional photo upload button:
+"+ Add a photo of your food"
+Opens camera/file picker
+Shows thumbnail preview after selection
+Calls POST /reviews/upload-photo on selection
+
+
+If order has multiple items: all shown in a vertical list.
+User can rate all, some, or just one.
+
+ANONYMITY OPTION:
+Below the items, a clearly labelled section:
+"How would you like to appear?"
+Two option cards (tap to select):
+Card 1: "Use my name" → shows "Kwame A." preview
+Card 2: "Stay anonymous" → shows "Anonymous Customer" preview
+Selected card: highlighted border in brand red
+Default: "Use my name" (not anonymous)
+
+If "Stay anonymous" selected: show reassurance text:
+"Your identity is fully protected. We never reveal anonymous
+reviewers — only your rating and feedback are published."
+
+SUBMIT BUTTON:
+"Submit My Review"
+
+
+Disabled until at least one item has a star rating selected
+Full width, large, brand red
+Loading spinner on submit
+
+
+STEP 2 — SUCCESS:
+
+
+Confetti animation (lightweight CSS/canvas confetti)
+Large animated checkmark
+"Thank you, [name or 'friend']! 🎉"
+"Your review is being reviewed by our team and will be
+published shortly."
+"Order Again" button → /menu
+"See All Reviews" button → /reviews
+
+
+──────────────────────────────────────────────────────────────
+FRONTEND ADMIN — Feature 3
+──────────────────────────────────────────────────────────────
+
+BUILD Reviews section at /admin/reviews
+
+ANALYTICS HEADER (4 stat cards in a row):
+
+
+Total Reviews (all time) — icon: star
+Pending Approval — icon: clock, red badge if > 0
+Average Rating — icon: chart, shown as "4.6 ★"
+Flagged Reviews — icon: warning triangle, urgent red if > 0
+
+
+Below stat cards: line chart showing review volume + average
+rating over last 30 days (dual-axis, use recharts).
+
+FILTER BAR:
+
+
+Status tabs: All | Pending | Approved | Featured | Rejected
+Rating filter: All Stars | 5★ | 4★ | 3★ | 2★ | 1★
+Toggle: "Flagged only"
+Toggle: "Has photo"
+Toggle: "Anonymous only"
+Search input: search by customer name or menu item name
+Date range picker: from / to
+
+
+MAIN REVIEWS TABLE:
+Columns:
+Customer | Food Item | Rating | Sentiment | Status | Date | Actions
+
+Customer column:
+
+
+Name (full name for admin, not privacy-masked)
+Phone number (small, grey)
+Anonymous badge if applicable
+
+
+Food Item column:
+
+
+Thumbnail + item name
+Order number as a small link
+
+
+Rating column:
+
+
+Gold star visual + number
+
+
+Sentiment column:
+
+
+Color-coded pill:
+green "Positive" | grey "Neutral" |
+red "Negative" | orange "⚠ Flagged"
+If flagged: show specific flag keywords as tooltip
+
+
+Status column:
+
+
+Color-coded badge: Pending (amber) | Approved (green) |
+Featured (gold) | Rejected (red)
+
+
+Actions column:
+
+
+Approve button (green checkmark icon)
+Feature button (gold star icon)
+Reject button (red X icon)
+Reply button (speech bubble icon)
+Delete button (trash icon, opens confirmation)
+
+
+EXPANDABLE ROW:
+Clicking a row expands it to show:
+
+
+Full review text
+Customer photo (if uploaded, as a thumbnail)
+Sentiment flag keywords as colored pills
+Admin reply section:
+If no reply: "Reply to this review" input + "Post Reply" button
+If reply exists: show reply with edit + delete options
+
+
+BULK ACTIONS:
+Checkboxes on each row + header checkbox for select-all.
+Bulk action bar appears when rows selected:
+"X reviews selected" + [Approve All] [Reject All] [Delete All]
+
+FEATURED REVIEWS TAB:
+Separate tab at top of page.
+Shows only featured reviews in a drag-to-reorder grid.
+Each card: mini preview of the review, handle icon to drag.
+"Save Order" button after reordering (calls PUT /admin/reviews/featured/reorder).
+"Unfeature" button on each card.
+Max featured: 12 recommended (soft warning if more added).
+
+════════════════════════════════════════════════════════════════
+FEATURE 4 — ADMIN-MANAGED PROMOTIONS SYSTEM
+════════════════════════════════════════════════════════════════
+
+OVERVIEW:
+Admin creates promotional banners from a rich template library
+of 18 unique display templates. Promos display on the customer
+site with configurable frequency, target pages, and schedules.
+Full analytics per promotion. Live preview of every template
+in the admin builder. Flash sale price integration. SMS blast
+capability. A/B testing. Scheduled series. All suggestions
+approved and included.
+
+──────────────────────────────────────────────────────────────
+BACKEND — Feature 4
+──────────────────────────────────────────────────────────────
+
+
+CREATE the Promotion Mongoose schema:
+
+
+Collection: promotions
+
+Schema fields:
+
+
+restaurantId: ObjectId (ref: Venue)
+internalTitle: String — admin label, not displayed publicly
+template: Enum [
+'notification_bar',
+'corner_card',
+'bottom_sheet',
+'fullscreen_splash',
+'side_drawer',
+'countdown_card',
+'hero_banner',
+'shake_reveal',
+'floating_ribbon',
+'chat_bubble',
+'spotlight',
+'ticker_tape',
+'scratch_card',
+'slide_carousel',
+'emoji_burst',
+'minimal_pill',
+'video_card',
+'loyalty_progress'
+]
+content: {
+headline: String (required)
+subtext: String
+ctaText: String   — button label
+ctaUrl: String    — where CTA goes
+badgeText: String — small badge e.g. "🔥 HOT" "NEW" "LIMITED"
+imageUrl: String  — Cloudinary URL (optional)
+imagePublicId: String
+videoUrl: String  — for video_card template
+emojiSet: [String] — for emoji_burst template
+carouselSlides: [{ — for slide_carousel
+headline: String,
+subtext: String,
+imageUrl: String,
+ctaText: String,
+ctaUrl: String
+}]
+scratchRevealText: String — revealed text for scratch_card
+tickerMessages: [String] — for ticker_tape template
+loyaltyTarget: Number    — for loyalty_progress template
+loyaltyLabel: String     — e.g. "Free Drink"
+menuItemId: ObjectId     — if linked to a specific menu item
+menuItemRef: {           — denormalised snapshot
+name: String,
+image: String,
+price: Number,
+category: String
+}
+}
+styling: {
+backgroundColor: String — hex color
+textColor: String       — hex color
+accentColor: String     — hex color
+borderColor: String     — hex color
+gradientFrom: String    — hex
+gradientTo: String      — hex
+useGradient: Boolean
+imagePosition: Enum ['left','right','top','bottom','background']
+size: Enum ['small','medium','large'] — for applicable templates
+borderRadius: Number    — px
+showCloseButton: Boolean (default: true)
+}
+countdown: {
+enabled: Boolean (default: false)
+targetDateTime: Date
+expiredMessage: String
+expiredAction: Enum ['hide','show_expired','redirect']
+expiredRedirectUrl: String
+}
+flashSale: {
+enabled: Boolean (default: false)
+linkedMenuItemIds: [ObjectId] — items to discount
+discountType: Enum ['percent','fixed']
+discountValue: Number
+originalPricesSnapshot: [{ menuItemId, originalPrice }]
+— stored so prices can be restored when promo ends
+}
+smsBroadcast: {
+enabled: Boolean (default: false)
+sentAt: Date
+recipientCount: Number
+message: String — customisable SMS text for the blast
+}
+abTest: {
+enabled: Boolean (default: false)
+variantB: {  — variantA is the main promo content
+headline: String
+subtext: String
+ctaText: String
+imageUrl: String
+}
+trafficSplit: Number (default: 50) — percent to variant A
+winnerVariant: Enum ['A','B',null]
+}
+schedule: {
+startDate: Date
+endDate: Date
+activeDays: [String] — empty = all days
+activeTimeStart: String — "HH:MM" or null (all day)
+activeTimeEnd: String
+isRecurring: Boolean — if true, repeats on active days
+recurringLabel: String — e.g. "Lunch Rush (Mon-Fri)"
+}
+displayRules: {
+frequency: Enum [
+'always',
+'once_per_session',
+'once_per_day',
+'first_visit_only',
+'every_X_minutes'
+]
+frequencyMinutes: Number — used if frequency = every_X_minutes
+targetPages: [String]   — ['all','/','menu','checkout']
+delaySeconds: Number (default: 3)
+showAfterScrollPercent: Number (0-100, default: 0)
+hideOnMobile: Boolean (default: false)
+hideOnDesktop: Boolean (default: false)
+}
+status: Enum ['draft','active','paused','scheduled','expired']
+Computed from isActive + schedule dates.
+isActive: Boolean (default: false)
+priority: Number (default: 0) — higher = shown first if multiple
+analytics: {
+impressions: Number (default: 0)
+uniqueImpressions: Number (default: 0)
+dismissals: Number (default: 0)
+ctaClicks: Number (default: 0)
+variantAImpressions: Number (default: 0)
+variantBImpressions: Number (default: 0)
+variantAClicks: Number (default: 0)
+variantBClicks: Number (default: 0)
+lastImpression: Date
+hourlyBreakdown: [{ hour: Number, impressions: Number }]
+}
+deletedAt: Date (soft delete)
+createdAt / updatedAt
+
+
+Indexes:
+{ restaurantId: 1, isActive: 1, 'schedule.endDate': 1 }
+{ status: 1, priority: -1 }
+
+
+CREATE a scheduled job that runs every minute:
+File: src/jobs/promotionExpiryJob.ts
+
+
+Logic:
+
+
+Find promotions where endDate <= now AND isActive = true
+AND flashSale.enabled = true
+For each: restore original prices on linked MenuItems
+Set promotion isActive = false, status = 'expired'
+Emit socket event 'promotions:updated' so frontend
+re-fetches active promotions
+
+
+Also handles recurring series:
+
+
+Find promotions where isRecurring = true AND isActive = true
+Check if current time is within activeTimeStart/activeTimeEnd
+on an active day
+Enable/disable promotion accordingly
+
+
+
+Flash Sale logic:
+When a flashSale-enabled promotion is activated:
+
+
+
+Store current price of each linked MenuItem in
+flashSale.originalPricesSnapshot
+Update each MenuItem.price with discounted price
+When deactivated/expired:
+Restore prices from snapshot
+
+
+
+API endpoints:
+
+
+PUBLIC:
+GET /promotions/active
+Returns active promotions for the current time and page.
+Query params: ?page (route path for targeting)
+Logic:
+
+
+status = 'active' AND isActive = true
+startDate <= now <= endDate
+activeDays includes today (or empty)
+activeTimeStart <= currentTime <= activeTimeEnd (or both null)
+Not deleted
+Returns minimal DTO (no internal analytics details).
+A/B test logic: randomly assign variant based on trafficSplit,
+return appropriate content variant with variantLabel 'A' or 'B'.
+
+
+POST /promotions/:id/analytics
+Body: { event: 'impression'|'dismiss'|'click', variant: 'A'|'B' }
+Atomically increments the appropriate analytics counter.
+Rate limited: 10 per IP per promo per minute.
+
+ADMIN:
+GET  /admin/promotions
+All promotions with pagination + filters.
+Query: ?status, ?template, ?page, ?limit
+Includes computed status field.
+
+POST /admin/promotions
+Create. Validate start < end, valid template enum.
+If flashSale.enabled: validate all menuItemIds exist.
+
+GET  /admin/promotions/:id
+Full details including analytics.
+
+PUT  /admin/promotions/:id
+Full update.
+
+PATCH /admin/promotions/:id/toggle
+Toggle isActive. Returns updated promotion.
+If activating a flashSale promotion: run flash sale logic.
+If deactivating: restore prices.
+
+DELETE /admin/promotions/:id
+Soft delete (set deletedAt). Restore prices if flashSale active.
+
+POST /admin/promotions/:id/duplicate
+Creates a copy with internalTitle = "[Original] (Copy)"
+and isActive = false, status = 'draft'.
+
+POST /admin/promotions/:id/sms-blast
+Body: { message: String }
+Get all unique guestPhone numbers from orders in last 90 days.
+Send SMS via smsService with the message.
+Update smsBroadcast fields on the promotion.
+Returns { recipientCount, sent: true }
+
+PATCH /admin/promotions/:id/winner
+Body: { winner: 'A' | 'B' }
+Declares A/B test 
+<truncated 32503 bytes>
+
+NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.

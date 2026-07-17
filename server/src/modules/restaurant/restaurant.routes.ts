@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { restaurantController } from './restaurant.controller.js';
 import { venueController } from './venue.controller.js';
+import { operatingHoursController } from './operatingHours.controller.js';
 import { authenticate } from '../../shared/middleware/authenticate.js';
 import { authorize } from '../../shared/middleware/authorize.js';
 import { validate } from '../../shared/middleware/validate.js';
@@ -52,6 +53,20 @@ router.get('/admin/top-selling', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHE
 // ─── Reservations (Admin) ─────────────────────────────────
 router.get('/admin/reservations', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN, UserRole.STAFF_RECEPTION), (req, res, next) => venueController.getReservations(req, res, next));
 router.patch('/admin/reservations/:id/status', authorize(UserRole.ADMIN, UserRole.STAFF_RECEPTION), (req, res, next) => venueController.updateReservationStatus(req, res, next));
+
+// Operating Hours
+router.get('/admin/operating-hours', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.getOperatingHours(req, res, next));
+router.put('/admin/operating-hours', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.updateOperatingHours(req, res, next));
+router.post('/admin/operating-hours/special-dates', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.addSpecialDate(req, res, next));
+router.delete('/admin/operating-hours/special-dates/:dateId', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.removeSpecialDate(req, res, next));
+router.post('/admin/operating-hours/pause', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.pauseOrders(req, res, next));
+router.delete('/admin/operating-hours/pause', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.cancelPause(req, res, next));
+router.post('/admin/operating-hours/manual-override', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.setManualOverride(req, res, next));
+router.delete('/admin/operating-hours/manual-override', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.clearManualOverride(req, res, next));
+
+// ─── Location Settings (Admin) ────────────────────────────
+router.put('/admin/settings/location', authorize(UserRole.ADMIN), (req, res, next) => venueController.updateLocation(req, res, next));
+router.post('/admin/settings/location/extract-coordinates', authorize(UserRole.ADMIN), (req, res, next) => venueController.extractCoordinates(req, res, next));
 
 // ─── Payment Management (Admin / Kitchen) ─────────────────
 router.get('/admin/payments/dashboard', authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN), (req, res, next) => restaurantController.getPaymentDashboard(req, res, next));

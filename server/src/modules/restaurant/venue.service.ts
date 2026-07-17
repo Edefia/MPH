@@ -39,6 +39,33 @@ class VenueService {
     return Venue.find().sort({ createdAt: -1 });
   }
 
+  // ─── Location (Admin & Public) ─────────────────────────
+  async getLocation() {
+    const venue = await Venue.findOne();
+    if (!venue) throw NotFoundError('Venue');
+    return {
+      location: venue.location,
+      branches: venue.branches,
+      deliveryZone: venue.deliveryZone,
+    };
+  }
+
+  async updateLocation(data: { location?: any; branches?: any; deliveryZone?: any }) {
+    const venue = await Venue.findOne();
+    if (!venue) throw NotFoundError('Venue');
+
+    if (data.location) venue.location = data.location;
+    if (data.branches) venue.branches = data.branches;
+    if (data.deliveryZone) venue.deliveryZone = data.deliveryZone;
+
+    await venue.save();
+    return {
+      location: venue.location,
+      branches: venue.branches,
+      deliveryZone: venue.deliveryZone,
+    };
+  }
+
   // ─── Reservations ─────────────────────────────────────
   async createReservation(data: CreateReservationInput) {
     // Find venue by slug or id

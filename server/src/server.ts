@@ -8,6 +8,7 @@ import { cache } from './shared/utils/smartCache.js';
 import { logger } from './shared/utils/logger.js';
 import { restaurantService } from './modules/restaurant/restaurant.service.js';
 import { reportService } from './shared/utils/report.service.js';
+import { startAutoCloseJob } from './jobs/autoCloseJob.js';
 
 const startServer = async () => {
   try {
@@ -42,7 +43,9 @@ const startServer = async () => {
     io.use((socket, next) => {
       const token = socket.handshake.auth.token || socket.handshake.headers.authorization?.split(' ')[1];
       if (!token) {
-        return next(new Error('Authentication error'));
+        // Allow unauthenticated guests for public restaurant status updates
+        socket.data.user = { role: 'guest' };
+        return next();
       }
       try {
         const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET as string) as any;
@@ -50,7 +53,9 @@ const startServer = async () => {
         socket.data.user = decoded;
         next();
       } catch (err) {
-        return next(new Error('Authentication error'));
+        // Fallback to guest if token is invalid but we still want them to get public updates
+        socket.data.user = { role: 'guest' };
+        next();
       }
     });
 
@@ -60,6 +65,7 @@ const startServer = async () => {
 
       // Join user-specific room for targeted notifications
       socket.on('join', (userId: string) => {
+        if (!socket.data.user || socket.data.user.role === 'guest') return;
         // IDOR Protection: Verify the user is joining their own room, or is an admin/staff
         if (socket.data.user.userId === userId || ['admin', 'staff_kitchen'].includes(socket.data.user.role)) {
           socket.join(`user:${userId}`);
@@ -71,6 +77,7 @@ const startServer = async () => {
 
       // Join role-based room
       socket.on('join-role', (role: string) => {
+        if (!socket.data.user || socket.data.user.role === 'guest') return;
         // IDOR Protection: Verify the user actually has this role
         if (socket.data.user.role === role) {
           socket.join(`role:${role}`);
@@ -78,6 +85,12 @@ const startServer = async () => {
         } else {
           logger.warn(`Socket ${socket.id} attempted to join unauthorized role room role:${role}`);
         }
+      });
+
+      // Public restaurant room (e.g. for status updates)
+      socket.on('join-restaurant', (restaurantId: string) => {
+        socket.join(`restaurant:${restaurantId}`);
+        logger.debug(`Socket ${socket.id} joined public room restaurant:${restaurantId}`);
       });
 
       socket.on('disconnect', () => {
@@ -92,6 +105,7 @@ const startServer = async () => {
     httpServer.listen(env.PORT, () => {
       // Initialize cron jobs
       reportService.initCronJobs();
+      startAutoCloseJob();
 
       setInterval(() => {
         restaurantService.reconcilePendingMoolrePayments().catch(err => {

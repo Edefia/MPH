@@ -5,6 +5,7 @@ import { useCreateGuestOrder, useStartMoolreCheckout, useSubmitMoolreCheckoutOtp
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import SEO from '@/components/seo/SEO';
+import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
 import './CheckoutPage.css';
 
 type OrderType = 'dine_in' | 'takeaway' | 'delivery';
@@ -19,19 +20,8 @@ export default function CheckoutPage() {
 
   const [step, setStep] = useState<'details' | 'payment' | 'otp'>('details');
   const [error, setError] = useState('');
-  const [isRestaurantOpen, setIsRestaurantOpen] = useState(true);
+  const { isOpen: isRestaurantOpen, isLoading: isStatusLoading } = useRestaurantStatus();
   const errorRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    fetch('/api/v1/restaurant/status')
-      .then(res => res.json())
-      .then(data => {
-        if (data?.data?.isOpen !== undefined) {
-          setIsRestaurantOpen(data.data.isOpen);
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   // Scroll to top whenever the step changes (details → payment → otp)
   useEffect(() => {
@@ -250,7 +240,7 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {!isRestaurantOpen ? (
+          {!isRestaurantOpen && !isStatusLoading ? (
             <div className="checkout-error" style={{ background: 'var(--bg-error, #fef2f2)', color: 'var(--text-error, #dc2626)', borderColor: '#f87171', padding: '24px', borderRadius: '12px', textAlign: 'center', marginTop: '32px' }}>
               <div style={{ fontSize: '32px', marginBottom: '16px' }}>🏪</div>
               <h2 style={{ fontSize: '1.5rem', marginBottom: '8px' }}>We are currently closed</h2>

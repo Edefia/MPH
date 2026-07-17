@@ -19,6 +19,14 @@ class VenueController {
     } catch (e) { next(e); }
   }
 
+  async getLocation(req: Request, res: Response, next: NextFunction) {
+    try {
+      const locationData = await venueService.getLocation();
+      res.set('Cache-Control', 'public, max-age=300');
+      apiResponse({ res, message: 'Location retrieved', data: locationData });
+    } catch (e) { next(e); }
+  }
+
   async createReservation(req: Request, res: Response, next: NextFunction) {
     try {
       const reservation = await venueService.createReservation(req.body);
@@ -69,6 +77,45 @@ class VenueController {
       const { status } = req.body;
       const reservation = await venueService.updateReservationStatus(req.params.id as string, status);
       apiResponse({ res, message: 'Reservation status updated', data: { reservation } });
+    } catch (e) { next(e); }
+  }
+
+  async updateLocation(req: Request, res: Response, next: NextFunction) {
+    try {
+      const locationData = await venueService.updateLocation(req.body);
+      apiResponse({ res, message: 'Location updated', data: locationData });
+    } catch (e) { next(e); }
+  }
+
+  async extractCoordinates(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { googleMapsUrl } = req.body;
+      if (!googleMapsUrl) {
+        return res.status(400).json({ success: false, message: 'Google Maps URL is required' });
+      }
+      
+      let latitude: number | null = null;
+      let longitude: number | null = null;
+
+      // Format 1: https://maps.google.com/?q=5.1234,-1.5678
+      const qMatch = googleMapsUrl.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (qMatch) {
+        latitude = parseFloat(qMatch[1]);
+        longitude = parseFloat(qMatch[2]);
+      } else {
+        // Format 2: https://www.google.com/maps/place/.../@5.1234,-1.5678,...
+        const atMatch = googleMapsUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+        if (atMatch) {
+          latitude = parseFloat(atMatch[1]);
+          longitude = parseFloat(atMatch[2]);
+        }
+      }
+
+      if (latitude !== null && longitude !== null) {
+        apiResponse({ res, message: 'Coordinates extracted', data: { latitude, longitude } });
+      } else {
+        res.status(400).json({ success: false, message: 'Could not extract coordinates. Make sure it is a full Google Maps URL.' });
+      }
     } catch (e) { next(e); }
   }
 }
