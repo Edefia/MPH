@@ -77,24 +77,25 @@ export default function RestaurantDashboardPage() {
     },
   });
 
-  const { data: settings } = useQuery({
-    queryKey: ['restaurant-settings'],
+  const { data: restaurantStatus } = useQuery({
+    queryKey: ['adminRestaurantStatus'],
     queryFn: async () => {
-      const res = await api.get('/admin/settings?category=restaurant');
-      return res.data.data.settings;
+      const res = await api.get('/restaurant/public/operating-hours/status');
+      return res.data.data;
     },
+    refetchInterval: 15000,
   });
 
-  const isOpenSetting = settings?.find((s: any) => s.key === 'restaurant.is_open');
-  const isRestaurantOpen = isOpenSetting ? isOpenSetting.value : true;
+  const isRestaurantOpen = restaurantStatus?.isOpen ?? false;
 
   const toggleRestaurantStatus = useMutation({
     mutationFn: async (isOpen: boolean) => {
-      await api.put('/admin/settings/restaurant.is_open', { value: isOpen });
+      await api.post('/restaurant/admin/operating-hours/manual-override', { isOpen });
     },
     onSuccess: (_, isOpen) => {
       toast.success(isOpen ? 'Restaurant is now OPEN' : 'Restaurant is now CLOSED');
-      qc.invalidateQueries({ queryKey: ['restaurant-settings'] });
+      qc.invalidateQueries({ queryKey: ['adminRestaurantStatus'] });
+      qc.invalidateQueries({ queryKey: ['adminOperatingHours'] });
     },
     onError: () => {
       toast.error('Failed to update restaurant status');

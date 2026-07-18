@@ -26,7 +26,7 @@
 
 .location-map-card {
   position: relative;
-  border-radius: 24px;
+  border-radius: 0;
   overflow: hidden;
   box-shadow: 0 15px 45px rgba(0, 0, 0, 0.08);
   border: 1px solid rgba(197, 164, 126, 0.25);
@@ -49,7 +49,7 @@
   position: relative;
   width: 100%;
   height: 420px;
-  border-radius: 16px;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -71,7 +71,7 @@
   background: rgba(0, 0, 0, 0.75);
   color: #fff;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: 0;
   font-size: 0.8rem;
   font-weight: 600;
   backdrop-filter: blur(8px);
@@ -98,7 +98,7 @@
   width: 60px;
   height: 3px;
   background: var(--color-gold, #c5a47e);
-  border-radius: 2px;
+  border-radius: 0;
   margin-bottom: 28px;
 }
 
@@ -122,7 +122,7 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: 0;
   background-color: var(--color-white);
   color: var(--color-gold);
   border: 1px solid rgba(197, 164, 126, 0.2);
@@ -185,7 +185,7 @@
 .hours-status-badge {
   display: inline-block;
   padding: 3px 12px;
-  border-radius: 999px;
+  border-radius: 0;
   color: #fff;
   font-size: 0.72rem;
   font-weight: 700;
@@ -267,7 +267,7 @@
   align-items: center;
   gap: 5px;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: 0;
   background: rgba(0, 0, 0, 0.04);
   border: 1px solid rgba(197, 164, 126, 0.18);
   font-size: 0.78rem;
@@ -287,7 +287,7 @@
   width: 100%;
   background: rgba(0, 0, 0, 0.03);
   border: 1px solid rgba(197, 164, 126, 0.15);
-  border-radius: 12px;
+  border-radius: 0;
   padding: 16px 20px;
   margin-bottom: 24px;
 }
@@ -318,7 +318,7 @@
 .delivery-area-pill {
   display: inline-block;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 0;
   background: rgba(197, 164, 126, 0.12);
   font-size: 0.75rem;
   color: var(--color-charcoal);
@@ -331,6 +331,20 @@
   flex-direction: column;
   gap: 10px;
   width: 100%;
+}
+
+.location-actions-main {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.location-actions-main .loc-btn-primary {
+  flex: 0 1 60%;
+}
+
+.location-actions-main .loc-btn-secondary {
+  flex: 0 1 40%;
 }
 
 .directions-btn {
@@ -347,7 +361,7 @@
   cursor: pointer;
   transition: all 0.3s ease;
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .loc-btn-primary {
@@ -401,7 +415,7 @@
 .branch-card {
   background: var(--color-white);
   border: 1px solid rgba(197, 164, 126, 0.2);
-  border-radius: 16px;
+  border-radius: 0;
   padding: 24px;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
@@ -425,7 +439,7 @@
 .branch-status {
   display: inline-block;
   padding: 3px 12px;
-  border-radius: 999px;
+  border-radius: 0;
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -484,5 +498,8 @@
   .map-frame-wrapper { height: 300px; }
   .location-details { margin-bottom: 20px; }
   .location-actions { gap: 8px; }
+  .location-actions-main { flex-direction: column; gap: 8px; }
+  .location-actions-main .loc-btn-primary,
+  .location-actions-main .loc-btn-secondary { flex-basis: auto; width: 100%; }
   .directions-btn { padding: 12px 20px; font-size: 0.82rem; }
 }

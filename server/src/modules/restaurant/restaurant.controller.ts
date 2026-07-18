@@ -3,6 +3,7 @@ import { restaurantService } from './restaurant.service.js';
 import { apiResponse } from '../../shared/utils/apiResponse.js';
 import { parsePagination } from '../../shared/utils/pagination.js';
 import { uploadImage } from '../../shared/utils/uploadService.js';
+import { getCurrentRestaurantStatus } from './operatingHours.service.js';
 
 class RestaurantController {
   // ─── Categories ─────────────────────────────────────────
@@ -188,9 +189,16 @@ class RestaurantController {
 
   async getRestaurantStatus(req: Request, res: Response, next: NextFunction) {
     try {
-      const { getSetting, SETTING_KEYS } = await import('../../shared/config/settings.model.js');
-      const isOpen = await getSetting(SETTING_KEYS.RESTAURANT_IS_OPEN, true);
-      apiResponse({ res, message: 'Restaurant status', data: { isOpen } });
+      const current = await getCurrentRestaurantStatus();
+      apiResponse({
+        res,
+        message: 'Restaurant status',
+        data: {
+          isOpen: current?.venue.isOpen ?? false,
+          operatingStatus: current?.venue.operatingStatus ?? 'closed',
+          nextChangeAt: current?.venue.nextStatusChange ?? null,
+        },
+      });
     } catch (e) {
       next(e);
     }

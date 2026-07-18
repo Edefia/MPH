@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import { io } from 'socket.io-client';
+import { useEffect } from 'react';
+import { io, type Socket } from 'socket.io-client';
 import api from '@/lib/api';
 
 interface RestaurantStatus {
@@ -16,15 +16,34 @@ interface RestaurantStatus {
   isManualOverride: boolean;
   openingMessage: string;
   closingMessage: string;
-  todaySchedule: any;
+  todaySchedule: {
+    isOpen: boolean;
+    openTime?: string;
+    closeTime?: string;
+    is24Hours?: boolean;
+    isSpecialDate?: boolean;
+    label?: string;
+  } | null;
+}
+
+let statusSocket: Socket | null = null;
+
+function getStatusSocket() {
+  if (!statusSocket) {
+    const socketUrl = import.meta.env.VITE_API_URL || window.location.origin;
+    statusSocket = io(socketUrl, {
+      transports: ['websocket', 'polling'],
+      withCredentials: true,
+    });
+  }
+  return statusSocket;
 }
 
 export function useRestaurantStatus() {
   const queryClient = useQueryClient();
-  const [liveStatus, setLiveStatus] = useState<Partial<RestaurantStatus> | null>(null);
 
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['restaurantStatus'],
+    queryKey: ['restaurant-status'],
     queryFn: async () => {
       const res = await api.get('/operating-hours/status');
       return res.data.data as RestaurantStatus;
@@ -34,50 +53,48 @@ export function useRestaurantStatus() {
   });
 
   useEffect(() => {
-    // Determine the socket URL based on your environment
-    const socketUrl = import.meta.env.VITE_API_URL || '';
-    const socketInstance = io(socketUrl, {
-      transports: ['websocket', 'polling'],
-      withCredentials: true,
-      // Pass a dummy token if needed, or let server handle anonymous connections
-    });
-
-    socketInstance.on('connect', () => {
-      console.log('Connected to socket for live restaurant status');
-      // If we have venue IDs in the future, we could emit 'join-restaurant'
-      // socket.emit('join-restaurant', venueId);
-    });
-
-    socketInstance.on('operating-hours-updated', (payload: any) => {
-      console.log('Received restaurant status change:', payload);
-      // Immediately update local state for fast UI response
-      setLiveStatus({
-        isOpen: payload.isOpen,
-        operatingStatus: payload.operatingStatus,
+    const socket = getStatusSocket();
+    const handleStatusChange = (payload: Partial<RestaurantStatus>) => {
+      queryClient.setQueryData<RestaurantStatus>(['restaurant-status'], (current) => ({
+        ...(current || {
+          isOpen: false,
+          operatingStatus: 'closed',
+          nextChangeAt: null,
+          openTime: null,
+          closeTime: null,
+          lastOrderTime: null,
+          isTemporarilyPaused: false,
+          pauseResumesAt: null,
+          pauseReason: null,
+          isManualOverride: false,
+          openingMessage: '',
+          closingMessage: '',
+          todaySchedule: null,
+        }),
+        ...payload,
         nextChangeAt: payload.nextChangeAt ? new Date(payload.nextChangeAt) : null,
-      });
-      // Invalidate the query to fetch the full fresh status from the backend
-      queryClient.invalidateQueries({ queryKey: ['restaurantStatus'] });
-    });
+      }));
+      queryClient.invalidateQueries({ queryKey: ['restaurant-status'] });
+    };
+
+    socket.on('restaurant:status-changed', handleStatusChange);
 
     return () => {
-      socketInstance.disconnect();
+      socket.off('restaurant:status-changed', handleStatusChange);
     };
   }, [queryClient]);
 
-  const effectiveData = data ? { ...data, ...liveStatus } : null;
-
   return {
-    isOpen: effectiveData?.isOpen ?? false,
-    operatingStatus: effectiveData?.operatingStatus ?? 'closed',
-    nextChangeAt: effectiveData?.nextChangeAt ?? null,
-    isTemporarilyPaused: effectiveData?.isTemporarilyPaused ?? false,
-    pauseResumesAt: effectiveData?.pauseResumesAt ?? null,
-    pauseReason: effectiveData?.pauseReason ?? null,
-    openingMessage: effectiveData?.openingMessage ?? '',
-    closingMessage: effectiveData?.closingMessage ?? '',
+    isOpen: data?.isOpen ?? false,
+    operatingStatus: data?.operatingStatus ?? 'closed',
+    nextChangeAt: data?.nextChangeAt ?? null,
+    isTemporarilyPaused: data?.isTemporarilyPaused ?? false,
+    pauseResumesAt: data?.pauseResumesAt ?? null,
+    pauseReason: data?.pauseReason ?? null,
+    openingMessage: data?.openingMessage ?? '',
+    closingMessage: data?.closingMessage ?? '',
     isLoading,
     refetch,
-    fullData: effectiveData
+    fullData: data
   };
 }

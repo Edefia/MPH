@@ -1,48 +1,58 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRestaurantStatus } from '../hooks/useRestaurantStatus';
 import { Lock, Clock, Coffee } from 'lucide-react';
-import moment from 'moment';
+import './RestaurantStatusBanner.css';
 
-export const RestaurantStatusBanner: React.FC = () => {
+function formatReopen(nextChangeAt: Date | string) {
+  const target = new Date(nextChangeAt);
+  const now = new Date();
+  const sameDay = target.toDateString() === now.toDateString();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+  const isTomorrow = target.toDateString() === tomorrow.toDateString();
+  const time = target.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+
+  if (sameDay) return `today at ${time}`;
+  if (isTomorrow) return `tomorrow at ${time}`;
+  return `${target.toLocaleDateString([], { weekday: 'long' })} at ${time}`;
+}
+
+function formatCountdown(target: Date | string) {
+  const diff = new Date(target).getTime() - Date.now();
+  if (diff <= 0) return '00:00';
+
+  const totalSeconds = Math.floor(diff / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const mins = String(minutes).padStart(2, '0');
+  const secs = String(seconds).padStart(2, '0');
+
+  if (hours > 0) {
+    return `${String(hours).padStart(2, '0')}:${mins}:${secs}`;
+  }
+  return `${mins}:${secs}`;
+}
+
+export const RestaurantStatusBanner = () => {
   const {
     isOpen,
     operatingStatus,
     nextChangeAt,
     pauseReason,
     closingMessage,
-    isLoading
+    isLoading,
   } = useRestaurantStatus();
 
-  const [countdown, setCountdown] = useState<string>('');
+  const [countdown, setCountdown] = useState('');
 
   useEffect(() => {
     if (!nextChangeAt) return;
-    
-    // Only run timer if we are in opening_soon or paused status
     if (operatingStatus !== 'opening_soon' && operatingStatus !== 'paused') return;
 
-    const interval = setInterval(() => {
-      const now = moment();
-      const target = moment(nextChangeAt);
-      const diff = target.diff(now);
-      
-      if (diff <= 0) {
-        setCountdown('00:00');
-        clearInterval(interval);
-      } else {
-        const duration = moment.duration(diff);
-        const mins = String(duration.minutes()).padStart(2, '0');
-        const secs = String(duration.seconds()).padStart(2, '0');
-        // If it's more than an hour, show hours too
-        if (duration.hours() > 0) {
-          const hrs = String(Math.floor(duration.asHours())).padStart(2, '0');
-          setCountdown(`${hrs}:${mins}:${secs}`);
-        } else {
-          setCountdown(`${mins}:${secs}`);
-        }
-      }
-    }, 1000);
-
+    const update = () => setCountdown(formatCountdown(nextChangeAt));
+    update();
+    const interval = setInterval(update, 1000);
     return () => clearInterval(interval);
   }, [nextChangeAt, operatingStatus]);
 
@@ -50,23 +60,17 @@ export const RestaurantStatusBanner: React.FC = () => {
 
   if (operatingStatus === 'closed') {
     return (
-      <div className="w-full bg-red-900 text-white p-4 flex flex-col items-center justify-center text-center shadow-md relative z-50">
-        <div className="flex items-center gap-2 mb-1">
-          <Lock size={24} />
-          <h2 className="text-xl font-bold uppercase tracking-wider">We're Currently Closed</h2>
+      <div className="restaurant-status restaurant-status--closed" role="status">
+        <div className="restaurant-status__content">
+          <span className="restaurant-status__icon"><Lock size={15} /></span>
+          <strong className="restaurant-status__title">Kitchen currently closed</strong>
+          <span className="restaurant-status__separator" aria-hidden="true" />
+          <span className="restaurant-status__message">
+            {closingMessage || 'We are not accepting new orders at this time.'}
+          </span>
         </div>
-        <p className="text-sm md:text-base opacity-90">
-          {closingMessage || 'Kitchen is closed for new orders.'}
-        </p>
         {nextChangeAt && (
-          <p className="text-sm font-medium mt-1">
-            We reopen {moment(nextChangeAt).calendar(null, {
-              sameDay: '[today at] HH:mm',
-              nextDay: '[tomorrow at] HH:mm',
-              nextWeek: 'dddd [at] HH:mm',
-              sameElse: 'MMMM Do [at] HH:mm'
-            })}
-          </p>
+          <span className="restaurant-status__time">Orders resume {formatReopen(nextChangeAt)}</span>
         )}
       </div>
     );
@@ -74,34 +78,33 @@ export const RestaurantStatusBanner: React.FC = () => {
 
   if (operatingStatus === 'opening_soon') {
     return (
-      <div className="w-full bg-amber-600 text-white p-4 flex flex-col items-center justify-center text-center shadow-md relative z-50">
-        <div className="flex items-center gap-2 mb-1">
-          <Clock size={24} />
-          <h2 className="text-xl font-bold uppercase tracking-wider">Opening Soon</h2>
+      <div className="restaurant-status restaurant-status--opening" role="status">
+        <div className="restaurant-status__content">
+          <span className="restaurant-status__icon"><Clock size={15} /></span>
+          <strong className="restaurant-status__title">Opening shortly</strong>
+          <span className="restaurant-status__separator" aria-hidden="true" />
+          <span className="restaurant-status__message">Online ordering will be available soon.</span>
         </div>
-        <p className="text-lg font-bold">
-          Opens in {countdown || '...'}
-        </p>
+        <span className="restaurant-status__time">Accepting orders in {countdown || '—'}</span>
       </div>
     );
   }
 
   if (operatingStatus === 'paused') {
     return (
-      <div className="w-full bg-orange-500 text-white p-4 flex flex-col items-center justify-center text-center shadow-md relative z-50">
-        <div className="flex items-center gap-2 mb-1">
-          <Coffee size={24} />
-          <h2 className="text-xl font-bold uppercase tracking-wider">We're taking a short break 🍳</h2>
+      <div className="restaurant-status restaurant-status--paused" role="status">
+        <div className="restaurant-status__content">
+          <span className="restaurant-status__icon"><Coffee size={15} /></span>
+          <strong className="restaurant-status__title">Ordering temporarily paused</strong>
+          {pauseReason && (
+            <>
+              <span className="restaurant-status__separator" aria-hidden="true" />
+              <span className="restaurant-status__message">{pauseReason}</span>
+            </>
+          )}
         </div>
-        {pauseReason && (
-          <p className="text-sm md:text-base opacity-90 mb-1">
-            {pauseReason}
-          </p>
-        )}
         {nextChangeAt && (
-          <p className="text-lg font-bold">
-            Resumes automatically in {countdown || '...'}
-          </p>
+          <span className="restaurant-status__time">Resumes in {countdown || '—'}</span>
         )}
       </div>
     );

@@ -38,6 +38,13 @@ interface LocationData {
   };
 }
 
+interface WeeklyScheduleDay {
+  day: string;
+  isOpen: boolean;
+  openTime: string;
+  closeTime: string;
+}
+
 export default function LocationMap() {
   const sectionRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
@@ -53,7 +60,7 @@ export default function LocationMap() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const { data: weekData } = useQuery({
+  const { data: weekData } = useQuery<{ weeklySchedule: WeeklyScheduleDay[] }>({
     queryKey: ['operatingHoursWeek'],
     queryFn: async () => {
       const res = await api.get('/operating-hours/week');
@@ -169,9 +176,9 @@ export default function LocationMap() {
                   <button className="week-toggle" onClick={() => setShowWeek(!showWeek)}>
                     View full week hours {showWeek ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   </button>
-                  {showWeek && weekData?.schedule && (
+                  {showWeek && weekData?.weeklySchedule && (
                     <div className="week-schedule">
-                      {weekData.schedule.map((day: any) => (
+                      {weekData.weeklySchedule.map((day) => (
                         <div key={day.day} className="week-day-row">
                           <span className="week-day-name">{day.day}</span>
                           <span className="week-day-hours">
@@ -227,12 +234,14 @@ export default function LocationMap() {
 
             {/* Action Buttons */}
             <div className="location-actions">
-              <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="directions-btn loc-btn-primary">
-                <Navigation size={16} /> Get Directions
-              </a>
-              <button onClick={handleWhatsAppShare} className="directions-btn loc-btn-secondary">
-                <Share2 size={16} /> Share Location
-              </button>
+              <div className="location-actions-main">
+                <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="directions-btn loc-btn-primary">
+                  <Navigation size={16} /> Get Directions
+                </a>
+                <button onClick={handleWhatsAppShare} className="directions-btn loc-btn-secondary">
+                  <Share2 size={16} /> Share Location
+                </button>
+              </div>
               <a href={`tel:${phoneNumber}`} className="directions-btn loc-btn-ghost">
                 <Phone size={16} /> {phoneNumber}
               </a>

@@ -13,6 +13,7 @@ import { sendEmail, emailTemplates } from '../../shared/utils/emailService.js';
 import { initiatePayment, verifyPaymentStatus, processPaymentWebhook, validateWebhookSignature, submitMoolreOtp } from '../../shared/utils/paymentService.js';
 import { getSetting, SETTING_KEYS } from '../../shared/config/settings.model.js';
 import { env } from '../../shared/config/environment.js';
+import { getCurrentRestaurantStatus } from './operatingHours.service.js';
 import type {
   CreateOrderInput,
   GuestOrderInput,
@@ -148,8 +149,8 @@ class RestaurantService {
 
   /** Validates cart and prices from DB — used for cash orders and post-payment MoMo order creation. */
   private async compileOrderFromInput(input: { items: any[], promotionCode?: string }) {
-    const isOpen = await getSetting(SETTING_KEYS.RESTAURANT_IS_OPEN, true);
-    if (!isOpen) {
+    const currentStatus = await getCurrentRestaurantStatus();
+    if (!currentStatus?.venue.isOpen) {
       throw BadRequestError('Metro Plus is currently closed and not accepting orders at this time.');
     }
 

@@ -38,6 +38,16 @@ export interface IOperatingHours extends Document {
   updatedAt: Date;
 }
 
+export const DEFAULT_WEEKLY_SCHEDULE: IWeeklyScheduleDay[] = [
+  { day: 'monday', isOpen: true, openTime: '08:00', closeTime: '22:00', lastOrderCutoffMinutes: 15, is24Hours: false },
+  { day: 'tuesday', isOpen: true, openTime: '08:00', closeTime: '22:00', lastOrderCutoffMinutes: 15, is24Hours: false },
+  { day: 'wednesday', isOpen: true, openTime: '08:00', closeTime: '22:00', lastOrderCutoffMinutes: 15, is24Hours: false },
+  { day: 'thursday', isOpen: true, openTime: '08:00', closeTime: '22:00', lastOrderCutoffMinutes: 15, is24Hours: false },
+  { day: 'friday', isOpen: true, openTime: '08:00', closeTime: '23:00', lastOrderCutoffMinutes: 15, is24Hours: false },
+  { day: 'saturday', isOpen: true, openTime: '08:00', closeTime: '23:00', lastOrderCutoffMinutes: 15, is24Hours: false },
+  { day: 'sunday', isOpen: true, openTime: '10:00', closeTime: '21:00', lastOrderCutoffMinutes: 15, is24Hours: false },
+];
+
 const specialDateSchema = new Schema<ISpecialDate>({
   date: { type: Date, required: true },
   label: { type: String, required: true },
@@ -68,15 +78,7 @@ const operatingHoursSchema = new Schema<IOperatingHours>({
   timezone: { type: String, default: 'Africa/Accra' },
   weeklySchedule: {
     type: [weeklyScheduleDaySchema],
-    default: () => [
-      { day: 'monday', isOpen: true, openTime: '08:00', closeTime: '22:00', lastOrderCutoffMinutes: 15, is24Hours: false },
-      { day: 'tuesday', isOpen: true, openTime: '08:00', closeTime: '22:00', lastOrderCutoffMinutes: 15, is24Hours: false },
-      { day: 'wednesday', isOpen: true, openTime: '08:00', closeTime: '22:00', lastOrderCutoffMinutes: 15, is24Hours: false },
-      { day: 'thursday', isOpen: true, openTime: '08:00', closeTime: '22:00', lastOrderCutoffMinutes: 15, is24Hours: false },
-      { day: 'friday', isOpen: true, openTime: '08:00', closeTime: '23:00', lastOrderCutoffMinutes: 15, is24Hours: false },
-      { day: 'saturday', isOpen: true, openTime: '08:00', closeTime: '23:00', lastOrderCutoffMinutes: 15, is24Hours: false },
-      { day: 'sunday', isOpen: true, openTime: '10:00', closeTime: '21:00', lastOrderCutoffMinutes: 15, is24Hours: false },
-    ],
+    default: () => DEFAULT_WEEKLY_SCHEDULE.map((day) => ({ ...day })),
   },
   specialDates: [specialDateSchema],
   temporaryPause: {

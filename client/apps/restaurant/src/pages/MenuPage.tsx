@@ -7,8 +7,7 @@ import LazyImage from '@/components/ui/LazyImage';
 import SEO, { MENU_PAGE_SCHEMA, BREADCRUMB_SCHEMA } from '@/components/seo/SEO';
 import { Check, Plus, Store } from 'lucide-react';
 import type { PublicMenuItem } from '@/types/restaurant';
-import api from '@/lib/api';
-import { useQuery } from '@tanstack/react-query';
+import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
 import './MenuPage.css';
 
 const SPICE_ICONS = ['', '🌶️', '🌶️🌶️', '🌶️🌶️🌶️', '🌶️🌶️🌶️🌶️', '🌶️🌶️🌶️🌶️🌶️'];
@@ -22,16 +21,7 @@ export default function MenuPage() {
   const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const navRef = useRef<HTMLDivElement>(null);
 
-  const { data: statusData } = useQuery({
-    queryKey: ['restaurant-status'],
-    queryFn: async () => {
-      const res = await api.get('/restaurant/status');
-      return res.data.data.isOpen;
-    },
-    refetchInterval: 60000,
-  });
-
-  const isRestaurantOpen = statusData ?? true;
+  const { isOpen: isRestaurantOpen } = useRestaurantStatus();
 
   // Initialize variant selections when menu data arrives
   useEffect(() => {

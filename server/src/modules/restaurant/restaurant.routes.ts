@@ -58,6 +58,7 @@ router.patch('/admin/reservations/:id/status', authorize(UserRole.ADMIN, UserRol
 router.get('/admin/operating-hours', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.getOperatingHours(req, res, next));
 router.put('/admin/operating-hours', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.updateOperatingHours(req, res, next));
 router.post('/admin/operating-hours/special-dates', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.addSpecialDate(req, res, next));
+router.put('/admin/operating-hours/special-dates/:dateId', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.updateSpecialDate(req, res, next));
 router.delete('/admin/operating-hours/special-dates/:dateId', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.removeSpecialDate(req, res, next));
 router.post('/admin/operating-hours/pause', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.pauseOrders(req, res, next));
 router.delete('/admin/operating-hours/pause', authorize(UserRole.ADMIN), (req, res, next) => operatingHoursController.cancelPause(req, res, next));
