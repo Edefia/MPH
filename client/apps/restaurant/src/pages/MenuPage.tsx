@@ -5,9 +5,10 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import LazyImage from '@/components/ui/LazyImage';
 import SEO, { MENU_PAGE_SCHEMA, BREADCRUMB_SCHEMA } from '@/components/seo/SEO';
-import { Check, Plus, Store } from 'lucide-react';
+import { Check, Plus, Store, Star } from 'lucide-react';
 import type { PublicMenuItem } from '@/types/restaurant';
 import { useRestaurantStatus } from '@/hooks/useRestaurantStatus';
+import { Link } from 'react-router-dom';
 import './MenuPage.css';
 
 const SPICE_ICONS = ['', '🌶️', '🌶️🌶️', '🌶️🌶️🌶️', '🌶️🌶️🌶️🌶️', '🌶️🌶️🌶️🌶️🌶️'];
@@ -257,6 +258,21 @@ export default function MenuPage() {
                       </div>
                       {item.description && (
                         <p className="menu-card__desc">{item.description}</p>
+                      )}
+                      {(item.reviewCount ?? 0) > 0 && (
+                        <Link
+                          to={`/reviews?item=${item.id}`}
+                          className="menu-card__rating"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Star size={13} fill="#F4A261" color="#F4A261" />
+                          <span className="menu-card__rating-score">
+                            {(item.averageRating ?? 0).toFixed(1)}
+                          </span>
+                          <span className="menu-card__rating-count">
+                            ({item.reviewCount} review{item.reviewCount === 1 ? '' : 's'})
+                          </span>
+                        </Link>
                       )}
                       <div className="menu-card__meta">
                         {item.spiceLevel > 0 && (

@@ -16,6 +16,8 @@ export interface PublicMenuItem {
   tags: string[];
   addons?: { name: string; price: number }[];
   variants?: { name: string; price: number }[];
+  averageRating?: number;
+  reviewCount?: number;
 }
 
 export interface PublicMenuCategory {

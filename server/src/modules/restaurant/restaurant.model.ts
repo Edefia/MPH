@@ -39,6 +39,8 @@ export interface IMenuItem extends Document {
   tags: string[];
   addons?: { name: string; price: number }[];
   variants?: { name: string; price: number }[];
+  averageRating: number;
+  reviewCount: number;
   isDeleted: boolean;
 }
 
@@ -59,6 +61,8 @@ const menuItemSchema = new Schema<IMenuItem>({
   tags: [{ type: String }],
   addons: [{ name: { type: String }, price: { type: Number, min: 0 } }],
   variants: [{ name: { type: String }, price: { type: Number, min: 0 } }],
+  averageRating: { type: Number, default: 0, min: 0, max: 5 },
+  reviewCount: { type: Number, default: 0, min: 0 },
   isDeleted: { type: Boolean, default: false },
 }, { timestamps: true, toJSON: { transform: (_d, ret: any) => { ret.id = ret._id; delete ret._id; delete ret.__v; return ret; } } });
 

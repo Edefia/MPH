@@ -9,11 +9,14 @@ import { logger } from './shared/utils/logger.js';
 import { restaurantService } from './modules/restaurant/restaurant.service.js';
 import { reportService } from './shared/utils/report.service.js';
 import { startAutoCloseJob } from './jobs/autoCloseJob.js';
+import { startReviewRatingsJob } from './jobs/reviewRatingsJob.js';
+import { ensureReviewIndexes } from './modules/reviews/review.model.js';
 
 const startServer = async () => {
   try {
     // 1. Connect to MongoDB
     await connectDatabase();
+    await ensureReviewIndexes();
 
     // 2. Create HTTP server
     const httpServer = createServer(app);
@@ -106,6 +109,7 @@ const startServer = async () => {
       // Initialize cron jobs
       reportService.initCronJobs();
       startAutoCloseJob();
+      startReviewRatingsJob();
 
       setInterval(() => {
         restaurantService.reconcilePendingMoolrePayments().catch(err => {

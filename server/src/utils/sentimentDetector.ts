@@ -2,18 +2,18 @@
 // Simple keyword-based sentiment analysis for review text.
 
 const NEGATIVE_KEYWORDS = [
-  'cold', 'late', 'slow', 'wrong', 'bad', 'terrible',
-  'awful', 'disgusting', 'disappointed', 'never again',
+  'cold', 'late', 'wrong', 'bad', 'terrible', 'slow',
+  'disappointed', 'awful', 'never again', 'wrong_order',
   'rude', 'dirty', 'stale', 'undercooked', 'raw',
-  'overcooked', 'burnt', 'tasteless', 'bland', 'small',
-  'overpriced', 'expensive', 'missing', 'forgot',
+  'overcooked', 'burnt', 'tasteless', 'bland',
+  'overpriced', 'missing', 'forgot',
 ];
 
 const POSITIVE_KEYWORDS = [
   'excellent', 'amazing', 'perfect', 'love', 'best',
-  'delicious', 'tasty', 'fresh', 'hot', 'fast', 'quick',
-  'friendly', 'great', 'wonderful', 'recommend', 'fantastic',
-  'good', 'nice', 'enjoyed', 'satisfying', 'value',
+  'delicious', 'fast', 'fresh', 'recommend',
+  'tasty', 'hot', 'quick', 'friendly', 'great',
+  'wonderful', 'fantastic', 'enjoyed', 'satisfying',
 ];
 
 const FLAGGED_KEYWORDS = [

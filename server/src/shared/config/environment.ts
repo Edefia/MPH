@@ -7,6 +7,8 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(5000),
   CLIENT_URL: z.string().url().default('http://localhost:5173'),
+  /** Public restaurant site (SMS review links). Falls back to CLIENT_URL. */
+  RESTAURANT_URL: z.string().url().optional(),
   PORTAL_URL: z.string().url().optional(),
 
   // MongoDB

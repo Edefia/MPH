@@ -20,7 +20,8 @@ export default function Navbar({ onBookClick }: NavbarProps) {
     location.pathname.includes('/menu') || 
     location.pathname.includes('/track') || 
     location.pathname.includes('/checkout') || 
-    location.pathname.includes('/order');
+    location.pathname.includes('/order') ||
+    location.pathname.includes('/review');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -53,7 +54,8 @@ export default function Navbar({ onBookClick }: NavbarProps) {
         </a>
 
         <div className="navbar__links">
-          <a href="/" className="navbar__link">Experience</a>
+          {/* <a href="/" className="navbar__link">Experience</a> */}
+          <a href="/reviews" className="navbar__link">Reviews</a>
           <a href="/menu" className="navbar__link">Menu</a>
           <a href="/track" className="navbar__link">Track Order</a>
         </div>
@@ -86,7 +88,8 @@ export default function Navbar({ onBookClick }: NavbarProps) {
       {/* Mobile Menu */}
       <div className={`navbar__mobile ${mobileOpen ? 'navbar__mobile--open' : ''}`}>
         <div className="navbar__mobile-inner">
-          <a href="/#experience" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Experience</a>
+          {/* <a href="/#experience" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Experience</a> */}
+          <a href="/reviews" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Reviews</a>
           <a href="/menu" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Menu</a>
           <a href="/track" className="navbar__mobile-link" onClick={() => setMobileOpen(false)}>Track Order</a>
           <button

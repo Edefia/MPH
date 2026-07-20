@@ -125,6 +125,8 @@ class RestaurantService {
           tags: item.tags,
           variants: item.variants,
           addons: item.addons,
+          averageRating: item.averageRating || 0,
+          reviewCount: item.reviewCount || 0,
           effectivePrice: item.discountPercent > 0
             ? +(item.price * (1 - item.discountPercent / 100)).toFixed(2)
             : item.price,
@@ -848,8 +850,9 @@ class RestaurantService {
     if (event) eventBus.publish(event, { orderId: id, customerId: order.customer, orderNumber: order.orderNumber });
 
     // Trigger review SMS after 20 mins for delivered orders
+    // Note: setTimeout is fine for single-instance; use BullMQ in multi-instance production
     if (status === 'delivered') {
-      logger.info(`Scheduling review SMS for order ${order.orderNumber} in 20 minutes. (BullMQ recommended in production for SMS retry safety)`);
+      logger.info(`Scheduling review SMS for order ${order.orderNumber} in 20 minutes. (BullMQ recommended in production for persistence)`);
       setTimeout(() => {
         reviewsService.triggerReviewInvitation(order._id.toString());
       }, 20 * 60 * 1000);

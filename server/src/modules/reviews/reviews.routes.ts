@@ -9,6 +9,7 @@ const router = Router();
 
 // ─── Public Endpoints ─────────────────────────────────────
 router.get('/', reviewsController.getPublicReviews);
+router.get('/item/:menuItemId', reviewsController.getItemReviews);
 router.get('/verify/:token', reviewsController.verifyToken);
 router.post('/', reviewsController.submitReview);
 router.post('/upload-photo', upload.single('photo'), reviewsController.uploadPhoto);
@@ -19,6 +20,7 @@ adminRouter.use(authenticate, authorize(UserRole.ADMIN, UserRole.STAFF_KITCHEN))
 
 adminRouter.get('/', reviewsController.getAdminReviews);
 adminRouter.get('/analytics', reviewsController.getAnalytics);
+adminRouter.patch('/bulk-status', reviewsController.bulkUpdateStatus);
 adminRouter.patch('/:id/status', reviewsController.updateStatus);
 adminRouter.post('/:id/reply', reviewsController.addReply);
 adminRouter.delete('/:id/reply', reviewsController.deleteReply);

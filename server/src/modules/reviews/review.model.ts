@@ -33,6 +33,7 @@ export interface IReview extends Document {
   reviewTokenExpiresAt: Date;
   smsDeliveredAt: Date | null;
   smsFailed: boolean;
+  displayOnPage: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -77,6 +78,7 @@ const reviewSchema = new Schema<IReview>({
 }, {
   timestamps: true,
   toJSON: {
+    virtuals: true,
     transform: (_doc, ret: any) => {
       ret.id = ret._id;
       delete ret._id;
@@ -84,15 +86,42 @@ const reviewSchema = new Schema<IReview>({
       return ret;
     },
   },
+  toObject: { virtuals: true },
+});
+
+reviewSchema.virtual('displayOnPage').get(function (this: IReview) {
+  return this.status === 'approved' || this.status === 'featured';
 });
 
 // Indexes for efficient querying
 reviewSchema.index({ status: 1, menuItemId: 1 });
-reviewSchema.index({ reviewToken: 1 }, { unique: true, sparse: true });
+// Shared SMS token across items in one order — uniqueness is per token+item
+reviewSchema.index({ reviewToken: 1, menuItemId: 1 }, { unique: true, sparse: true });
+reviewSchema.index({ reviewToken: 1 });
 reviewSchema.index({ guestPhone: 1 });
 reviewSchema.index({ orderId: 1 });
 reviewSchema.index({ featuredOrder: 1 });
 reviewSchema.index({ createdAt: -1 });
 reviewSchema.index({ rating: 1 });
+reviewSchema.index({ sentimentScore: 1 });
 
-export const Review = mongoose.model<IReview>('Review', reviewSchema);
+export const Review = mongoose.models.Review || mongoose.model<IReview>('Review', reviewSchema);
+
+/** Drop legacy unique-only index on reviewToken (breaks multi-item SMS tokens). */
+export async function ensureReviewIndexes() {
+  try {
+    const indexes = await Review.collection.indexes();
+    const legacy = indexes.find(
+      (idx: any) =>
+        idx.key &&
+        Object.keys(idx.key).length === 1 &&
+        idx.key.reviewToken === 1 &&
+        idx.unique
+    );
+    if (legacy?.name) {
+      await Review.collection.dropIndex(legacy.name);
+    }
+  } catch {
+    // Index may not exist yet — safe to ignore
+  }
+}
