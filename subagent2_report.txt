@@ -1,0 +1,2753 @@
+﻿I'll start reading all the files systematically. Let me begin with the first batch.
+Created At: 2026-06-09T13:42:48Z
+Completed At: 2026-06-09T13:42:49Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/server.ts`
+Total Lines: 147
+Total Bytes: 5142
+Showing lines 1 to 147
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { createServer } from 'http';
+2: import { Server as SocketServer } from 'socket.io';
+3: import app from './app.js';
+4: import { env } from './shared/config/environment.js';
+5: import jwt from 'jsonwebtoken';
+6: import { connectDatabase } from './shared/config/database.js';
+7: import { cache } from './shared/utils/smartCache.js';
+8: import { logger } from './shared/utils/logger.js';
+9: import { restaurantService } from './modules/restaurant/restaurant.service.js';
+10: import { reportService } from './shared/utils/report.service.js';
+11: 
+12: const startServer = async () => {
+13:   try {
+14:     // 1. Connect to MongoDB
+15:     await connectDatabase();
+16: 
+17:     // 2. Create HTTP server
+18:     const httpServer = createServer(app);
+19: 
+20:     // 3. Setup Socket.IO
+21:     const io = new SocketServer(httpServer, {
+22:       cors: {
+23:         origin: [
+24:           env.CLIENT_URL,
+25:           'http://localhost:5173',
+26:           'http://localhost:5174',
+27:           'http://localhost:5175',
+28:           'http://localhost:5176',
+29:           'https://hostel.metropluskitchen.com',
+30:           'https://www.hostel.metropluskitchen.com',
+31:           'https://metropluskitchen.com',
+32:           'https://www.metropluskitchen.com',
+33:           ...(env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(',').map(s => s.trim()) : []),
+34:         ],
+35:         methods: ['GET', 'POST'],
+36:         credentials: true,
+37:       },
+38:       transports: ['websocket', 'polling'],
+39:     });
+40: 
+41:     // Add Socket.IO authent
+<truncated 2243 bytes>
+Interval(() => {
+97:         restaurantService.reconcilePendingMoolrePayments().catch(err => {
+98:           logger.error('MoMo payment reconciliation failed:', err);
+99:         });
+100:       }, 60_000);
+101: 
+102:       logger.info(`
+103: â•”â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•—
+104: â•‘   ðŸ  Metro Plus Hostel API Server       â•‘
+105: â•‘â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â•‘
+106: â•‘   Environment: ${env.NODE_ENV.padEnd(25)}â•‘
+107: â•‘   Port:        ${env.PORT.toString().padEnd(25)}â•‘
+108: â•‘   API:         /api/v1                   â•‘
+109: â•‘   Health:      /health                   â•‘
+110: â•šâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+111:       `);
+112:     });
+113: 
+114:     // 5. Graceful shutdown
+115:     const shutdown = async (signal: string) => {
+116:       logger.info(`${signal} received. Shutting down gracefully...`);
+117: 
+118:       httpServer.close(() => {
+119:         logger.info('HTTP server closed');
+120:       });
+121: 
+122:       io.close(() => {
+123:         logger.info('Socket.IO server closed');
+124:       });
+125: 
+126:       cache.destroy();
+127: 
+128:       // Allow 10 seconds for graceful shutdown
+129:       setTimeout(() => {
+130:         logger.error('Forced shutdown after timeout');
+131:         process.exit(1);
+132:       }, 10000);
+133:       
+134:       // Removed immediate process.exit(0) to allow async close operations to finish
+135:     };
+136: 
+137:     process.on('SIGTERM', () => shutdown('SIGTERM'));
+138:     process.on('SIGINT', () => shutdown('SIGINT'));
+139: 
+140:   } catch (error) {
+141:     logger.error('Failed to start server:', error);
+142:     process.exit(1);
+143:   }
+144: };
+145: 
+146: startServer();
+147: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:42:49Z
+Completed At: 2026-06-09T13:42:50Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/app.ts`
+Total Lines: 86
+Total Bytes: 3816
+Showing lines 1 to 86
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import express from 'express';
+2: import cookieParser from 'cookie-parser';
+3: import { API_PREFIX } from './shared/config/constants.js';
+4: import {
+5:   securityHeaders,
+6:   corsConfig,
+7:   compressionMiddleware,
+8:   mongoSanitization,
+9:   parameterPollutionProtection,
+10:   xssProtection,
+11: } from './shared/middleware/security.js';
+12: import { generalLimiter } from './shared/middleware/rateLimiter.js';
+13: import { errorHandler, notFoundHandler } from './shared/middleware/errorHandler.js';
+14: import { logger } from './shared/utils/logger.js';
+15: 
+16: // â”€â”€â”€ Module Routes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+17: import { authRoutes } from './modules/auth/index.js';
+18: import { hostelRoutes } from './modules/hostel/index.js';
+19: import { financeRoutes } from './modules/finance/index.js';
+20: import { restaurantRoutes } from './modules/restaurant/index.js';
+21: import { portalRoutes } from './modules/portal/index.js';
+22: import { adminRoutes } from './modules/admin/index.js';
+23: import { captiveRoutes } from './modules/captive/index.js';
+24: 
+25: const app = express();
+26: 
+27: // â”€â”€â”€ Global Middleware (Security) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+28: app.use(securityHeaders);
+29: app.use(corsConfig);
+30: app.use(compressionMiddleware);
+31: 
+32: // â”€â”€â”€ Body Parsing â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+<truncated 622 bytes>
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+47: app.use(mongoSanitization);
+48: app.use(parameterPollutionProtection);
+49: app.use(xssProtection);
+50: 
+51: // â”€â”€â”€ Rate Limiting â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+52: app.use(generalLimiter);
+53: 
+54: // â”€â”€â”€ Request Logging â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+55: app.use((req, _res, next) => {
+56:   logger.debug(`${req.method} ${req.originalUrl}`);
+57:   next();
+58: });
+59: 
+60: // â”€â”€â”€ Health Check â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+61: app.get('/health', (_req, res) => {
+62:   res.status(200).json({
+63:     status: 'ok',
+64:     service: 'Metro Plus Hostel API',
+65:     timestamp: new Date().toISOString(),
+66:     uptime: process.uptime(),
+67:   });
+68: });
+69: 
+70: // â”€â”€â”€ API Routes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+71: app.use(`${API_PREFIX}/auth`, authRoutes);
+72: app.use(`${API_PREFIX}/hostel`, hostelRoutes);
+73: app.use(`${API_PREFIX}/finance`, financeRoutes);
+74: app.use(`${API_PREFIX}/restaurant`, restaurantRoutes);
+75: app.use(`${API_PREFIX}/portal`, portalRoutes);
+76: app.use(`${API_PREFIX}/admin`, adminRoutes);
+77: app.use(`${API_PREFIX}/captive`, captiveRoutes);
+78: 
+79: // â”€â”€â”€ 404 Handler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+80: app.use(notFoundHandler);
+81: 
+82: // â”€â”€â”€ Global Error Handler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+83: app.use(errorHandler);
+84: 
+85: export default app;
+86: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:42:50Z
+Completed At: 2026-06-09T13:42:51Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/config/constants.ts`
+Total Lines: 102
+Total Bytes: 4131
+Showing lines 1 to 102
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: // â”€â”€â”€ System Constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+2: export const SYSTEM_NAME = 'Metro Plus Hostel';
+3: export const API_VERSION = 'v1';
+4: export const API_PREFIX = `/api/${API_VERSION}`;
+5: 
+6: // â”€â”€â”€ Auth Constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+7: export const MAX_LOGIN_ATTEMPTS = 5;
+8: export const LOCK_DURATION_MINUTES = 30;
+9: export const ARGON2_OPTIONS = {
+10:   memoryCost: 65536,    // 64 MB
+11:   timeCost: 3,
+12:   parallelism: 4,
+13: };
+14: export const REFRESH_TOKEN_BYTES = 40;
+15: 
+16: // â”€â”€â”€ Rate Limiting â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+17: export const RATE_LIMIT = {
+18:   GENERAL: { windowMs: 15 * 60 * 1000, max: 100 },      // 100 req / 15 min
+19:   AUTH: { windowMs: 15 * 60 * 1000, max: 10 },           // 10 req / 15 min
+20:   PAYMENT: { windowMs: 1 * 60 * 1000, max: 5 },          // 5 req / 1 min
+21: };
+22: 
+23: // â”€â”€â”€ Pagination â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+24: export const DEFAULT_PAGE_SIZE = 20;
+25: export const MAX_PAGE_SIZE = 100;
+26: 
+27: // â”€â”€â”€ Roles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+<truncated 1024 bytes>
+d',
+52: }
+53: 
+54: // â”€â”€â”€ Bed Status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+55: export enum BedStatus {
+56:   AVAILABLE = 'available',
+57:   OCCUPIED = 'occupied',
+58:   RESERVED = 'reserved',
+59:   MAINTENANCE = 'maintenance',
+60: }
+61: 
+62: // â”€â”€â”€ Payment Status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+63: export enum PaymentStatus {
+64:   PENDING = 'pending',
+65:   PROCESSING = 'processing',
+66:   COMPLETED = 'completed',
+67:   FAILED = 'failed',
+68:   REFUNDED = 'refunded',
+69: }
+70: 
+71: // â”€â”€â”€ Order Status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+72: export enum OrderStatus {
+73:   PENDING = 'pending',
+74:   PREPARING = 'preparing',
+75:   COMPLETED = 'completed',
+76:   CANCELLED = 'cancelled',
+77: }
+78: 
+79: // â”€â”€â”€ Maintenance Status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+80: export enum MaintenanceStatus {
+81:   OPEN = 'open',
+82:   IN_PROGRESS = 'in_progress',
+83:   RESOLVED = 'resolved',
+84:   CLOSED = 'closed',
+85: }
+86: 
+87: // â”€â”€â”€ Notification Channels â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+88: export enum NotificationChannel {
+89:   IN_APP = 'in_app',
+90:   EMAIL = 'email',
+91:   SMS = 'sms',
+92:   PUSH = 'push',
+93: }
+94: 
+95: // â”€â”€â”€ Priority Levels â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+96: export enum Priority {
+97:   LOW = 'low',
+98:   MEDIUM = 'medium',
+99:   HIGH = 'high',
+100:   URGENT = 'urgent',
+101: }
+102: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:42:51Z
+Completed At: 2026-06-09T13:42:52Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/config/environment.ts`
+Total Lines: 70
+Total Bytes: 2495
+Showing lines 1 to 70
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { z } from 'zod';
+2: import dotenv from 'dotenv';
+3: 
+4: dotenv.config();
+5: 
+6: const envSchema = z.object({
+7:   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+8:   PORT: z.coerce.number().default(5000),
+9:   CLIENT_URL: z.string().url().default('http://localhost:5173'),
+10:   PORTAL_URL: z.string().url().optional(),
+11: 
+12:   // MongoDB
+13:   MONGODB_URI: z.string().min(1, 'MongoDB URI is required'),
+14: 
+15:   // JWT
+16:   JWT_ACCESS_SECRET: z.string().min(16, 'JWT access secret must be at least 16 characters'),
+17:   JWT_REFRESH_SECRET: z.string().min(16, 'JWT refresh secret must be at least 16 characters'),
+18:   JWT_ACCESS_EXPIRY: z.string().default('15m'),
+19:   JWT_REFRESH_EXPIRY: z.string().default('7d'),
+20: 
+21:   // Encryption
+22:   ENCRYPTION_KEY: z.string().min(32, 'Encryption key must be at least 32 characters'),
+23: 
+24:   // Resend
+25:   RESEND_API_KEY: z.string().default(''),
+26:   EMAIL_FROM: z.string().default('Metro Plus <noreply@metroplushostel.com>'),
+27: 
+28:   // Moolre
+29:   MOOLRE_API_URL: z.string().default('https://api.moolre.com'),
+30:   MOOLRE_API_USER: z.string().default(''),
+31:   MOOLRE_API_KEY: z.string().default(''),
+32:   MOOLRE_API_PUBKEY: z.string().default(''),
+33:   MOOLRE_API_VASKEY: z.string().default(''),
+34:   MOOLRE_WEBHOOK_SECRET: z.string().default(''),
+35:   MOOLRE_ACCOUNT_NUMBER: z.string().default(''),
+36:   SMS_SENDER_ID: z.string().default('MetroPlus'),
+37: 
+38:   // Cloudinary
+39:   CLOUDINARY_CLOUD_NAME: z.string().default(''),
+40:   CLOUDINARY_API_KEY: z.string().default(''),
+41:   CLOUDINARY_API_SECRET: z.string().default(''),
+42: 
+43:   // Default notification phones (overridable via admin settings)
+44:   KITCHEN_PHONE: z.string().default(''),
+45:   ADMIN_PHONE: z.string().default(''),
+46:   /** Comma-separated emails for new restaurant order alerts (kitchen/admin) */
+47:   STAFF_ORDER_EMAILS: z.string().default(''),
+48: 
+49:   // CORS â€” comma-separated production origins (e.g., https://restaurant.yourdomain.com,https://yourdomain.com)
+50:   ALLOWED_ORIGINS: z.string().default(''),
+51: 
+52:   // Omada
+53:   OMADA_CONTROLLER_URL: z.string().default('https://192.168.1.1'),
+54:   OMADA_CONTROLLER_PORT: z.coerce.number().default(8043),
+55:   OMADA_OPERATOR_USER: z.string().default(''),
+56:   OMADA_OPERATOR_PASS: z.string().default(''),
+57:   OMADA_SITE_ID: z.string().default('Default'),
+58: });
+59: 
+60: const parsed = envSchema.safeParse(process.env);
+61: 
+62: if (!parsed.success) {
+63:   console.error('âŒ Invalid environment variables:');
+64:   console.error(parsed.error.flatten().fieldErrors);
+65:   process.exit(1);
+66: }
+67: 
+68: export const env = parsed.data;
+69: export type Env = z.infer<typeof envSchema>;
+70: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:42:52Z
+Completed At: 2026-06-09T13:42:53Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/config/database.ts`
+Total Lines: 39
+Total Bytes: 1064
+Showing lines 1 to 39
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import mongoose from 'mongoose';
+2: import { env } from './environment.js';
+3: import { logger } from '../utils/logger.js';
+4: 
+5: export const connectDatabase = async (): Promise<void> => {
+6:   try {
+7:     mongoose.set('strictQuery', true);
+8: 
+9:     const conn = await mongoose.connect(env.MONGODB_URI, {
+10:       maxPoolSize: 10,
+11:       serverSelectionTimeoutMS: 5000,
+12:       socketTimeoutMS: 45000,
+13:     });
+14: 
+15:     logger.info(`âœ… MongoDB connected: ${conn.connection.host}`);
+16: 
+17:     mongoose.connection.on('error', (err) => {
+18:       logger.error('MongoDB connection error:', err);
+19:     });
+20: 
+21:     mongoose.connection.on('disconnected', () => {
+22:       logger.warn('MongoDB disconnected. Attempting reconnection...');
+23:     });
+24: 
+25:     mongoose.connection.on('reconnected', () => {
+26:       logger.info('MongoDB reconnected successfully');
+27:     });
+28: 
+29:   } catch (error) {
+30:     logger.error('âŒ MongoDB connection failed:', error);
+31:     process.exit(1);
+32:   }
+33: };
+34: 
+35: export const disconnectDatabase = async (): Promise<void> => {
+36:   await mongoose.disconnect();
+37:   logger.info('MongoDB disconnected gracefully');
+38: };
+39: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:42:53Z
+Completed At: 2026-06-09T13:42:53Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/config/settings.model.ts`
+Total Lines: 88
+Total Bytes: 2868
+Showing lines 1 to 88
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import mongoose, { Schema, Document } from 'mongoose';
+2: 
+3: // â”€â”€â”€ System Settings (Configurable via Admin Dashboard) â”€â”€â”€â”€â”€
+4: 
+5: export interface ISystemSettings extends Document {
+6:   key: string;
+7:   value: any;
+8:   description: string;
+9:   category: 'restaurant' | 'hostel' | 'wifi' | 'general' | 'notifications';
+10:   updatedBy: mongoose.Types.ObjectId | null;
+11: }
+12: 
+13: const systemSettingsSchema = new Schema<ISystemSettings>({
+14:   key: { type: String, required: true, unique: true, index: true },
+15:   value: { type: Schema.Types.Mixed, required: true },
+16:   description: { type: String, default: '' },
+17:   category: {
+18:     type: String,
+19:     enum: ['restaurant', 'hostel', 'wifi', 'general', 'notifications'],
+20:     default: 'general',
+21:   },
+22:   updatedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+23: }, {
+24:   timestamps: true,
+25:   toJSON: {
+26:     transform: (_d, ret: any) => {
+27:       ret.id = ret._id;
+28:       delete ret._id;
+29:       delete ret.__v;
+30:       return ret;
+31:     },
+32:   },
+33: });
+34: 
+35: export const SystemSettings = mongoose.model<ISystemSettings>('SystemSettings', systemSettingsSchema);
+36: 
+37: // â”€â”€â”€ Helper Functions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+38: 
+39: /**
+40:  * Get a setting value by key with fallback
+41:  */
+42: export async function getSetting<T = any>(key: string, fallback: T): Promise<T> {
+43:   const setting = await SystemSettings.findOne({ key });
+44:   return setting ? (setting.value as T) : fallback;
+45: }
+46: 
+47: /**
+48:  * Set a setting value by key
+49:  */
+50: export async function setSetting(key: string, value: any, description?: string, category?: string, updatedBy?: string): Promise<void> {
+51:   const update: any = { $set: { value } };
+52:   if (description !== undefined) update.$set.description = description;
+53:   if (category !== undefined) {
+54:     update.$set.category = category;
+55:   } else {
+56:     // Ensure category is correct based on key prefix (e.g. 'restaurant.is_open' -> 'restaurant')
+57:     update.$set.category = key.split('.')[0] || 'general';
+58:   }
+59: 
+60:   await SystemSettings.findOneAndUpdate(
+61:     { key },
+62:     update,
+63:     { upsert: true, new: true }
+64:   );
+65: }
+66: 
+67: /**
+68:  * Get all settings for a category
+69:  */
+70: export async function getSettingsByCategory(category: string) {
+71:   return SystemSettings.find({ category }).sort({ key: 1 });
+72: }
+73: 
+74: // â”€â”€â”€ Default Settings Keys â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+75: 
+76: export const SETTING_KEYS = {
+77:   // Restaurant notification phones
+78:   KITCHEN_PHONES: 'restaurant.kitchen_phones',
+79:   ADMIN_PHONES: 'restaurant.admin_phones',
+80: 
+81:   // Restaurant config
+82:   RESTAURANT_TAX_RATE: 'restaurant.tax_rate',
+83:   RESTAURANT_MIN_ORDER: 'restaurant.min_order_amount',
+84:   RESTAURANT_DELIVERY_FEE: 'restaurant.delivery_fee',
+85:   RESTAURANT_IS_OPEN: 'restaurant.is_open',
+86:   RESTAURANT_OPENING_HOURS: 'restaurant.opening_hours',
+87: } as const;
+88: 
+The above content shows the entire, complete file contents of the requested file.
+
+Now let me read the middleware files and utility files:
+Created At: 2026-06-09T13:43:00Z
+Completed At: 2026-06-09T13:43:01Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/middleware/authenticate.ts`
+Total Lines: 100
+Total Bytes: 2386
+Showing lines 1 to 100
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { Request, Response, NextFunction } from 'express';
+2: import jwt from 'jsonwebtoken';
+3: import { env } from '../config/environment.js';
+4: import { blacklistCache } from '../utils/smartCache.js';
+5: import { apiError } from '../utils/apiResponse.js';
+6: import { logger } from '../utils/logger.js';
+7: 
+8: export interface AuthPayload {
+9:   userId: string;
+10:   email: string;
+11:   role: string;
+12: }
+13: 
+14: // Extend Express Request
+15: declare global {
+16:   namespace Express {
+17:     interface Request {
+18:       user?: AuthPayload;
+19:     }
+20:   }
+21: }
+22: 
+23: /**
+24:  * JWT authentication middleware
+25:  * Validates access token from Authorization header
+26:  */
+27: export const authenticate = (
+28:   req: Request,
+29:   res: Response,
+30:   next: NextFunction
+31: ): void => {
+32:   try {
+33:     const authHeader = req.headers.authorization;
+34: 
+35:     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+36:       apiError(res, 401, 'Authentication required. Please log in.');
+37:       return;
+38:     }
+39: 
+40:     const token = authHeader.split(' ')[1];
+41: 
+42:     if (!token) {
+43:       apiError(res, 401, 'Invalid authentication token format.');
+44:       return;
+45:     }
+46: 
+47:     // Check if token is blacklisted (logged out)
+48:     if (blacklistCache.has(token)) {
+49:       apiError(res, 401, 'Token has been revoked. Please log in again.');
+50:       return;
+51:     }
+52: 
+53:     // Verify token
+54:     const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET) as AuthPayload;
+55: 
+56:     req.user = decoded;
+57:     next();
+58:   } catch (error) {
+59:     if (error instanceof jwt.TokenExpiredError) {
+60:       apiError(res, 401, 'Token expired. Please refresh your session.');
+61:       return;
+62:     }
+63:     if (error instanceof jwt.JsonWebTokenError) {
+64:       apiError(res, 401, 'Invalid token. Please log in again.');
+65:       return;
+66:     }
+67:     logger.error('Authentication error:', error);
+68:     apiError(res, 500, 'Authentication failed.');
+69:   }
+70: };
+71: 
+72: /**
+73:  * Optional authentication â€” attaches user if token present, continues if not
+74:  */
+75: export const optionalAuth = (
+76:   req: Request,
+77:   res: Response,
+78:   next: NextFunction
+79: ): void => {
+80:   try {
+81:     const authHeader = req.headers.authorization;
+82:     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+83:       next();
+84:       return;
+85:     }
+86: 
+87:     const token = authHeader.split(' ')[1];
+88:     if (!token || blacklistCache.has(token)) {
+89:       next();
+90:       return;
+91:     }
+92: 
+93:     const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET) as AuthPayload;
+94:     req.user = decoded;
+95:     next();
+96:   } catch {
+97:     next();
+98:   }
+99: };
+100: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:01Z
+Completed At: 2026-06-09T13:43:02Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/middleware/authorize.ts`
+Total Lines: 59
+Total Bytes: 1515
+Showing lines 1 to 59
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { Request, Response, NextFunction } from 'express';
+2: import { UserRole } from '../config/constants.js';
+3: import { apiError } from '../utils/apiResponse.js';
+4: 
+5: /**
+6:  * Role-Based Access Control middleware
+7:  * Restricts access to users with specified roles
+8:  * 
+9:  * Usage: authorize(UserRole.ADMIN, UserRole.STAFF_RECEPTION)
+10:  */
+11: export const authorize = (...allowedRoles: UserRole[]) => {
+12:   return (req: Request, res: Response, next: NextFunction): void => {
+13:     if (!req.user) {
+14:       apiError(res, 401, 'Authentication required.');
+15:       return;
+16:     }
+17: 
+18:     if (!allowedRoles.includes(req.user.role as UserRole)) {
+19:       apiError(
+20:         res,
+21:         403,
+22:         'Access denied. You do not have permission to perform this action.'
+23:       );
+24:       return;
+25:     }
+26: 
+27:     next();
+28:   };
+29: };
+30: 
+31: /**
+32:  * Self-or-admin middleware
+33:  * Allows access if the user is an admin OR accessing their own resource
+34:  * 
+35:  * Usage: selfOrAdmin('userId') â€” checks req.params.userId against req.user.userId
+36:  */
+37: export const selfOrAdmin = (paramName: string = 'userId') => {
+38:   return (req: Request, res: Response, next: NextFunction): void => {
+39:     if (!req.user) {
+40:       apiError(res, 401, 'Authentication required.');
+41:       return;
+42:     }
+43: 
+44:     const isAdmin = req.user.role === UserRole.ADMIN;
+45:     const isSelf = req.params[paramName] === req.user.userId;
+46: 
+47:     if (!isAdmin && !isSelf) {
+48:       apiError(
+49:         res,
+50:         403,
+51:         'Access denied. You can only access your own resources.'
+52:       );
+53:       return;
+54:     }
+55: 
+56:     next();
+57:   };
+58: };
+59: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:02Z
+Completed At: 2026-06-09T13:43:02Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/middleware/errorHandler.ts`
+Total Lines: 100
+Total Bytes: 2681
+Showing lines 1 to 100
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { Request, Response, NextFunction } from 'express';
+2: import { logger } from '../utils/logger.js';
+3: import { apiError } from '../utils/apiResponse.js';
+4: 
+5: /**
+6:  * Custom application error
+7:  */
+8: export class AppError extends Error {
+9:   public statusCode: number;
+10:   public isOperational: boolean;
+11: 
+12:   constructor(message: string, statusCode: number, isOperational = true) {
+13:     super(message);
+14:     this.statusCode = statusCode;
+15:     this.isOperational = isOperational;
+16:     Error.captureStackTrace(this, this.constructor);
+17:   }
+18: }
+19: 
+20: // Common error factories
+21: export const NotFoundError = (resource: string) =>
+22:   new AppError(`${resource} not found`, 404);
+23: 
+24: export const UnauthorizedError = (message = 'Unauthorized') =>
+25:   new AppError(message, 401);
+26: 
+27: export const ForbiddenError = (message = 'Access denied') =>
+28:   new AppError(message, 403);
+29: 
+30: export const ConflictError = (message: string) =>
+31:   new AppError(message, 409);
+32: 
+33: export const BadRequestError = (message: string) =>
+34:   new AppError(message, 400);
+35: 
+36: /**
+37:  * Global error handler middleware
+38:  * Must be the LAST middleware registered
+39:  */
+40: export const errorHandler = (
+41:   err: Error | AppError,
+42:   _req: Request,
+43:   res: Response,
+44:   _next: NextFunction
+45: ): void => {
+46:   // Default to 500
+47:   let statusCode = 500;
+48:   let message = 'Internal server error';
+49: 
+50:   if (err instanceof AppError) {
+51:     statusCode = err.statusCode;
+52:     message = err.message;
+53: 
+54:     // Log operational errors as warnings, programming errors as errors
+55:     if (err.isOperational) {
+56:       logger.warn(`Operational error: ${message}`);
+57:     } else {
+58:       logger.error('Programming error:', err);
+59:     }
+60:   } else {
+61:     // Unknown errors â€” always log full stack
+62:     logger.error('Unhandled error:', err);
+63:   }
+64: 
+65:   // Mongoose validation error
+66:   if (err.name === 'ValidationError') {
+67:     statusCode = 400;
+68:     message = 'Validation error';
+69:   }
+70: 
+71:   // Mongoose duplicate key error
+72:   if (err.name === 'MongoServerError' && (err as any).code === 11000) {
+73:     statusCode = 409;
+74:     const field = Object.keys((err as any).keyValue || {})[0];
+75:     message = `${field ? field.charAt(0).toUpperCase() + field.slice(1) : 'Value'} already exists`;
+76:   }
+77: 
+78:   // Mongoose cast error (invalid ObjectId)
+79:   if (err.name === 'CastError') {
+80:     statusCode = 400;
+81:     message = 'Invalid ID format';
+82:   }
+83: 
+84:   // Don't leak error details in production
+85:   const isDev = process.env.NODE_ENV === 'development';
+86: 
+87:   apiError(res, statusCode, message, isDev ? [err.message] : undefined);
+88: };
+89: 
+90: /**
+91:  * 404 handler for undefined routes
+92:  */
+93: export const notFoundHandler = (
+94:   req: Request,
+95:   res: Response,
+96:   _next: NextFunction
+97: ): void => {
+98:   apiError(res, 404, `Route not found: ${req.method} ${req.originalUrl}`);
+99: };
+100: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:02Z
+Completed At: 2026-06-09T13:43:03Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/middleware/rateLimiter.ts`
+Total Lines: 106
+Total Bytes: 3101
+Showing lines 1 to 106
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { Request, Response, NextFunction } from 'express';
+2: import { rateLimitCache } from '../utils/smartCache.js';
+3: import { apiError } from '../utils/apiResponse.js';
+4: 
+5: interface RateLimitOptions {
+6:   windowMs: number;   // Time window in milliseconds
+7:   max: number;        // Max requests per window
+8:   keyPrefix?: string; // Key prefix for namespacing
+9:   message?: string;   // Custom error message
+10: }
+11: 
+12: /**
+13:  * Smart Rate Limiter â€” Uses SmartCache instead of Redis
+14:  * Supports per-IP and per-user rate limiting
+15:  */
+16: export const rateLimiter = (options: RateLimitOptions) => {
+17:   const {
+18:     windowMs,
+19:     max,
+20:     keyPrefix = 'general',
+21:     message = 'Too many requests. Please try again later.',
+22:   } = options;
+23: 
+24:   const windowSeconds = Math.ceil(windowMs / 1000);
+25: 
+26:   return (req: Request, res: Response, next: NextFunction): void => {
+27:     // Use user ID if authenticated, otherwise use IP
+28:     const identifier = req.user?.userId || req.ip || 'unknown';
+29:     const key = `${keyPrefix}:${identifier}`;
+30: 
+31:     const current = rateLimitCache.incr(key, windowSeconds);
+32: 
+33:     // Set rate limit headers
+34:     res.setHeader('X-RateLimit-Limit', max.toString());
+35:     res.setHeader('X-RateLimit-Remaining', Math.max(0, max - current).toString());
+36: 
+37:     const ttl = rateLimitCache.ttl(key);
+38:     if (ttl > 0) {
+39:       res.setHeader('X-RateLimit-Reset', (Date.now() + ttl * 1000).toString());
+40:     }
+41: 
+42:   
+<truncated 20 bytes>
+ {
+43:       res.setHeader('Retry-After', Math.ceil(windowMs / 1000).toString());
+44:       apiError(res, 429, message);
+45:       return;
+46:     }
+47: 
+48:     next();
+49:   };
+50: };
+51: 
+52: // â”€â”€â”€ Pre-configured rate limiters â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+53: 
+54: export const generalLimiter = rateLimiter({
+55:   windowMs: 15 * 60 * 1000, // 15 minutes
+56:   max: 100,
+57:   keyPrefix: 'general',
+58: });
+59: 
+60: export const authLimiter = rateLimiter({
+61:   windowMs: 15 * 60 * 1000,
+62:   max: 10,
+63:   keyPrefix: 'auth',
+64:   message: 'Too many login attempts. Please wait 15 minutes.',
+65: });
+66: 
+67: export const paymentLimiter = rateLimiter({
+68:   windowMs: 1 * 60 * 1000,
+69:   max: 5,
+70:   keyPrefix: 'payment',
+71:   message: 'Too many payment requests. Please wait a moment.',
+72: });
+73: 
+74: export const apiLimiter = rateLimiter({
+75:   windowMs: 1 * 60 * 1000,
+76:   max: 60,
+77:   keyPrefix: 'api',
+78: });
+79: 
+80: export const smsLimiter = rateLimiter({
+81:   windowMs: 15 * 60 * 1000, // 15 minutes
+82:   max: 10, // Max 10 SMS-triggering requests per IP
+83:   keyPrefix: 'sms',
+84:   message: 'Too many SMS requests. Please wait a few minutes before trying again.',
+85: });
+86: 
+87: export const webhookLimiter = rateLimiter({
+88:   windowMs: 1 * 60 * 1000, // 1 minute
+89:   max: 30, // Max 30 webhooks per minute per IP
+90:   keyPrefix: 'webhook',
+91: });
+92: 
+93: export const trackLimiter = rateLimiter({
+94:   windowMs: 1 * 60 * 1000, // 1 minute
+95:   max: 20, // Max 20 track requests per minute per IP
+96:   keyPrefix: 'track',
+97:   message: 'Too many tracking requests. Please slow down.',
+98: });
+99: 
+100: export const newsletterLimiter = rateLimiter({
+101:   windowMs: 15 * 60 * 1000, // 15 minutes
+102:   max: 3, // Max 3 newsletter subs per 15 mins per IP
+103:   keyPrefix: 'newsletter',
+104:   message: 'You have already subscribed. Thank you!',
+105: });
+106: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:03Z
+Completed At: 2026-06-09T13:43:04Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/middleware/security.ts`
+Total Lines: 164
+Total Bytes: 4686
+Showing lines 1 to 164
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import helmet from 'helmet';
+2: import cors from 'cors';
+3: import compression from 'compression';
+4: import mongoSanitize from 'express-mongo-sanitize';
+5: import hpp from 'hpp';
+6: import { env } from '../config/environment.js';
+7: import { Request, Response, NextFunction } from 'express';
+8: import { logger } from '../utils/logger.js';
+9: 
+10: /**
+11:  * Helmet â€” secure HTTP headers
+12:  */
+13: const getConnectSrc = () => {
+14:   const origins = ["'self'", env.CLIENT_URL];
+15:   if (env.ALLOWED_ORIGINS) {
+16:     origins.push(...env.ALLOWED_ORIGINS.split(','));
+17:   }
+18:   // Standard production origins
+19:   origins.push(
+20:     'https://metropluskitchen.com',
+21:     'https://www.metropluskitchen.com',
+22:     'https://hostel.metropluskitchen.com',
+23:     'https://www.hostel.metropluskitchen.com'
+24:   );
+25:   
+26:   return [...new Set(origins)]
+27:     .map(o => (typeof o === 'string' ? o.trim() : ''))
+28:     .filter(o => o.length > 0 && !o.includes(';'));
+29: };
+30: 
+31: export const securityHeaders = helmet({
+32:   contentSecurityPolicy: {
+33:     directives: {
+34:       defaultSrc: ["'self'"],
+35:       scriptSrc: ["'self'"],
+36:       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+37:       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+38:       imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
+39:       connectSrc: getConnectSrc(),
+40:       frameSrc: ["'none'"],
+41:       objectSrc: ["'none'"],
+42:       baseUri: ["'self'"],
+43:       formAction: ["'self'"],
+44:    
+<truncated 1892 bytes>
+dHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+100:   exposedHeaders: ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset'],
+101:   maxAge: 86400, // 24 hours
+102: });
+103: 
+104: /**
+105:  * Compression â€” gzip responses
+106:  */
+107: export const compressionMiddleware = compression();
+108: 
+109: /**
+110:  * MongoDB sanitization â€” prevent NoSQL injection
+111:  */
+112: export const mongoSanitization = mongoSanitize({
+113:   replaceWith: '_',
+114:   onSanitize: ({ key }) => {
+115:     logger.warn(`Blocked potential NoSQL injection on key: ${key}`);
+116:   },
+117: });
+118: 
+119: /**
+120:  * HPP â€” prevent HTTP parameter pollution
+121:  */
+122: export const parameterPollutionProtection = hpp();
+123: 
+124: /**
+125:  * XSS Protection â€” sanitize user input
+126:  */
+127: export const xssProtection = (req: Request, _res: Response, next: NextFunction): void => {
+128:   if (req.body) {
+129:     req.body = sanitizeObject(req.body);
+130:   }
+131:   if (req.query) {
+132:     req.query = sanitizeObject(req.query as Record<string, any>);
+133:   }
+134:   next();
+135: };
+136: 
+137: const sanitizeString = (str: string): string =>
+138:   str
+139:     .replace(/</g, '&lt;')
+140:     .replace(/>/g, '&gt;')
+141:     .replace(/"/g, '&quot;')
+142:     .replace(/'/g, '&#x27;');
+143: 
+144: const sanitizeValue = (value: any): any => {
+145:   if (typeof value === 'string') {
+146:     return sanitizeString(value);
+147:   }
+148:   if (Array.isArray(value)) {
+149:     return value.map(sanitizeValue);
+150:   }
+151:   if (typeof value === 'object' && value !== null) {
+152:     return sanitizeObject(value);
+153:   }
+154:   return value;
+155: };
+156: 
+157: const sanitizeObject = (obj: Record<string, any>): Record<string, any> => {
+158:   const sanitized: Record<string, any> = {};
+159:   for (const [key, value] of Object.entries(obj)) {
+160:     sanitized[key] = sanitizeValue(value);
+161:   }
+162:   return sanitized;
+163: };
+164: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:04Z
+Completed At: 2026-06-09T13:43:05Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/middleware/validate.ts`
+Total Lines: 50
+Total Bytes: 1318
+Showing lines 1 to 50
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { Request, Response, NextFunction } from 'express';
+2: import { ZodSchema, ZodError } from 'zod';
+3: import { apiError } from '../utils/apiResponse.js';
+4: 
+5: type ValidationTarget = 'body' | 'query' | 'params';
+6: 
+7: /**
+8:  * Zod validation middleware
+9:  * Validates request data against a Zod schema
+10:  * 
+11:  * Usage: validate(schema, 'body')
+12:  */
+13: export const validate = (schema: ZodSchema, target: ValidationTarget = 'body') => {
+14:   return (req: Request, res: Response, next: NextFunction): void => {
+15:     try {
+16:       const data = req[target];
+17:       const result = schema.safeParse(data);
+18: 
+19:       if (!result.success) {
+20:         const errors = formatZodErrors(result.error);
+21:         apiError(res, 400, 'Validation failed', errors);
+22:         return;
+23:       }
+24: 
+25:       // Replace request data with parsed (and cleaned) data
+26:       req[target] = result.data;
+27:       next();
+28:     } catch (error) {
+29:       apiError(res, 400, 'Invalid request data');
+30:     }
+31:   };
+32: };
+33: 
+34: /**
+35:  * Format Zod errors into a user-friendly structure
+36:  */
+37: const formatZodErrors = (error: ZodError): Record<string, string[]> => {
+38:   const errors: Record<string, string[]> = {};
+39: 
+40:   error.errors.forEach((err) => {
+41:     const path = err.path.join('.') || 'general';
+42:     if (!errors[path]) {
+43:       errors[path] = [];
+44:     }
+45:     errors[path].push(err.message);
+46:   });
+47: 
+48:   return errors;
+49: };
+50: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:05Z
+Completed At: 2026-06-09T13:43:05Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/middleware/audit.ts`
+Total Lines: 128
+Total Bytes: 3519
+Showing lines 1 to 128
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { Request, Response, NextFunction } from 'express';
+2: import mongoose from 'mongoose';
+3: import { logger } from '../utils/logger.js';
+4: 
+5: // Audit Log Schema â€” stored in the same database
+6: const auditLogSchema = new mongoose.Schema({
+7:   actor: {
+8:     userId: { type: String, required: true },
+9:     email: { type: String },
+10:     role: { type: String },
+11:     ip: { type: String },
+12:   },
+13:   action: { type: String, required: true },
+14:   resource: { type: String, required: true },
+15:   resourceId: { type: String },
+16:   details: { type: mongoose.Schema.Types.Mixed },
+17:   method: { type: String },
+18:   path: { type: String },
+19:   statusCode: { type: Number },
+20:   userAgent: { type: String },
+21:   timestamp: { type: Date, default: Date.now, index: true },
+22: }, {
+23:   collection: 'audit_logs',
+24:   // TTL: auto-delete after 90 days
+25:   expireAfterSeconds: 90 * 24 * 60 * 60,
+26: });
+27: 
+28: auditLogSchema.index({ 'actor.userId': 1, timestamp: -1 });
+29: auditLogSchema.index({ resource: 1, timestamp: -1 });
+30: auditLogSchema.index({ action: 1, timestamp: -1 });
+31: 
+32: export const AuditLog = mongoose.model('AuditLog', auditLogSchema);
+33: 
+34: /**
+35:  * Audit middleware â€” automatically logs critical operations
+36:  * Attach to routes that modify data (POST, PUT, PATCH, DELETE)
+37:  */
+38: export const audit = (action: string, resource: string) => {
+39:   return (req: Request, res: Response, next: NextFunction): void => {
+40:     // Capture the original res.json to log af
+<truncated 542 bytes>
+   resourceId: req.params.id || req.params.userId,
+57:             details: {
+58:               body: sanitizeAuditData(req.body),
+59:               params: req.params,
+60:               query: req.query,
+61:             },
+62:             method: req.method,
+63:             path: req.originalUrl,
+64:             statusCode: res.statusCode,
+65:             userAgent: req.get('user-agent'),
+66:           });
+67:         } catch (error) {
+68:           logger.error('Audit log failed:', error);
+69:         }
+70:       });
+71: 
+72:       return originalJson(body);
+73:     };
+74: 
+75:     next();
+76:   };
+77: };
+78: 
+79: /**
+80:  * Remove sensitive fields from audit data
+81:  */
+82: const sanitizeAuditData = (data: any): any => {
+83:   if (!data || typeof data !== 'object') return data;
+84: 
+85:   const sanitized = { ...data };
+86:   const sensitiveFields = ['password', 'refreshToken', 'accessToken', 'token', 'secret', 'apiKey'];
+87: 
+88:   for (const field of sensitiveFields) {
+89:     if (sanitized[field]) {
+90:       sanitized[field] = '[REDACTED]';
+91:     }
+92:   }
+93: 
+94:   return sanitized;
+95: };
+96: 
+97: /**
+98:  * Direct audit log creation (for use in services)
+99:  */
+100: export const createAuditLog = async (entry: {
+101:   userId: string;
+102:   email?: string;
+103:   role?: string;
+104:   action: string;
+105:   resource: string;
+106:   resourceId?: string;
+107:   details?: any;
+108:   ip?: string;
+109: }): Promise<void> => {
+110:   try {
+111:     await AuditLog.create({
+112:       actor: {
+113:         userId: entry.userId,
+114:         email: entry.email,
+115:         role: entry.role,
+116:         ip: entry.ip,
+117:       },
+118:       action: entry.action,
+119:       resource: entry.resource,
+120:       resourceId: entry.resourceId,
+121:       details: entry.details,
+122:       timestamp: new Date(),
+123:     });
+124:   } catch (error) {
+125:     logger.error('Audit log creation failed:', error);
+126:   }
+127: };
+128: 
+The above content shows the entire, complete file contents of the requested file.
+
+Now let me read the utility files:
+Created At: 2026-06-09T13:43:12Z
+Completed At: 2026-06-09T13:43:13Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/paymentService.ts`
+Total Lines: 626
+Total Bytes: 19757
+Showing lines 1 to 626
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import axios from 'axios';
+2: import crypto from 'crypto';
+3: import { env } from '../config/environment.js';
+4: import { logger } from './logger.js';
+5: import { Payment } from './payment.model.js';
+6: import { generateRefCode, hashSHA256 } from './encryption.js';
+7: import { getMoolrePaymentHeaders, MOOLRE_ENDPOINTS, formatMoolrePayerPhone } from './moolre.js';
+8: 
+9: /**
+10:  * Moolre Payment Service
+11:  * Server-side only â€” API keys never exposed to client.
+12:  * 
+13:  * Moolre API:
+14:  *   POST /payment/collect â€” Initiate mobile money collection
+15:  *   GET  /payment/status/:ref â€” Check payment status
+16:  *
+17:  * Auth headers (payment): X-API-USER, X-API-PUBKEY only â€” do not send VAS/SMS keys.
+18:  */
+19: 
+20: // Moolre headers moved to shared/utils/moolre.ts
+21: 
+22: // â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+23: 
+24: export interface PaymentInitOptions {
+25:   amount: number;
+26:   phoneNumber: string;
+27:   network: 'mtn' | 'telecel' | 'at';
+28:   module: 'restaurant' | 'hostel' | 'wifi' | 'other';
+29:   moduleRef: string;
+30:   description: string;
+31:   paidBy?: string; // userId if authenticated
+32:   guestName?: string;
+33:   guestEmail?: string;
+34:   metadata?: Record<string, any>;
+35: }
+36: 
+37: export interface PaymentResult {
+38:   success: boolean;
+39:   reference: string;
+40:   providerRef?: string;
+41:   status: string;
+42:   message: string;
+43:   /** 
+<truncated 19275 bytes>
+72: 
+573:   const payment = await Payment.findOne({ reference });
+574:   if (!payment) {
+575:     logger.warn(`Webhook for unknown payment: ${reference}`);
+576:     return false;
+577:   }
+578: 
+579:   // Prevent re-processing
+580:   if (['completed', 'refunded'].includes(payment.status)) {
+581:     logger.info(`Webhook for already-processed payment: ${reference}`);
+582:     return true;
+583:   }
+584: 
+585:   payment.webhookData = data;
+586: 
+587:   // 1 = Success
+588:   if (status === 1 || txStatus === 1) {
+589:     payment.status = 'completed';
+590:     payment.providerRef = transaction_id?.toString() || payment.providerRef;
+591:     payment.completedAt = new Date();
+592:     await payment.save();
+593: 
+594:     logger.info(`ðŸ’³ Payment confirmed via webhook: ${reference}`);
+595:     return true;
+596:   }
+597: 
+598:   // 2 = Failed
+599:   if (status === 2 || txStatus === 2) {
+600:     payment.status = 'failed';
+601:     payment.failReason = data.message || 'Payment declined';
+602:     payment.failedAt = new Date();
+603:     await payment.save();
+604: 
+605:     logger.info(`ðŸ’³ Payment failed via webhook: ${reference}`);
+606:     return true;
+607:   }
+608: 
+609:   // Unknown status â€” log and keep processing
+610:   logger.warn(`Webhook unknown status "${status}" for payment ${reference}`);
+611:   await payment.save();
+612:   return true;
+613: }
+614: 
+615: // â”€â”€â”€ Get Payment by Reference â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+616: 
+617: export async function getPaymentByReference(reference: string) {
+618:   return Payment.findOne({ reference });
+619: }
+620: 
+621: // â”€â”€â”€ Get Payments for Module â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+622: 
+623: export async function getPaymentsForModule(module: string, moduleRef: string) {
+624:   return Payment.find({ module, moduleRef }).sort({ createdAt: -1 });
+625: }
+626: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:13Z
+Completed At: 2026-06-09T13:43:13Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/smsService.ts`
+Total Lines: 441
+Total Bytes: 19497
+Showing lines 1 to 441
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import axios from 'axios';
+2: import { env } from '../config/environment.js';
+3: import { logger } from './logger.js';
+4: import { getMoolreSmsHeaders, MOOLRE_ENDPOINTS, formatMoolrePayerPhone } from './moolre.js';
+5: 
+6: /**
+7:  * Moolre SMS â€” POST /open/sms/send (type 1, senderid, messages[])
+8:  * Auth: X-API-USER, X-API-PUBKEY, X-API-VASKEY (see Moolre Getting Started)
+9: */
+10: 
+11: interface SMSOptions {
+12:   to: string | string[];
+13:   message: string;
+14:   senderId?: string;
+15: }
+16: 
+17: export function isMoolreSmsConfigured(): boolean {
+18:   const u = env.MOOLRE_API_USER.trim();
+19:   const pub = env.MOOLRE_API_PUBKEY.trim();
+20:   const vas = env.MOOLRE_API_VASKEY.trim();
+21:   return !!(u && pub && vas);
+22: }
+23: 
+24: /**
+25:  * Send SMS via Moolre
+26:  */
+27: export const sendSMS = async (options: SMSOptions): Promise<boolean> => {
+28:   if (!isMoolreSmsConfigured()) {
+29:     logger.warn(
+30:       'ðŸ“± SMS skipped (mock): set MOOLRE_API_USER, MOOLRE_API_PUBKEY, and MOOLRE_API_VASKEY for real SMS. Payments use PUBKEY only; SMS needs the VAS key from Moolre Getting Started.'
+31:     );
+32:     logger.info(`ðŸ“± SMS (mock) would send to`, {
+33:       to: options.to,
+34:       preview: options.message.substring(0, 80),
+35:     });
+36:     return true;
+37:   }
+38: 
+39:   try {
+40:     const rawRecipients = Array.isArray(options.to) ? options.to : [options.to];
+41:     const senderid = (options.senderId || env.SMS_SENDER_ID).trim();
+42:     if (!senderid) {
+<truncated 18086 bytes>
+s.orderType) {
+408:       case 'dine_in':
+409:         payNote = 'Please pay at the counter.';
+410:         break;
+411:       case 'takeaway':
+412:         payNote = 'Pay when you pick up your order.';
+413:         break;
+414:       case 'delivery':
+415:         payNote = `Pay when your order arrives${opts.deliveryRoom ? ` at ${opts.deliveryRoom}` : ''}.`;
+416:         break;
+417:       default:
+418:         payNote = 'Pay on pickup or delivery.';
+419:     }
+420:     return `Hi ${opts.customerName}, we received your order (${summary}), total GHS ${opts.total}. ${payNote} Order #${opts.orderNumber}. â€” METRO Kitchen`;
+421:   },
+422: 
+423:   // â”€â”€â”€ Reservation Templates â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+424: 
+425:   /** Sent to guest when request is received */
+426:   reservationPending: (name: string, venue: string, date: string, time: string) =>
+427:     `Hi ${name}, we've received your table request for ${venue} on ${date} at ${time}. We're checking availability and will confirm soon! â€” METRO Kitchen`,
+428: 
+429:   /** Sent to guest when confirmed */
+430:   reservationConfirmed: (name: string, venue: string, date: string, time: string) =>
+431:     `Table Confirmed! Hi ${name}, your reservation at ${venue} for ${date} at ${time} is confirmed. See you soon! â€” METRO Kitchen`,
+432: 
+433:   /** Sent to guest as a reminder (2h before) */
+434:   reservationReminder: (name: string, venue: string, time: string) =>
+435:     `Friendly Reminder: Hi ${name}, your table at ${venue} is ready in 2 hours (${time}). We look forward to seeing you! â€” METRO Kitchen`,
+436: 
+437:   /** Sent to staff for every new reservation */
+438:   staffNewReservation: (name: string, guests: number, date: string, time: string) =>
+439:     `ðŸ”” NEW RESERVATION\nGuest: ${name}\nSize: ${guests} people\nWhen: ${date} @ ${time}\nâ€” METRO Kitchen System`,
+440: };
+441: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:13Z
+Completed At: 2026-06-09T13:43:14Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/emailService.ts`
+Total Lines: 304
+Total Bytes: 16636
+Showing lines 1 to 304
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { Resend } from 'resend';
+2: import { env } from '../config/environment.js';
+3: import { logger } from './logger.js';
+4: 
+5: let resend: Resend | null = null;
+6: 
+7: const getResendClient = (): Resend | null => {
+8:   if (!env.RESEND_API_KEY) {
+9:     logger.warn('Resend API key not configured â€” emails will be logged only');
+10:     return null;
+11:   }
+12:   if (!resend) {
+13:     resend = new Resend(env.RESEND_API_KEY);
+14:   }
+15:   return resend;
+16: };
+17: 
+18: interface EmailOptions {
+19:   to: string | string[];
+20:   subject: string;
+21:   html: string;
+22:   text?: string;
+23: }
+24: 
+25: /**
+26:  * Send an email via Resend
+27:  */
+28: export const sendEmail = async (options: EmailOptions): Promise<boolean> => {
+29:   const client = getResendClient();
+30: 
+31:   if (!client) {
+32:     // In development without API key, just log the email
+33:     logger.info(`ðŸ“§ Email (mock):`, {
+34:       to: options.to,
+35:       subject: options.subject,
+36:     });
+37:     return true;
+38:   }
+39: 
+40:   try {
+41:     const { data, error } = await client.emails.send({
+42:       from: env.EMAIL_FROM,
+43:       to: Array.isArray(options.to) ? options.to : [options.to],
+44:       subject: options.subject,
+45:       html: options.html,
+46:       ...(options.text && { text: options.text }),
+47:     });
+48: 
+49:     if (error) {
+50:       logger.error('Email send failed:', error);
+51:       return false;
+52:     }
+53: 
+54:     logger.info(`ðŸ“§ Email sent: ${data?.id} â†’ ${options.to}`);
+55:     return true;
+56: 
+<truncated 14542 bytes>
+subject: `New ${orderType} order #${orderNumber} â€” Metro Kitchen`,
+279:       html: `
+280:       <div style="font-family: 'Inter', 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #FAF8F5; color: #2C2C2C; padding: 0; border: 1px solid #E8E3DC;">
+281:         <div style="background: #1A2332; padding: 32px 40px;">
+282:           <h1 style="color: #C5A47E; margin: 0; font-family: 'Georgia', serif; font-size: 22px; font-weight: 400; letter-spacing: 1px;">METRO KITCHEN â€” STAFF</h1>
+283:         </div>
+284:         <div style="padding: 40px;">
+285:           <h2 style="color: #C5A47E; font-family: 'Georgia', serif; font-size: 24px; font-weight: 400; margin: 0 0 8px;">New ${orderType} order #${orderNumber}</h2>
+286:           <p style="color: #9A9A9A; font-size: 13px; margin: 0 0 4px;">â° ${timeStr}</p>
+287:           <p style="color: #6B6B6B; font-size: 15px; margin: 0 0 4px;">Customer: <strong style="color: #1A2332;">${customerName}</strong></p>
+288:           <p style="color: #9A9A9A; font-size: 13px; margin: 0 0 24px;">${contactLine}</p>
+289:           <div style="background: #FFFFFF; padding: 24px; border: 1px solid #E8E3DC;">
+290:             ${deliveryInfo}
+291:             <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Items: <span style="color: #2C2C2C;">${itemsSummary}</span></p>
+292:             <p style="margin: 0 0 10px; color: #6B6B6B; font-size: 14px;">Total: <strong style="color: #1A2332;">GHS ${total}</strong> Â· ${orderType}</p>
+293:             <p style="margin: 0; color: #6B6B6B; font-size: 14px;">Payment: <strong>${paymentMethod}</strong> (${paymentStatus})</p>
+294:           </div>
+295:         </div>
+296:         <div style="padding: 20px 40px; border-top: 1px solid #E8E3DC;">
+297:           <p style="color: #9A9A9A; font-size: 12px; margin: 0;">METRO Kitchen â€” Staff Notification</p>
+298:         </div>
+299:       </div>
+300:     `,
+301:     };
+302:   },
+303: };
+304: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:14Z
+Completed At: 2026-06-09T13:43:16Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/uploadService.ts`
+Total Lines: 182
+Total Bytes: 5098
+Showing lines 1 to 182
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { v2 as cloudinary } from 'cloudinary';
+2: import { env } from '../config/environment.js';
+3: import { logger } from './logger.js';
+4: 
+5: // â”€â”€â”€ Configure Cloudinary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+6: 
+7: cloudinary.config({
+8:   cloud_name: env.CLOUDINARY_CLOUD_NAME,
+9:   api_key: env.CLOUDINARY_API_KEY,
+10:   api_secret: env.CLOUDINARY_API_SECRET,
+11:   secure: true,
+12: });
+13: 
+14: // â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+15: 
+16: export interface UploadResult {
+17:   success: boolean;
+18:   url: string;
+19:   publicId: string;
+20:   width?: number;
+21:   height?: number;
+22:   format?: string;
+23:   error?: string;
+24: }
+25: 
+26: export interface UploadOptions {
+27:   folder?: string;
+28:   transformation?: Array<Record<string, any>>;
+29:   maxWidth?: number;
+30:   maxHeight?: number;
+31:   quality?: number;
+32: }
+33: 
+34: // â”€â”€â”€ Upload from Buffer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+35: 
+36: export async function uploadImage(
+37:   fileBuffer: Buffer,
+38:   options: UploadOptions = {}
+39: ): Promise<UploadResult> {
+40:   const {
+41:     folder = 'metro-plus/restaurant',
+42:     maxWidth = 1200,
+43:     maxHeight = 1200,
+44:     quality = 80,
+45:   } = options;
+46: 
+47:   try {
+48:     const result = await new Prom
+<truncated 2394 bytes>
+rn {
+124:       success: false,
+125:       url: '',
+126:       publicId: '',
+127:       error: error.message || 'Image upload from URL failed',
+128:     };
+129:   }
+130: }
+131: 
+132: // â”€â”€â”€ Delete Image â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+133: 
+134: export async function deleteImage(publicId: string): Promise<boolean> {
+135:   try {
+136:     await cloudinary.uploader.destroy(publicId);
+137:     logger.info(`â˜ï¸ Image deleted: ${publicId}`);
+138:     return true;
+139:   } catch (error) {
+140:     logger.error('Cloudinary delete error:', error);
+141:     return false;
+142:   }
+143: }
+144: 
+145: // â”€â”€â”€ Get Optimized URL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+146: 
+147: export function getOptimizedUrl(
+148:   publicId: string,
+149:   options: { width?: number; height?: number; quality?: number } = {}
+150: ): string {
+151:   return cloudinary.url(publicId, {
+152:     width: options.width || 600,
+153:     height: options.height,
+154:     crop: 'fill',
+155:     quality: options.quality || 'auto',
+156:     fetch_format: 'auto',
+157:     secure: true,
+158:   });
+159: }
+160: 
+161: // â”€â”€â”€ Multer Memory Storage (for Express routes) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+162: 
+163: import multer from 'multer';
+164: 
+165: const storage = multer.memoryStorage();
+166: 
+167: export const upload = multer({
+168:   storage,
+169:   limits: {
+170:     fileSize: 5 * 1024 * 1024, // 5MB max
+171:     files: 5,
+172:   },
+173:   fileFilter: (_req, file, cb) => {
+174:     const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+175:     if (allowedMimes.includes(file.mimetype)) {
+176:       cb(null, true);
+177:     } else {
+178:       cb(new Error('Only image files (JPEG, PNG, WebP, GIF) are allowed'));
+179:     }
+180:   },
+181: });
+182: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:16Z
+Completed At: 2026-06-09T13:43:17Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/moolre.ts`
+Total Lines: 67
+Total Bytes: 2367
+Showing lines 1 to 67
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { env } from '../config/environment.js';
+2: 
+3: /**
+4:  * Payment & payment-status endpoints only accept X-API-USER + X-API-PUBKEY.
+5:  * Sending X-API-VASKEY (SMS) or a stale X-API-KEY often yields HTTP 401.
+6:  */
+7: export const getMoolrePaymentHeaders = (): Record<string, string> => ({
+8:   'Content-Type': 'application/json',
+9:   Accept: 'application/json',
+10:   'X-API-USER': env.MOOLRE_API_USER.trim(),
+11:   'X-API-PUBKEY': env.MOOLRE_API_PUBKEY.trim(),
+12: });
+13: 
+14: /**
+15:  * SMS endpoints use the VAS key from Moolre "Getting Started"; optional private key if your account requires it.
+16:  */
+17: export const getMoolreSmsHeaders = (): Record<string, string> => {
+18:   const h: Record<string, string> = {
+19:     'Content-Type': 'application/json',
+20:     Accept: 'application/json',
+21:     'X-API-USER': env.MOOLRE_API_USER.trim(),
+22:     'X-API-PUBKEY': env.MOOLRE_API_PUBKEY.trim(),
+23:   };
+24:   const vas = env.MOOLRE_API_VASKEY.trim();
+25:   if (vas) h['X-API-VASKEY'] = vas;
+26:   const priv = env.MOOLRE_API_KEY.trim();
+27:   if (priv) h['X-API-KEY'] = priv;
+28:   return h;
+29: };
+30: 
+31: /** @deprecated Prefer getMoolrePaymentHeaders or getMoolreSmsHeaders */
+32: export const getMoolreHeaders = getMoolrePaymentHeaders;
+33: 
+34: /** SMS / general: international 233â€¦ (digits only, no +) */
+35: export function normalizeGhanaMomoPhone(raw: string): string {
+36:   let d = raw.replace(/\D/g, '');
+37:   if (d.startsWith('233')) return d;
+38:   if (d.startsWith('0') && d.length >= 10) return `233${d.slice(1)}`;
+39:   if (d.length === 9) return `233${d}`;
+40:   return d;
+41: }
+42: 
+43: /**
+44:  * Moolre payment `payer` field: local format only â€” start with 0, no country code
+45:  * (API error: "Invalid Phone no., start phone no. with `0` and do not add country code")
+46:  */
+47: export function formatMoolrePayerPhone(raw: string): string {
+48:   const d = raw.replace(/\D/g, '');
+49:   if (d.startsWith('233') && d.length >= 12) return `0${d.slice(3, 12)}`;
+50:   if (d.startsWith('0') && d.length === 10) return d;
+51:   if (d.length === 9) return `0${d}`;
+52:   if (d.startsWith('0')) return d;
+53:   return d.length >= 10 ? d : `0${d}`;
+54: }
+55: 
+56: /**
+57:  * Common Moolre API Endpoints
+58:  */
+59: export const MOOLRE_ENDPOINTS = {
+60:   PAYMENT_COLLECT: '/open/transact/payment',
+61:   PAYMENT_STATUS: '/open/transact/status',
+62:   /** Legacy hosted-style URL â€” not documented in Open API; prefer PAYMENT_COLLECT + body */
+63:   PAYMENT_INITIATE_REDIRECT: '/payments/initiate',
+64:   SMS_SEND: '/open/sms/send',
+65:   SMS_QUERY: '/open/sms/query',
+66: };
+67: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:17Z
+Completed At: 2026-06-09T13:43:17Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/smartCache.ts`
+Total Lines: 323
+Total Bytes: 7842
+Showing lines 1 to 323
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { logger } from './logger.js';
+2: 
+3: /**
+4:  * SmartCache â€” An in-memory caching system that behaves like Redis.
+5:  * 
+6:  * Features:
+7:  * - O(1) Map-based lookups
+8:  * - TTL (time-to-live) per key with auto-expiration
+9:  * - LRU eviction when memory limit is reached
+10:  * - Atomic increment/decrement for rate limiting
+11:  * - Pattern matching for key deletion
+12:  * - Namespace support for organization
+13:  * - Statistics tracking
+14:  * - Periodic cleanup of expired keys
+15:  */
+16: 
+17: interface CacheEntry<T = unknown> {
+18:   value: T;
+19:   expiresAt: number | null; // null = never expires
+20:   createdAt: number;
+21:   lastAccessedAt: number;
+22:   accessCount: number;
+23: }
+24: 
+25: interface CacheStats {
+26:   hits: number;
+27:   misses: number;
+28:   sets: number;
+29:   deletes: number;
+30:   evictions: number;
+31:   size: number;
+32:   maxSize: number;
+33: }
+34: 
+35: export class SmartCache {
+36:   private store: Map<string, CacheEntry>;
+37:   private maxSize: number;
+38:   private cleanupInterval: ReturnType<typeof setInterval> | null = null;
+39:   private stats: CacheStats;
+40: 
+41:   constructor(maxSize: number = 10000) {
+42:     this.store = new Map();
+43:     this.maxSize = maxSize;
+44:     this.stats = {
+45:       hits: 0,
+46:       misses: 0,
+47:       sets: 0,
+48:       deletes: 0,
+49:       evictions: 0,
+50:       size: 0,
+51:       maxSize,
+52:     };
+53: 
+54:     // Cleanup expired keys every 60 seconds
+55:     this.cleanupInterval = setInterval(() => this.cleanup(), 60000);
+56
+<truncated 5840 bytes>
+ed} expired keys`);
+268:     }
+269:   }
+270: 
+271:   /**
+272:    * Evict least recently used entry
+273:    */
+274:   private evictLRU(): void {
+275:     let oldestKey: string | null = null;
+276:     let oldestTime = Infinity;
+277: 
+278:     for (const [key, entry] of this.store.entries()) {
+279:       if (entry.lastAccessedAt < oldestTime) {
+280:         oldestTime = entry.lastAccessedAt;
+281:         oldestKey = key;
+282:       }
+283:     }
+284: 
+285:     if (oldestKey) {
+286:       this.store.delete(oldestKey);
+287:       this.stats.evictions++;
+288:       this.stats.size--;
+289:     }
+290:   }
+291: }
+292: 
+293: // â”€â”€â”€ Singleton Instance â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+294: export const cache = new SmartCache(10000);
+295: 
+296: // â”€â”€â”€ Namespaced cache helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+297: export const sessionCache = {
+298:   set: (userId: string, token: string, ttl: number) =>
+299:     cache.set(`session:${userId}:${token}`, true, ttl),
+300:   get: (userId: string, token: string) =>
+301:     cache.get<boolean>(`session:${userId}:${token}`),
+302:   del: (userId: string, token: string) =>
+303:     cache.del(`session:${userId}:${token}`),
+304:   delAll: (userId: string) =>
+305:     cache.delPattern(`session:${userId}:*`),
+306: };
+307: 
+308: export const rateLimitCache = {
+309:   incr: (key: string, windowSeconds: number) =>
+310:     cache.incr(`ratelimit:${key}`, windowSeconds),
+311:   get: (key: string) =>
+312:     cache.get<number>(`ratelimit:${key}`) || 0,
+313:   ttl: (key: string) =>
+314:     cache.ttl(`ratelimit:${key}`),
+315: };
+316: 
+317: export const blacklistCache = {
+318:   add: (token: string, ttl: number) =>
+319:     cache.set(`blacklist:${token}`, true, ttl),
+320:   has: (token: string) =>
+321:     cache.has(`blacklist:${token}`),
+322: };
+323: 
+The above content shows the entire, complete file contents of the requested file.
+
+Now let me read the remaining files:
+Created At: 2026-06-09T13:43:24Z
+Completed At: 2026-06-09T13:43:25Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/payment.model.ts`
+Total Lines: 76
+Total Bytes: 2632
+Showing lines 1 to 76
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import mongoose, { Schema, Document } from 'mongoose';
+2: 
+3: // â”€â”€â”€ Payment Transaction Log â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+4: export interface IPayment extends Document {
+5:   reference: string;
+6:   amount: number;
+7:   currency: string;
+8:   provider: 'moolre';
+9:   providerRef: string;
+10:   status: 'pending' | 'awaiting_otp' | 'processing' | 'completed' | 'failed' | 'refunded';
+11:   module: 'restaurant' | 'hostel' | 'wifi' | 'other';
+12:   moduleRef: string; // ObjectId of source (orderId, invoiceId, etc.)
+13:   phoneNumber: string;
+14:   network: string;
+15:   paidBy: mongoose.Types.ObjectId | null;
+16:   guestName: string;
+17:   guestEmail: string;
+18:   metadata: Record<string, any>;
+19:   idempotencyKey: string;
+20:   webhookData: Record<string, any>;
+21:   completedAt: Date | null;
+22:   failedAt: Date | null;
+23:   failReason: string;
+24: }
+25: 
+26: const paymentSchema = new Schema<IPayment>({
+27:   reference: { type: String, required: true, unique: true, index: true },
+28:   amount: { type: Number, required: true, min: 0 },
+29:   currency: { type: String, default: 'GHS' },
+30:   provider: { type: String, enum: ['moolre'], default: 'moolre' },
+31:   providerRef: { type: String, default: '' },
+32:   status: {
+33:     type: String,
+34:     enum: ['pending', 'awaiting_otp', 'processing', 'completed', 'failed', 'refunded'],
+35:     default: 'pending',
+36:     index: true,
+37:   },
+38:   module: {
+39:     type: String,
+40:     enum: ['restaurant', 'hostel', 'wifi', 'other'],
+41:     required: true,
+42:   },
+43:   moduleRef: { type: String, default: '' },
+44:   phoneNumber: { type: String, required: true },
+45:   network: { type: String, default: '' },
+46:   paidBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+47:   guestName: { type: String, default: '' },
+48:   guestEmail: { type: String, default: '' },
+49:   metadata: { type: Schema.Types.Mixed, default: {} },
+50:   idempotencyKey: { type: String, unique: true, sparse: true },
+51:   webhookData: { type: Schema.Types.Mixed, default: {} },
+52:   completedAt: { type: Date, default: null },
+53:   failedAt: { type: Date, default: null },
+54:   failReason: { type: String, default: '' },
+55: }, {
+56:   timestamps: true,
+57:   toJSON: {
+58:     transform: (_d, ret: any) => {
+59:       ret.id = ret._id;
+60:       delete ret._id;
+61:       delete ret.__v;
+62:       // Never expose webhook data or idempotency key to clients
+63:       delete ret.webhookData;
+64:       delete ret.idempotencyKey;
+65:       return ret;
+66:     },
+67:   },
+68: });
+69: 
+70: 
+71: paymentSchema.index({ module: 1, moduleRef: 1 });
+72: paymentSchema.index({ phoneNumber: 1, createdAt: -1 });
+73: paymentSchema.index({ status: 1, createdAt: -1 });
+74: 
+75: export const Payment = mongoose.models.PaymentLog || mongoose.model<IPayment>('PaymentLog', paymentSchema);
+76: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:25Z
+Completed At: 2026-06-09T13:43:26Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/apiResponse.ts`
+Total Lines: 55
+Total Bytes: 1020
+Showing lines 1 to 55
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { Response } from 'express';
+2: 
+3: interface ApiResponseOptions<T> {
+4:   res: Response;
+5:   statusCode?: number;
+6:   success?: boolean;
+7:   message: string;
+8:   data?: T;
+9:   meta?: {
+10:     page?: number;
+11:     limit?: number;
+12:     total?: number;
+13:     totalPages?: number;
+14:     hasNext?: boolean;
+15:     hasPrev?: boolean;
+16:   };
+17: }
+18: 
+19: /**
+20:  * Standardized API response format
+21:  */
+22: export const apiResponse = <T>({
+23:   res,
+24:   statusCode = 200,
+25:   success = true,
+26:   message,
+27:   data,
+28:   meta,
+29: }: ApiResponseOptions<T>): Response => {
+30:   return res.status(statusCode).json({
+31:     success,
+32:     message,
+33:     ...(data !== undefined && { data }),
+34:     ...(meta && { meta }),
+35:     timestamp: new Date().toISOString(),
+36:   });
+37: };
+38: 
+39: /**
+40:  * Error response helper
+41:  */
+42: export const apiError = (
+43:   res: Response,
+44:   statusCode: number,
+45:   message: string,
+46:   errors?: Record<string, string[]> | string[]
+47: ): Response => {
+48:   return res.status(statusCode).json({
+49:     success: false,
+50:     message,
+51:     ...(errors && { errors }),
+52:     timestamp: new Date().toISOString(),
+53:   });
+54: };
+55: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:26Z
+Completed At: 2026-06-09T13:43:27Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/encryption.ts`
+Total Lines: 87
+Total Bytes: 2729
+Showing lines 1 to 87
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import CryptoJS from 'crypto-js';
+2: import { env } from '../config/environment.js';
+3: import crypto from 'crypto';
+4: import { logger } from './logger.js';
+5: 
+6: const ALGORITHM = 'aes-256-gcm';
+7: const KEY = crypto.createHash('sha256').update(env.ENCRYPTION_KEY).digest();
+8: 
+9: /**
+10:  * AES-256-GCM encryption for sensitive data at rest
+11:  */
+12: export const encrypt = (text: string): string => {
+13:   const iv = crypto.randomBytes(16);
+14:   const cipher = crypto.createCipheriv(ALGORITHM, KEY, iv);
+15:   let encrypted = cipher.update(text, 'utf8', 'hex');
+16:   encrypted += cipher.final('hex');
+17:   const authTag = cipher.getAuthTag().toString('hex');
+18:   return `${iv.toString('hex')}:${authTag}:${encrypted}`;
+19: };
+20: 
+21: export const decrypt = (ciphertext: string): string => {
+22:   try {
+23:     const parts = ciphertext.split(':');
+24:     if (parts.length === 3) {
+25:       const iv = Buffer.from(parts[0], 'hex');
+26:       const authTag = Buffer.from(parts[1], 'hex');
+27:       const encryptedText = parts[2];
+28:       
+29:       const decipher = crypto.createDecipheriv(ALGORITHM, KEY, iv);
+30:       decipher.setAuthTag(authTag);
+31:       let decrypted = decipher.update(encryptedText, 'hex', 'utf8');
+32:       decrypted += decipher.final('utf8');
+33:       return decrypted;
+34:     }
+35:     // Fallback for old CryptoJS encrypted strings
+36:     const bytes = CryptoJS.AES.decrypt(ciphertext, env.ENCRYPTION_KEY);
+37:     return bytes.toString(CryptoJS.enc.Utf8);
+38:   } catch (err) {
+39:     logger.error('Decryption failed', err);
+40:     return '';
+41:   }
+42: };
+43: 
+44: /**
+45:  * Generate a cryptographically secure random token
+46:  */
+47: export const generateToken = (bytes: number = 40): string => {
+48:   return crypto.randomBytes(bytes).toString('hex');
+49: };
+50: 
+51: /**
+52:  * Generate a short reference code (for invoices, transactions, etc.)
+53:  */
+54: export const generateRefCode = (prefix: string = 'MPH'): string => {
+55:   const random = crypto.randomBytes(6).toString('hex').toUpperCase(); // 6 bytes = 12 hex chars (higher entropy)
+56:   return `${prefix}-${random}`;
+57: };
+58: 
+59: /**
+60:  * Escape special characters in a string for use in a regular expression
+61:  */
+62: export const escapeRegex = (string: string): string => {
+63:   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+64: };
+65: 
+66: /**
+67:  * Hash a value using SHA-256 (for idempotency keys, etc.)
+68:  */
+69: export const hashSHA256 = (input: string): string => {
+70:   return crypto.createHash('sha256').update(input).digest('hex');
+71: };
+72: 
+73: /**
+74:  * Mask sensitive data for logging (e.g., email: j***@gmail.com)
+75:  */
+76: export const maskEmail = (email: string): string => {
+77:   const [local, domain] = email.split('@');
+78:   if (!domain) return '***';
+79:   const masked = local.charAt(0) + '***';
+80:   return `${masked}@${domain}`;
+81: };
+82: 
+83: export const maskPhone = (phone: string): string => {
+84:   if (phone.length < 4) return '***';
+85:   return '***' + phone.slice(-4);
+86: };
+87: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:27Z
+Completed At: 2026-06-09T13:43:28Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/logger.ts`
+Total Lines: 71
+Total Bytes: 2099
+Showing lines 1 to 71
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import winston from 'winston';
+2: import path from 'path';
+3: 
+4: const logDir = path.resolve(process.cwd(), 'logs');
+5: 
+6: /**
+7:  * Helper to safely stringify objects with circular references
+8:  */
+9: const safeStringify = (obj: any) => {
+10:   const cache = new Set();
+11:   return JSON.stringify(obj, (key, value) => {
+12:     if (typeof value === 'object' && value !== null) {
+13:       if (cache.has(value)) return '[Circular]';
+14:       cache.add(value);
+15:     }
+16:     return value;
+17:   }, 2);
+18: };
+19: 
+20: const logFormat = winston.format.combine(
+21:   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+22:   winston.format.errors({ stack: true }),
+23:   winston.format.printf(({ timestamp, level, message, stack, ...meta }) => {
+24:     const metaStr = Object.keys(meta).length ? `\n${safeStringify(meta)}` : '';
+25:     return `[${timestamp}] ${level.toUpperCase()}: ${stack || message}${metaStr}`;
+26:   })
+27: );
+28: 
+29: const consoleFormat = winston.format.combine(
+30:   winston.format.colorize({ all: true }),
+31:   winston.format.timestamp({ format: 'HH:mm:ss' }),
+32:   winston.format.printf(({ timestamp, level, message, stack }) => {
+33:     return `${timestamp} ${level}: ${stack || message}`;
+34:   })
+35: );
+36: 
+37: export const logger = winston.createLogger({
+38:   level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+39:   format: logFormat,
+40:   defaultMeta: { service: 'metro-plus' },
+41:   transports: [
+42:     // Console transport (always)
+43:     new winston.transports.Console({
+44:       format: consoleFormat,
+45:     }),
+46: 
+47:     // File transports (production)
+48:     ...(process.env.NODE_ENV === 'production'
+49:       ? [
+50:           new winston.transports.File({
+51:             filename: path.join(logDir, 'error.log'),
+52:             level: 'error',
+53:             maxsize: 5242880, // 5MB
+54:             maxFiles: 5,
+55:           }),
+56:           new winston.transports.File({
+57:             filename: path.join(logDir, 'combined.log'),
+58:             maxsize: 5242880,
+59:             maxFiles: 10,
+60:           }),
+61:         ]
+62:       : []),
+63:   ],
+64:   exceptionHandlers: [
+65:     new winston.transports.Console({ format: consoleFormat }),
+66:   ],
+67:   rejectionHandlers: [
+68:     new winston.transports.Console({ format: consoleFormat }),
+69:   ],
+70: });
+71: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:28Z
+Completed At: 2026-06-09T13:43:29Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/pagination.ts`
+Total Lines: 63
+Total Bytes: 1427
+Showing lines 1 to 63
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { Request } from 'express';
+2: import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '../config/constants.js';
+3: 
+4: export interface PaginationQuery {
+5:   page: number;
+6:   limit: number;
+7:   skip: number;
+8:   sort: Record<string, 1 | -1>;
+9: }
+10: 
+11: export interface PaginationMeta {
+12:   page: number;
+13:   limit: number;
+14:   total: number;
+15:   totalPages: number;
+16:   hasNext: boolean;
+17:   hasPrev: boolean;
+18: }
+19: 
+20: /**
+21:  * Parse pagination parameters from request query
+22:  */
+23: export const parsePagination = (req: Request): PaginationQuery => {
+24:   const page = Math.max(1, parseInt(req.query.page as string) || 1);
+25:   const limit = Math.min(
+26:     MAX_PAGE_SIZE,
+27:     Math.max(1, parseInt(req.query.limit as string) || DEFAULT_PAGE_SIZE)
+28:   );
+29:   const skip = (page - 1) * limit;
+30: 
+31:   // Sort parsing: ?sort=-createdAt,name â†’ { createdAt: -1, name: 1 }
+32:   const sortStr = (req.query.sort as string) || '-createdAt';
+33:   const sort: Record<string, 1 | -1> = {};
+34:   sortStr.split(',').forEach((field) => {
+35:     if (field.startsWith('-')) {
+36:       sort[field.substring(1)] = -1;
+37:     } else {
+38:       sort[field] = 1;
+39:     }
+40:   });
+41: 
+42:   return { page, limit, skip, sort };
+43: };
+44: 
+45: /**
+46:  * Generate pagination metadata
+47:  */
+48: export const paginationMeta = (
+49:   page: number,
+50:   limit: number,
+51:   total: number
+52: ): PaginationMeta => {
+53:   const totalPages = Math.ceil(total / limit);
+54:   return {
+55:     page,
+56:     limit,
+57:     total,
+58:     totalPages,
+59:     hasNext: page < totalPages,
+60:     hasPrev: page > 1,
+61:   };
+62: };
+63: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:29Z
+Completed At: 2026-06-09T13:43:29Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/utils/report.service.ts`
+Total Lines: 90
+Total Bytes: 2999
+Showing lines 1 to 90
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import cron from 'node-cron';
+2: import { Order } from '../../modules/restaurant/restaurant.model.js';
+3: import { env } from '../config/environment.js';
+4: import { logger } from './logger.js';
+5: import { sendEmail } from './emailService.js';
+6: 
+7: class ReportService {
+8:   /**
+9:    * Generates and sends the daily revenue report for the previous day.
+10:    */
+11:   async sendDailyRevenueReport() {
+12:     try {
+13:       const now = new Date();
+14:       // Start of yesterday
+15:       const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+16:       // End of yesterday
+17:       const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+18: 
+19:       const orders = await Order.find({
+20:         createdAt: { $gte: start, $lt: end },
+21:         $or: [
+22:           { paymentStatus: 'paid' },
+23:           { paymentMethod: 'cash', status: 'delivered' }
+24:         ],
+25:         status: { $ne: 'cancelled' }, // Exclude cancelled orders
+26:       });
+27: 
+28:       let totalRevenue = 0;
+29:       let momoRevenue = 0;
+30:       let cashRevenue = 0;
+31: 
+32:       orders.forEach(order => {
+33:         totalRevenue += order.total;
+34:         if (order.paymentMethod === 'moolre') momoRevenue += order.total;
+35:         if (order.paymentMethod === 'cash') cashRevenue += order.total;
+36:       });
+37: 
+38:       const reportDate = start.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+39: 
+40:       const emailHtml = `
+41:         <h2>Metro Plus Kitchen - Daily Revenue Report</h2>
+42:         <p><strong>Date:</strong> ${reportDate}</p>
+43:         <hr />
+44:         <h3>Summary</h3>
+45:         <ul>
+46:           <li><strong>Total Orders:</strong> ${orders.length}</li>
+47:           <li><strong>Total Revenue:</strong> GHS ${totalRevenue.toFixed(2)}</li>
+48:         </ul>
+49:         <h3>Breakdown</h3>
+50:         <ul>
+51:           <li><strong>Mobile Money (Moolre):</strong> GHS ${momoRevenue.toFixed(2)}</li>
+52:           <li><strong>Cash:</strong> GHS ${cashRevenue.toFixed(2)}</li>
+53:         </ul>
+54:         <p><em>Generated automatically by Metro Plus System.</em></p>
+55:       `;
+56: 
+57:       const recipients = env.STAFF_ORDER_EMAILS ? env.STAFF_ORDER_EMAILS.split(',').map(e => e.trim()) : [];
+58:       if (recipients.length === 0) {
+59:         logger.warn('No STAFF_ORDER_EMAILS configured for daily revenue report.');
+60:         return;
+61:       }
+62: 
+63:       await sendEmail({
+64:         to: recipients,
+65:         subject: `Daily Revenue Report - ${reportDate}`,
+66:         html: emailHtml,
+67:       });
+68: 
+69:       logger.info(`Daily revenue report sent successfully to ${recipients.join(', ')}`);
+70:     } catch (error) {
+71:       logger.error('Failed to send daily revenue report:', error);
+72:     }
+73:   }
+74: 
+75:   /**
+76:    * Initializes cron jobs for the application.
+77:    */
+78:   initCronJobs() {
+79:     // Run at 01:00 AM every day
+80:     cron.schedule('0 1 * * *', () => {
+81:       logger.info('Running scheduled task: Daily Revenue Report');
+82:       this.sendDailyRevenueReport();
+83:     });
+84:     
+85:     logger.info('Cron jobs initialized: Daily Revenue Report scheduled for 01:00 AM.');
+86:   }
+87: }
+88: 
+89: export const reportService = new ReportService();
+90: 
+The above content shows the entire, complete file contents of the requested file.
+
+Now let me read the remaining files:
+Created At: 2026-06-09T13:43:36Z
+Completed At: 2026-06-09T13:43:37Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/shared/events/eventBus.ts`
+Total Lines: 117
+Total Bytes: 3366
+Showing lines 1 to 117
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import { EventEmitter } from 'events';
+2: import { logger } from '../utils/logger.js';
+3: 
+4: /**
+5:  * System-wide event types for inter-module communication
+6:  */
+7: export enum SystemEvents {
+8:   // Auth Events
+9:   USER_REGISTERED = 'user.registered',
+10:   USER_LOGIN = 'user.login',
+11:   USER_LOGOUT = 'user.logout',
+12:   USER_UPDATED = 'user.updated',
+13:   PASSWORD_RESET = 'password.reset',
+14: 
+15:   // Hostel Events
+16:   TENANT_APPLIED = 'tenant.applied',
+17:   TENANT_APPROVED = 'tenant.approved',
+18:   TENANT_CHECKED_IN = 'tenant.checked_in',
+19:   TENANT_CHECKED_OUT = 'tenant.checked_out',
+20:   ROOM_ALLOCATED = 'room.allocated',
+21:   ROOM_DEALLOCATED = 'room.deallocated',
+22:   MAINTENANCE_CREATED = 'maintenance.created',
+23:   MAINTENANCE_UPDATED = 'maintenance.updated',
+24:   COMPLAINT_FILED = 'complaint.filed',
+25: 
+26:   // Finance Events
+27:   PAYMENT_INITIATED = 'payment.initiated',
+28:   PAYMENT_COMPLETED = 'payment.completed',
+29:   PAYMENT_FAILED = 'payment.failed',
+30:   INVOICE_GENERATED = 'invoice.generated',
+31:   EXPENSE_RECORDED = 'expense.recorded',
+32: 
+33:   // Restaurant Events
+34:   ORDER_PLACED = 'order.placed',
+35:   ORDER_PREPARING = 'order.preparing',
+36:   ORDER_READY = 'order.ready',
+37:   ORDER_DELIVERED = 'order.delivered',
+38:   ORDER_COMPLETED = 'order.completed',
+39:   ORDER_CANCELLED = 'order.cancelled',
+40:   STOCK_LOW = 'stock.low',
+41:   STOCK_OUT = 'stock.out',
+42: 
+43:   // Portal Events
+44:   NOTIFICATION_SENT = 'notification.sent',
+45:   ANNOUNCEMENT_CREATED = '
+<truncated 333 bytes>
+   USER_SUSPENDED = 'user.suspended',
+55: 
+56:   // WiFi Events
+57:   WIFI_ACCESS_GRANTED = 'wifi.access.granted',
+58:   WIFI_ACCESS_REVOKED = 'wifi.access.revoked',
+59:   WIFI_VOUCHER_ACTIVATED = 'wifi.voucher.activated',
+60:   DEVICE_REGISTERED = 'device.registered',
+61: }
+62: 
+63: /**
+64:  * EventBus â€” Centralized event system for inter-module communication.
+65:  * Built on Node.js EventEmitter with logging and error handling.
+66:  */
+67: class EventBus extends EventEmitter {
+68:   constructor() {
+69:     super();
+70:     this.setMaxListeners(50); // Allow many module listeners
+71:   }
+72: 
+73:   /**
+74:    * Emit an event with payload
+75:    */
+76:   publish<T = unknown>(event: SystemEvents, payload: T): void {
+77:     logger.debug(`ðŸ“¡ Event: ${event}`, { payload });
+78:     this.emit(event, payload);
+79:   }
+80: 
+81:   /**
+82:    * Subscribe to an event
+83:    */
+84:   subscribe<T = unknown>(
+85:     event: SystemEvents,
+86:     handler: (payload: T) => void | Promise<void>
+87:   ): void {
+88:     this.on(event, async (payload: T) => {
+89:       try {
+90:         await handler(payload);
+91:       } catch (error) {
+92:         logger.error(`Event handler error for ${event}:`, error);
+93:       }
+94:     });
+95:     logger.debug(`ðŸ“¡ Subscribed to: ${event}`);
+96:   }
+97: 
+98:   /**
+99:    * Subscribe to an event once
+100:    */
+101:   subscribeOnce<T = unknown>(
+102:     event: SystemEvents,
+103:     handler: (payload: T) => void | Promise<void>
+104:   ): void {
+105:     this.once(event, async (payload: T) => {
+106:       try {
+107:         await handler(payload);
+108:       } catch (error) {
+109:         logger.error(`Event handler error for ${event}:`, error);
+110:       }
+111:     });
+112:   }
+113: }
+114: 
+115: // â”€â”€â”€ Singleton â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+116: export const eventBus = new EventBus();
+117: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:37Z
+Completed At: 2026-06-09T13:43:38Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/scripts/seed_venue.ts`
+Total Lines: 85
+Total Bytes: 3811
+Showing lines 1 to 85
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import mongoose from 'mongoose';
+2: import dotenv from 'dotenv';
+3: import { Venue } from '../modules/restaurant/venue.model.js';
+4: import { logger } from '../shared/utils/logger.js';
+5: 
+6: dotenv.config();
+7: 
+8: const MONGODB_URI = process.env.MONGODB_URI;
+9: 
+10: const seedVenue = async () => {
+11:   if (!MONGODB_URI) {
+12:     logger.error('MONGODB_URI is not defined in .env');
+13:     process.exit(1);
+14:   }
+15: 
+16:   try {
+17:     await mongoose.connect(MONGODB_URI);
+18:     logger.info('Connected to MongoDB');
+19: 
+20:     const venueData = {
+21:       name: 'METRO Kitchen',
+22:       slug: 'metro-plus-kitchen',
+23:       tagline: 'Crafted with the finest local ingredients, enjoy savoury flavours and signature cocktails from our Asian-fusion restaurant and bar.',
+24:       description: `Relish a taste of Asian-inspired cuisine, crafted with the finest local ingredients for a truly indulgent dining experience at METRO PLUS Kitchen.
+25: 
+26: Whether you are looking to enjoy signature cocktails by our mixologists or savour bold flavours from our Ã  la carte menu, the METRO PLUS Kitchen sets the tone for an indulgent gourmet journey at Metro Plus Hotel.
+27: 
+28: Designed to elevate your dining experience, the elegant bar offers a 360-degree seating option around its pristine marble counter that will enable you enjoy it up close while the creativity and flair of our seasoned mixologists are at their best. With splendid views of the lush gardens and cascading water fountain, the outdoor restaurant offers a refined tak
+<truncated 626 bytes>
+etro-plus/restaurant/assets/lwzpogjoijcmxjvy9zil.jpg',
+43:           'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303758/metro-plus/restaurant/assets/chfwejnoknfaxryte2ub.jpg',
+44:           'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg'
+45:         ],
+46:         featured: [
+47:           'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303758/metro-plus/restaurant/assets/chfwejnoknfaxryte2ub.jpg',
+48:           'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg'
+49:         ],
+50:       },
+51:       menuUrl: '#',
+52:       reservationLink: '#',
+53:       highlights: [
+54:         {
+55:           title: 'Indulgent Flavours',
+56:           description: 'Indulge in the most exquisite and hand-picked selection of Asian-fusion delicacies crafted with the finest ingredients.',
+57:           image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303786/metro-plus/restaurant/assets/pz5mhfjcj3stjbnc0agf.jpg',
+58:         },
+59:         {
+60:           title: 'Daily Dish',
+61:           description: 'Discover our chef\'s daily special â€” a curated selection that changes with the seasons.',
+62:           image: 'https://res.cloudinary.com/do1cb5bg0/image/upload/v1776303765/metro-plus/restaurant/assets/xomdxfjnldovrt4rn6iq.jpg',
+63:         },
+64:       ],
+65:       isActive: true,
+66:     };
+67: 
+68:     // Upsert the venue
+69:     const updated = await Venue.findOneAndUpdate(
+70:       { slug: venueData.slug },
+71:       venueData,
+72:       { upsert: true, new: true, setDefaultsOnInsert: true }
+73:     );
+74: 
+75:     logger.info(`Successfully seeded venue: ${updated.name}`);
+76:     await mongoose.disconnect();
+77:     process.exit(0);
+78:   } catch (error) {
+79:     logger.error('Error seeding venue:', error);
+80:     process.exit(1);
+81:   }
+82: };
+83: 
+84: seedVenue();
+85: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:38Z
+Completed At: 2026-06-09T13:43:39Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/src/scripts/seed_categories.ts`
+Total Lines: 46
+Total Bytes: 1427
+Showing lines 1 to 46
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import mongoose from 'mongoose';
+2: import dotenv from 'dotenv';
+3: import { MenuCategory } from '../modules/restaurant/restaurant.model.js';
+4: import { logger } from '../shared/utils/logger.js';
+5: 
+6: dotenv.config();
+7: 
+8: const MONGODB_URI = process.env.MONGODB_URI;
+9: 
+10: const seedCategories = async () => {
+11:   if (!MONGODB_URI) {
+12:     logger.error('MONGODB_URI is not defined in .env');
+13:     process.exit(1);
+14:   }
+15: 
+16:   try {
+17:     await mongoose.connect(MONGODB_URI);
+18:     logger.info('Connected to MongoDB');
+19: 
+20:     const categories = [
+21:       { name: 'Starters', description: 'Begin your meal with these amazing appetizers.', sortOrder: 1 },
+22:       { name: 'Main Course', description: 'Hearty and fulfilling main dishes.', sortOrder: 2 },
+23:       { name: 'Desserts', description: 'Sweet treats to end your perfect meal.', sortOrder: 3 },
+24:       { name: 'Signature Cocktails', description: 'Our mixologist specials.', sortOrder: 4 },
+25:       { name: 'Beverages', description: 'Refreshing drinks and sodas.', sortOrder: 5 }
+26:     ];
+27: 
+28:     for (const cat of categories) {
+29:       await MenuCategory.findOneAndUpdate(
+30:         { name: cat.name },
+31:         cat,
+32:         { upsert: true, new: true, setDefaultsOnInsert: true }
+33:       );
+34:     }
+35: 
+36:     logger.info('Successfully seeded menu categories');
+37:     await mongoose.disconnect();
+38:     process.exit(0);
+39:   } catch (error) {
+40:     logger.error('Error seeding categories:', error);
+41:     process.exit(1);
+42:   }
+43: };
+44: 
+45: seedCategories();
+46: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:39Z
+Completed At: 2026-06-09T13:43:40Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/package.json`
+Total Lines: 58
+Total Bytes: 1526
+Showing lines 1 to 58
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: {
+2:   "name": "metro-plus-server",
+3:   "version": "1.0.0",
+4:   "private": true,
+5:   "description": "Metro Plus Hostel â€” Backend API Server",
+6:   "main": "dist/server.js",
+7:   "scripts": {
+8:     "dev": "tsx watch src/server.ts",
+9:     "build": "tsc",
+10:     "start": "node dist/server.js",
+11:     "lint": "tsc --noEmit"
+12:   },
+13:   "dependencies": {
+14:     "@types/compression": "^1.7.5",
+15:     "@types/cookie-parser": "^1.4.7",
+16:     "@types/cors": "^2.8.17",
+17:     "@types/crypto-js": "^4.2.2",
+18:     "@types/express": "^5.0.0",
+19:     "@types/hpp": "^0.2.6",
+20:     "@types/jsonwebtoken": "^9.0.7",
+21:     "@types/multer": "^2.1.0",
+22:     "@types/node": "^22.10.2",
+23:     "@types/swagger-jsdoc": "^6.0.4",
+24:     "@types/swagger-ui-express": "^4.1.7",
+25:     "@types/uuid": "^10.0.0",
+26:     "agenda": "^5.0.0",
+27:     "argon2": "^0.41.1",
+28:     "axios": "^1.7.9",
+29:     "cloudinary": "^2.9.0",
+30:     "compression": "^1.7.5",
+31:     "cookie-parser": "^1.4.7",
+32:     "cors": "^2.8.5",
+33:     "crypto-js": "^4.2.0",
+34:     "dotenv": "^16.4.7",
+35:     "express": "^4.21.1",
+36:     "express-mongo-sanitize": "^2.2.0",
+37:     "express-rate-limit": "^7.4.1",
+38:     "helmet": "^8.0.0",
+39:     "hpp": "^0.2.3",
+40:     "jsonwebtoken": "^9.0.2",
+41:     "mongoose": "^8.8.3",
+42:     "multer": "^2.1.1",
+43:     "node-cron": "^4.2.1",
+44:     "resend": "^4.0.1",
+45:     "socket.io": "^4.8.1",
+46:     "swagger-jsdoc": "^6.2.8",
+47:     "swagger-ui-express": "^5.0.1",
+48:     "tsx": "^4.19.2",
+49:     "typescript": "^5.7.2",
+50:     "uuid": "^10.0.0",
+51:     "winston": "^3.17.0",
+52:     "zod": "^3.23.8"
+53:   },
+54:   "devDependencies": {
+55:     "@types/node-cron": "^3.0.11"
+56:   }
+57: }
+58: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:40Z
+Completed At: 2026-06-09T13:43:41Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/server/.env.example`
+Total Lines: 58
+Total Bytes: 2683
+Showing lines 1 to 58
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: # Server Environment Variables
+2: # Copy this file to .env and fill in your values
+3: 
+4: # â”€â”€â”€ Server â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+5: NODE_ENV=development
+6: PORT=5000
+7: CLIENT_URL=http://localhost:5173
+8: 
+9: # â”€â”€â”€ MongoDB â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+10: MONGODB_URI=mongodb://localhost:27017/metro-plus-hostel
+11: 
+12: # â”€â”€â”€ JWT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+13: JWT_ACCESS_SECRET=your-access-secret-change-this-in-production
+14: JWT_REFRESH_SECRET=your-refresh-secret-change-this-in-production
+15: JWT_ACCESS_EXPIRY=15m
+16: JWT_REFRESH_EXPIRY=7d
+17: 
+18: # â”€â”€â”€ Encryption â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+19: ENCRYPTION_KEY=your-32-char-encryption-key-here!
+20: 
+21: # â”€â”€â”€ Resend Email â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+22: RESEND_API_KEY=re_your_api_key_here
+23: EMAIL_FROM=Metro Plus <noreply@metroplushostel.com>
+24: 
+25: # â”€â”€â”€ Moolre (Payments + SMS) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+26: # Payments: X-API-USER + X-API-PUBKEY + MOOLRE_ACCOUNT_NUMBER (see Moolre dashboard)
+27: # SMS: also requires MOOLRE_API_VASKEY and SMS_SENDER_ID
+28: MOOLRE_API_URL=https://api.moolre.com
+29: MOOLRE_API_USER=your-moolre-user
+30: 
+31: # Private key (not currently used by our flow)
+32: MOOLRE_API_KEY=your-moolre-private-key
+33: 
+34: # Public Key (JWT token starting with eyJ... from Moolre dashboard, used for Payments)
+35: MOOLRE_API_PUBKEY=your-moolre-pubkey
+36: 
+37: # VAS Key (JWT token starting with eyJ... from Moolre "Getting Started", used for SMS)
+38: MOOLRE_API_VASKEY=your-moolre-vaskey
+39: 
+40: # 11-character ALPHANUMERIC registered sender ID (e.g. MetroPlus). Do NOT put your VASKEY here, and no special characters like &
+41: SMS_SENDER_ID=MetroPlus
+42: 
+43: MOOLRE_ACCOUNT_NUMBER=your-moolre-wallet-account-number
+44: MOOLRE_WEBHOOK_SECRET=your-webhook-secret
+45: 
+46: # â”€â”€â”€ Restaurant order alerts (optional; also configurable in admin settings) â”€
+47: KITCHEN_PHONE=0XXXXXXXXX
+48: ADMIN_PHONE=0XXXXXXXXX
+49: # Comma-separated â€” who receives new-order emails (requires RESEND_API_KEY)
+50: STAFF_ORDER_EMAILS=kitchen@example.com,admin@example.com
+51: 
+52: # â”€â”€â”€ TP-Link Omada (Captive Portal) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+53: OMADA_CONTROLLER_URL=https://192.168.1.1
+54: OMADA_CONTROLLER_PORT=8043
+55: OMADA_OPERATOR_USER=hotspot_operator
+56: OMADA_OPERATOR_PASS=operator_password
+57: OMADA_SITE_ID=Default
+58: 
+The above content shows the entire, complete file contents of the requested file.
+
+Created At: 2026-06-09T13:43:40Z
+Completed At: 2026-06-09T13:43:41Z
+File Path: `file:///c:/Users/Dieu-Donne%20Eddy/Documents/WEB%20DEVELOPMENT/METRO-PLUS-HOSTEL/MPH/test-moolre.js`
+Total Lines: 40
+Total Bytes: 1461
+Showing lines 1 to 40
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import fs from 'fs';
+2: import path from 'path';
+3: 
+4: async function run() {
+5:   const axios = (await import('axios')).default;
+6:   const dotenv = await import('dotenv');
+7:   dotenv.config({ path: path.join(process.cwd(), 'server', '.env') });
+8: 
+9:   const headers = {
+10:     'Content-Type': 'application/json',
+11:     Accept: 'application/json',
+12:     'X-API-USER': process.env.MOOLRE_API_USER || '',
+13:     'X-API-PUBKEY': process.env.MOOLRE_API_PUBKEY || '',
+14:   };
+15:   if (process.env.MOOLRE_API_VASKEY) headers['X-API-VASKEY'] = process.env.MOOLRE_API_VASKEY;
+16:   if (process.env.MOOLRE_API_KEY) headers['X-API-KEY'] = process.env.MOOLRE_API_KEY;
+17: 
+18:   const url = process.env.MOOLRE_API_URL || 'https://api.moolre.com';
+19: 
+20:   console.log('Using headers:', { ...headers, 'X-API-USER': '***', 'X-API-PUBKEY': '***', 'X-API-VASKEY': '***' });
+21: 
+22:   try {
+23:     console.log('Testing /open/sms/send with type 2...');
+24:     const res = await axios.post(url + '/open/sms/send', { type: 2 }, { headers });
+25:     console.log(JSON.stringify(res.data, null, 2));
+26:   } catch (err) {
+27:     console.error('Error on /open/sms/send:', err.response ? err.response.data : err.message);
+28:   }
+29: 
+30:   try {
+31:     console.log('Testing /open/sms/query with type 2...');
+32:     const res2 = await axios.post(url + '/open/sms/query', { type: 2 }, { headers });
+33:     console.log(JSON.stringify(res2.data, null, 2));
+34:   } catch (err) {
+35:     console.error('Error on /open/sms/query:', err.response ? err.response.data : err.message);
+36:   }
+37: }
+38: 
+39: run();
+40: 
+The above content shows the entire, complete file contents of the requested file.
+
+I have now read all 31 files in full. Let me compile the exhaustive report and send it back to the main agent.
+Created At: 2026-06-09T13:47:17Z
+Completed At: 2026-06-09T13:47:17Z
+Message sent to "68b3f764-e888-4208-9f06-2d3d288067b6".

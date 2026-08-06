@@ -1,0 +1,219 @@
+﻿<USER_REQUEST>
+You are a world-class SaaS marketing strategist, product expert, 
+and pitch consultant. I am going to describe a restaurant technology 
+system I have built. Your job is to deeply understand it, then help 
+me turn it into a compelling, value-driven marketing and sales asset.
+
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+SYSTEM OVERVIEW
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+
+The system is called Metro Kitchen â€” a complete, modern, 
+cloud-based restaurant management and ordering platform built 
+for African restaurants. It is already live at 
+metropluskitchen.com and proven in production.
+
+It is a white-label SaaS product that any restaurant can use.
+
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+THE FULL SYSTEM â€” WHAT IT DOES
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+
+CUSTOMER-FACING SIDE:
+- Beautiful mobile-first website where customers browse the 
+  full restaurant menu with photos, descriptions, and prices
+- Customers can order for Delivery, Pickup, or Dine-In â€” 
+  all from their phone, no app download needed
+- QR code ordering â€” customers scan a QR at their table and 
+  order instantly from their phone
+- Full cart system â€” add items, choose variants 
+  (e.g. Small / Large), add extras (e.g. Extra Meat)
+- Seamless Mobile Money checkout â€” MTN MoMo, Vodafone Cash, 
+  AirtelTigo â€” customer gets a prompt on their phone, 
+  approves with PIN, done
+- Instant SMS confirmation when payment is successful
+- SMS notification when their order is ready
+- Real-time order status tracking
+
+KITCHEN SIDE:
+- Live Kitchen Dashboard â€” every new order appears on a 
+  screen in the kitchen the SECOND payment is confirmed
+- Audi
+<truncated 5642 bytes>
+th a call to action.
+
+STEP 6 â€” PITCH DECK OUTLINE
+Create a 10-slide pitch deck outline for a presentation 
+to restaurant owners. For each slide give: the slide 
+title, the key message, what visual/graphic would work 
+best, and the 2â€“3 bullet points to include.
+
+STEP 7 â€” OBJECTION HANDLING
+List the 8 most common objections a restaurant owner 
+will raise when I pitch this system, and write a 
+confident, empathetic response to each one.
+Example objections: "It's too expensive", "My customers 
+don't use apps", "I'm not technical", "We already use 
+WhatsApp for orders", etc.
+
+STEP 8 â€” PRICING MODEL SUGGESTION
+Based on everything above, suggest 3 pricing tiers 
+(Starter, Growth, Pro) with feature sets and monthly 
+prices in Ghana Cedis (GHS). Include a one-time setup 
+fee option as well. Make the pricing feel fair and 
+aspirational â€” something a small restaurant can afford 
+but that scales as they grow.
+
+STEP 9 â€” SOCIAL MEDIA AD COPY
+Write 3 Facebook/Instagram ad copies for this system. 
+Each should be different in tone: one emotional, 
+one fact-based, one humorous/relatable. Include a 
+strong call-to-action for each. Target: restaurant 
+and chop bar owners in Ghana.
+
+STEP 10 â€” ONE-PAGE SALES FLYER TEXT
+Write the complete text for a one-page sales flyer 
+that can be printed or shared as an image. Include: 
+headline, subheadline, 6 key benefits with icons 
+described, a testimonial placeholder, pricing 
+teaser, and contact/call-to-action.
+
+Format everything clearly with section headers. 
+Make every word count. Speak to real restaurant 
+owners â€” people who work hard, deal with chaos, 
+and deserve better tools.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-09T13:19:53Z.
+</ADDITIONAL_METADATA>
+<USER_SETTINGS_CHANGE>
+The user changed setting `Model Selection` from None to Claude Opus 4.6 (Thinking). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.
+</USER_SETTINGS_CHANGE>
+<USER_REQUEST>
+You are a senior software engineer and product analyst. 
+Your job is to perform a deep technical audit of this 
+restaurant system codebase and extract everything needed 
+to produce world-class marketing and pitch materials.
+
+Do NOT write marketing content yourself. Your job is to 
+be a thorough technical detective â€” find every feature, 
+every flow, every capability hiding in this code and 
+document it in plain, clear language.
+
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+WHAT TO ANALYSE
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+
+Go through the ENTIRE codebase â€” frontend and backend â€” 
+and focus specifically on the restaurant system. 
+Ignore hostel management logic unless it directly 
+connects to restaurant operations.
+
+Analyse:
+
+FRONTEND
+- All pages and routes (what screens exist)
+- All components related to ordering, menu, cart, 
+  checkout, kitchen, and admin
+- All Zustand stores (what state is managed)
+- All React Query calls (what data is fetched and when)
+- All forms and user interactions
+- All conditional UI logic (what changes for different 
+  user types or order states)
+- Any animations, transitions, or UX details worth noting
+
+BACKEND
+- All API routes and their HTTP methods
+- All controllers and what business logic they contain
+- All Mongoose models and their full schemas
+- All middleware (auth, validation, error handling)
+- All services (payment, SMS, email, notifications)
+- All Socket.io events (emitted and listened to)
+- All background jobs or scheduled tasks (BullMQ, cron)
+- All third-party integrations and how they are used
+- All environment variables required and their purpose
+- All error handling patterns
+
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+WHAT TO OU
+<truncated 2179 bytes>
+EGRATIONS
+For each external service used, document:
+- Service name and purpose
+- Which API endpoints are called
+- What credentials/keys are required
+- What the system sends to it
+- What the system receives back
+- What breaks if this service goes down
+
+---
+
+SECTION H â€” ALL DATABASE COLLECTIONS
+For every MongoDB collection in the restaurant system:
+- Collection name
+- Full list of fields with types
+- Relationships to other collections
+- Indexes defined
+- Estimated growth rate (high/medium/low)
+
+---
+
+SECTION I â€” ENVIRONMENT VARIABLES
+List every environment variable the system requires:
+- Variable name
+- What it is for
+- Which service it belongs to
+- What breaks if it is missing or wrong
+
+---
+
+SECTION J â€” IDENTIFIED STRENGTHS
+Based purely on the code quality and architecture, 
+list the genuine technical strengths of this system. 
+What has been done well? What would impress another 
+developer? What makes this production-ready?
+
+---
+
+SECTION K â€” IDENTIFIED GAPS & LIMITATIONS
+List anything that is incomplete, missing, or could 
+be improved. Be honest. Note:
+- Any TODO comments in the code
+- Any hardcoded values that should be configurable
+- Any missing error handling
+- Any features that appear partially implemented
+- Any security concerns
+- Any performance bottlenecks
+
+---
+
+SECTION L â€” UNIQUE SELLING POINTS (technical)
+Based on your analysis, list the top 10 technical 
+capabilities that make this system genuinely valuable 
+and differentiated from basic restaurant tools. 
+Write each one in plain English that a non-technical 
+restaurant owner could understand.
+
+---
+
+Be exhaustive. Be precise. Use exact names from the 
+code â€” file names, function names, route names, 
+collection names, event names. 
+
+The output of this analysis will be handed to a 
+marketing and pitch consultant to build a sales deck, 
+campaign banners, and pitch scripts. So accuracy and 
+completeness is everything. Do not skip anything.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-09T13:38:50Z.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+continue
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-09T13:46:16Z.
+</ADDITIONAL_METADATA>
+<USER_SETTINGS_CHANGE>
+The user changed setting `Model Selection` from Claude Opus 4.6 (Thinking) to Gemini 3.1 Pro (High). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.
+</USER_SETTINGS_CHANGE>
